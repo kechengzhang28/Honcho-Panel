@@ -9,13 +9,17 @@ function getApiUrl(): string {
   return "http://localhost:8000";
 }
 
+/** Base URL used for direct API calls that the SDK does not cover. */
+export function getBaseUrl(): string {
+  return import.meta.env.DEV ? window.location.origin : getApiUrl();
+}
+
 export function getHoncho(workspaceId?: string): Honcho {
   const wid = workspaceId ?? _workspaceId;
   // Recreate if workspace changed or not initialized
   if (!_honcho || (workspaceId && workspaceId !== _workspaceId)) {
     _workspaceId = wid;
-    const baseURL = import.meta.env.DEV ? window.location.origin : getApiUrl();
-    _honcho = new Honcho({ baseURL, workspaceId: wid });
+    _honcho = new Honcho({ baseURL: getBaseUrl(), workspaceId: wid });
   }
   return _honcho;
 }
