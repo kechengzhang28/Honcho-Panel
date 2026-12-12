@@ -5,3 +5,6 @@ dist
 *.tsbuildinfo
 .vite
 .trae
+
+# Optional upstream skill installed per checkout
+/.agents/skills/honcho-cli/

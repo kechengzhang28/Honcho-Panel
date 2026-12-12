@@ -4,12 +4,12 @@
   "stats": {
     "sessions": "会话总数",
     "sessionsDesc": "此工作区中",
-    "peers": "活跃 Peers",
-    "peersDesc": "已注册的 peers",
-    "messages": "消息总数",
-    "messagesDesc": "已处理的消息",
+    "peers": "实体总数",
+    "peersDesc": "已注册的实体",
     "queueLength": "队列长度",
-    "queueLengthDesc": "等待处理"
+    "queueLengthDesc": "等待处理",
+    "workUnits": "工作单元总数",
+    "workUnitsDesc": "包含所有队列状态"
   },
   "statsFailed": "加载工作区统计失败",
   "queueStatus": "队列状态",
@@ -21,5 +21,5 @@
   },
   "recentSessions": "最近会话",
   "noSessions": "暂无会话",
-  "noSessionsDesc": "Peers 开始交互后，会话将显示在这里。"
+  "noSessionsDesc": "实体开始交互后，会话将显示在这里。"
 }

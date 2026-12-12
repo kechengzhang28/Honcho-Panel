@@ -2,12 +2,13 @@
   "sidebar": {
     "brand": "Honcho Panel",
     "overview": "Overview",
-    "peers": "Entities",
+    "peers": "Peers",
     "sessions": "Sessions",
     "conclusions": "Conclusions",
     "settings": "Settings"
   },
   "button": {
+    "back": "Back",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -19,7 +20,9 @@
     "next": "Next",
     "clear": "Clear",
     "search": "Search",
-    "retry": "Try again"
+    "retry": "Try again",
+    "reload": "Reload page",
+    "close": "Close"
   },
   "table": {
     "column": {
@@ -34,15 +37,23 @@
     "disconnected": "Disconnected",
     "active": "Active",
     "inactive": "Inactive",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "slow": "Still waiting for Honcho. You can switch pages while you wait."
   },
   "empty": {
-    "noWorkspaces": "No workspaces"
+    "filterHint": "Filters apply to this page. Try another page or clear the filters.",
+    "noWorkspaces": "No workspaces",
+    "workspaceHint": "Create a workspace with the Honcho SDK, then retry. You can also switch servers in Settings."
   },
   "error": {
+    "refreshFailed": "Some data could not be refreshed. Showing the last loaded values.",
     "somethingWentWrong": "Something went wrong",
     "unexpectedError": "An unexpected error occurred. Please try again.",
-    "cannotReach": "Cannot reach Honcho server. Check the API URL in Settings."
+    "cannotReach": "Cannot reach Honcho server. Check the API URL in Settings.",
+    "timeout": "The request timed out. Check your connection to Honcho. If you made a change, verify it before trying again.",
+    "workspaces": "Could not load workspaces",
+    "pageNotFound": "Page not found",
+    "invalidLink": "Check the address or choose a page in the sidebar."
   },
   "pagination": {
     "pageOf": "Page {{page}} of {{total}}"

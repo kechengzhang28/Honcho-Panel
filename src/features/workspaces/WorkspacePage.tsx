@@ -1,13 +1,11 @@
-import { useSearchParams } from "react-router";
 import { ConclusionsPage } from "@/features/conclusions/ConclusionsPage";
 import { PeerListPage } from "@/features/peers/PeerListPage";
 import { SessionListPage } from "@/features/sessions/SessionListPage";
 import { OverviewPage } from "@/features/workspaces/OverviewPage";
+import { useWorkspaceTab } from "@/lib/navigation";
 
 export function WorkspacePage() {
-  const [searchParams] = useSearchParams();
-  const tab = searchParams.get("tab") ?? "overview";
-
+  const tab = useWorkspaceTab();
   switch (tab) {
     case "overview":
       return <OverviewPage />;
@@ -17,7 +15,5 @@ export function WorkspacePage() {
       return <SessionListPage />;
     case "conclusions":
       return <ConclusionsPage />;
-    default:
-      return <OverviewPage />;
   }
 }

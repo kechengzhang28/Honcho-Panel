@@ -1,156 +1,100 @@
-# Honcho-Panel — Architecture
+# Honcho-Panel architecture
 
-> See also: [DEVELOPMENT.md](DEVELOPMENT.md) for environment setup and project scaffold,
-> [API.md](API.md) for endpoint reference,
-> [STATE_MANAGEMENT.md](STATE_MANAGEMENT.md) for TanStack Query patterns and error handling,
-> [UI_PATTERNS.md](UI_PATTERNS.md) for loading / empty / error states,
-> [DEPLOYMENT.md](DEPLOYMENT.md) for deployment and configuration,
-> [I18N.md](I18N.md) for internationalization.
+Honcho-Panel is a React and TypeScript application that runs in the browser.
+It connects to one self-hosted Honcho API at a time. The server owns memory
+processing and storage. The panel has no application backend, database
+connection or runtime dependency on the Honcho CLI.
 
-## 1. Overview
+## System overview
 
-Honcho-Panel is a management UI for self-hosted [Honcho](https://github.com/plastic-labs/honcho) API servers. It runs as a pure static SPA — no backend, no server runtime.
+The static host serves the application files. After the page loads, the browser
+sends API requests to the configured origin, directly or through a reverse proxy.
+The dashed path shows a possible future integration. The current Settings page
+has no Cloud credential configuration.
 
-```
-Honcho-Panel (SPA)  ──HTTP──→  Honcho API Server (self-hosted)
-```
-
-Assumes auth disabled by default (`AUTH_USE_AUTH=false`). Zero configuration for reverse proxy setups; users only need to configure the API URL when Honcho runs on a different host.
-
-## 2. Tech Stack
-
-| Layer | Choice | Rationale |
-|---|---|---|
-| Language | TypeScript strict | Type safety baseline |
-| Framework | React 19 | Largest ecosystem, most familiar to self-hosted users |
-| Build | Vite 6 | Fast HMR, zero-config for SPAs |
-| Routing | React Router v7 | Nested routes match Workspace → Peer → Session hierarchy |
-| Server state | TanStack Query v5 | Caching, dedup, retry, optimistic updates |
-| HTTP client | `@honcho-ai/sdk` | Official Honcho TypeScript SDK |
-| UI | shadcn/ui + Tailwind CSS v4 | Copy-paste components, no black-box deps |
-| Forms | React Hook Form + Zod | Declarative validation, type inference |
-| Lint / Format | Biome | Single tool replacing ESLint + Prettier |
-| Test | Vitest + React Testing Library | Same Vite ecosystem, zero extra config |
-| CI | GitHub Actions | Free, community standard |
-| Deploy | Static files + Docker | No server runtime; `docker compose up` |
-
-## 3. Architecture
-
-### Data Flow
-
-```
-React Component → TanStack Query → Honcho SDK → Honcho API (runtime URL)
-                    ↑↓  Cache layer
+```mermaid
+flowchart TD
+    User[User] --> UI
+    Host["Static host or Docker with Nginx"] -->|HTML, JS, CSS| UI
+    subgraph Panel["Honcho-Panel in the browser"]
+        UI[React pages and components] --> Hooks[Feature hooks]
+        Hooks --> Query[TanStack Query]
+        Query --> Client[Panel data access]
+        Client --> SDK["Official TypeScript SDK"]
+    end
+    SDK -->|HTTP or HTTPS| Local[Local Honcho API]
+    SDK -->|HTTP or HTTPS| Remote[Remote self-hosted Honcho API]
+    SDK -.->|Planned| Cloud[Honcho Cloud]
 ```
 
-The API URL is resolved at runtime and persisted in `localStorage`. Once configured, it survives page reloads and works across tabs. Details in §5.
+[Docker Compose](../docker-compose.yml) starts only the panel. Honcho's API,
+deriver, PostgreSQL and Redis run separately. Starting or stopping those
+services belongs to the operator. See [deployment](DEPLOYMENT.md) for proxy
+and cross-origin configuration.
 
-### Component Layers
+## SDK data access
 
-```
-Page                    → Route binding, no business logic
-Feature + hooks         → Business logic + TanStack Query
-UI (shadcn) + Shared    → Pure presentation
-```
+A page calls a feature hook. TanStack Query runs its query or mutation with the
+client supplied by [HonchoProvider](../src/lib/HonchoProvider.tsx).
+[The data access module](../src/lib/honcho.ts) chooses the SDK entry point.
 
-Features share types via `src/types/` only. Cross-feature imports of hooks or components are forbidden.
-
-### Project Structure
-
-```
-src/
-├── main.tsx
-├── App.tsx
-├── router.tsx
-├── index.css                  # Tailwind
-├── components/
-│   ├── ui/                    # shadcn/ui primitives
-│   ├── layout/                # Shell, Sidebar
-│   └── shared/                # DataTable, EmptyState, ErrorState, Skeleton, ErrorBoundary
-├── features/
-│   ├── settings/
-│   ├── workspaces/
-│   ├── peers/
-│   ├── sessions/
-│   └── conclusions/
-├── lib/
-│   ├── honcho.ts              # Honcho SDK singleton
-│   └── utils.ts               # getErrorMessage, etc.
-└── types/
-    └── honcho.ts
+```mermaid
+flowchart TD
+    Page[React page] --> Hook[Feature hook]
+    Hook --> Query[TanStack Query]
+    Query -->|usePanelQuery reads| Client["Panel client"]
+    Query -->|useHoncho mutations| Client
+    Client --> High["SDK method: workspaces()"]
+    Client --> Resource["SDK resources: Peer, Session, WorkspaceConclusions"]
+    Client --> HTTP["Public SDK transport: client.http"]
+    High --> HTTP
+    Resource --> HTTP
+    Settings[Settings connection test] --> Probe[Temporary SDK client]
+    Probe --> HTTP
+    HTTP --> API["Honcho API"]
 ```
 
-## 4. Routing
+Some SDK convenience methods create a missing workspace, peer or session.
+For a management UI, following a stale link must never recreate a record.
+The panel binds resource objects directly to the SDK transport or uses that
+transport for specific endpoints. Keep those choices in the client module.
 
-**No global store.** Current resource identity lives in URL path params:
+For example, the [Conclusions page](../src/features/conclusions/ConclusionsPage.tsx)
+uses [a workspace-wide list](../src/features/conclusions/hooks.ts). It loads one
+page across observers without creating a peer. Text filtering is local to that
+page.
+See [API usage](API.md) for request paths and response handling.
 
-```
-/workspaces/:wid              → workspaceId
-/workspaces/:wid/peers/:pid   → peerId
-```
+## State boundaries
 
-URL is the state source — back/forward, bookmarks, and link sharing work for free.
+| What changes | What happens |
+| --- | --- |
+| API origin | Saving a different origin remounts the connection with a fresh SDK client and query cache in all builds. Late responses stay in the old cache. |
+| Workspace | [React Router](../src/App.tsx) supplies `wid`. [Shell](../src/components/layout/Shell.tsx) remounts the outlet and [Sidebar](../src/components/layout/Sidebar.tsx) removes queries for the previous workspace. |
+| Page or filter | Server request parameters belong in the query key. The URL holds browsing state. Drafts stay in component state. |
+| Mutation | After a confirmed [deletion](../src/lib/deletion.ts), the panel cancels stale list reads, clears the deleted item's details and updates cached pages in the same workspace. Delete controls stay disabled while active lists refresh. |
 
-### Route Tree
+[WorkspaceEntry](../src/features/workspaces/WorkspaceEntry.tsx) opens the last
+workspace for the current API origin if it still exists, otherwise the first
+available workspace. An empty list and a failed request have distinct states.
+Explicit workspace links take precedence over this home page selection.
 
-```
-/workspaces/:wid?tab=overview        → Overview (queue status, recent sessions)
-/workspaces/:wid?tab=peers           → Peer list + search
-/workspaces/:wid/peers/:pid/...      → Peer detail (representation / card / chat)
-/workspaces/:wid?tab=sessions        → Session list
-/workspaces/:wid/sessions/:sid       → Message timeline
-/workspaces/:wid?tab=conclusions     → Conclusion list + semantic search
-/settings                            → API URL configuration + about
-```
+[WorkspacePage](../src/features/workspaces/WorkspacePage.tsx) selects the overview,
+peers, sessions or conclusions tab from the URL. Peer and session detail pages
+have their own routes. The sidebar's workspace list is shared across tabs.
 
-Endpoint assignments are maintained in [API.md §10 Panel Usage Map](./API.md#10-panel-usage-map).
+[Navigation](../src/lib/navigation.ts) stores the page in `page` and the
+current-page text filter in `q`. Conclusions also use `observed` and `sort`.
+Session history uses `page` and peer details use `view`. Detail links record
+their source in browser history so Back restores the original view. Direct
+links fall back to the corresponding list. Search terms are visible in
+browser history and copied URLs. The shell remembers the main panel's scroll
+position for up to 50 history entries in memory. Changing API origins or
+reloading the app clears those positions.
 
-## 5. Honcho Client
+## Changing a feature
 
-Lazy singleton — created on first use, reconfigurable at runtime. Lives in `src/lib/honcho.ts`.
-
-```ts
-import { Honcho } from "@honcho-ai/sdk";
-
-function getApiUrl(): string {
-  const stored = localStorage.getItem("honcho_api_url");
-  if (stored) return stored;
-  return "http://localhost:8000";       // Self-hosted default
-}
-
-let _honcho: Honcho | null = null;
-
-export function getHoncho(): Honcho {
-  if (!_honcho) {
-    _honcho = new Honcho({ baseUrl: getApiUrl() });
-  }
-  return _honcho;
-}
-
-export function configureApiUrl(url: string): void {
-  localStorage.setItem("honcho_api_url", url);
-  _honcho = new Honcho({ baseUrl: url });
-}
-
-export async function testConnection(url: string): Promise<boolean> {
-  try {
-    const res = await fetch(`${url}/health`);
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-```
-
-Fallback chain: `localStorage` → same-origin auto-detect → `localhost:8000`. The `testConnection` function is called from the Settings page to validate before persisting.
-
-## 6. Design Decisions
-
-| Decision | Choice | Rationale |
-|---|---|---|
-| API URL | Runtime (`localStorage`) | One build works for any Honcho instance |
-| First-run setup | `/settings` page | Type a URL, click test — zero friction |
-| Auth | Disabled by default | Self-hosted Honcho in trusted networks |
-| Static deploy | `npx vite build` → any HTTP server | Zero runtime dependencies |
-| Docker | Static files served by nginx | One `docker compose up`, ready to use |
-| SPA routing | React Router (BrowserRouter) | Server redirects to `index.html` |
+Start with the page and its sibling `hooks.ts` under [features](../src/features).
+For SDK changes, check [request tests](../src/test/sdk.test.ts) for unexpected
+writes and [workspace tests](../src/test/workspace.test.ts) for cache isolation.
+See [Contributing](../CONTRIBUTING.md) for local setup and verification.

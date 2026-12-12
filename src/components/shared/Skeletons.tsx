@@ -1,8 +1,25 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
+
+export function SlowRequestNotice() {
+  const { t } = useTranslation("common");
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+  return slow ? (
+    <p role="status" className="text-sm text-[var(--color-text-secondary)]">
+      {t("status.slow")}
+    </p>
+  ) : null;
+}
 
 export function TableRowSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="space-y-3">
+      <SlowRequestNotice />
       {Array.from({ length: rows }).map((_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: static list
         <div key={i} className="flex items-center gap-4">
@@ -18,6 +35,7 @@ export function TableRowSkeleton({ rows = 5 }: { rows?: number }) {
 export function TextSkeleton({ lines = 4 }: { lines?: number }) {
   return (
     <div className="space-y-2">
+      <SlowRequestNotice />
       {Array.from({ length: lines }).map((_, i) => (
         <Skeleton
           // biome-ignore lint/suspicious/noArrayIndexKey: static list
@@ -33,6 +51,7 @@ export function TextSkeleton({ lines = 4 }: { lines?: number }) {
 export function MessageSkeleton({ count = 5 }: { count?: number }) {
   return (
     <div className="space-y-4">
+      <SlowRequestNotice />
       {Array.from({ length: count }).map((_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: static list
         <div key={i} className={`flex ${i % 2 === 1 ? "justify-end" : "justify-start"}`}>
@@ -46,6 +65,7 @@ export function MessageSkeleton({ count = 5 }: { count?: number }) {
 export function StatCardSkeleton() {
   return (
     <div className="rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-5 space-y-2">
+      <SlowRequestNotice />
       <Skeleton className="h-3 w-20" />
       <Skeleton className="h-7 w-24" />
       <Skeleton className="h-3 w-32" />

@@ -1,0 +1,164 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { expect, it } from "vitest";
+import { PeerDetailPage } from "@/features/peers/PeerDetailPage";
+import { SessionViewPage } from "@/features/sessions/SessionViewPage";
+import { WorkspacePage } from "@/features/workspaces/WorkspacePage";
+import "@/i18n";
+import { defaultApiOrigin } from "@/lib/honcho";
+import { createQueryWrapper } from "./query";
+import { requests, server } from "./setup";
+
+const api = `${defaultApiOrigin}/v3/workspaces/team`;
+const workspace = "/workspaces/team";
+
+function open(path: string) {
+  const router = createMemoryRouter(
+    [
+      { path: "/workspaces/:wid", element: <WorkspacePage /> },
+      { path: "/workspaces/:wid/sessions/:sid", element: <SessionViewPage /> },
+      { path: "/workspaces/:wid/peers/:pid", element: <PeerDetailPage /> },
+    ],
+    { initialEntries: [path] },
+  );
+  render(<RouterProvider router={router} />, { wrapper: createQueryWrapper() });
+  return router;
+}
+
+function peerHandlers() {
+  server.use(
+    http.post(`${api}/peers/list`, () => HttpResponse.json({ items: [{ id: "alice" }] })),
+    http.post(`${api}/peers/alice/representation`, () =>
+      HttpResponse.json({ representation: "Profile" }),
+    ),
+    http.get(`${api}/peers/alice/card`, () => HttpResponse.json({ peer_card: ["Reader"] })),
+  );
+}
+
+it("returns through the original message page to the filtered conclusions", async () => {
+  peerHandlers();
+  server.use(
+    http.post(`${api}/conclusions/list`, () =>
+      HttpResponse.json({
+        page: 2,
+        pages: 2,
+        size: 50,
+        total: 51,
+        items: [
+          {
+            id: "c",
+            observer_id: "a #1",
+            observed_id: "alice",
+            session_id: "travel",
+            content: "Sydney train",
+            level: "explicit",
+            created_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+      }),
+    ),
+    http.get(`${api}/sessions/travel/summaries`, () => HttpResponse.json({ id: "travel" })),
+    http.post(`${api}/sessions/travel/messages/list`, ({ request }) => {
+      const page = Number(new URL(request.url).searchParams.get("page"));
+      return HttpResponse.json({
+        page,
+        pages: 2,
+        size: 50,
+        total: 51,
+        items: [
+          {
+            id: String(page),
+            content: page === 1 ? "latest" : "earliest",
+            peer_id: "alice",
+            workspace_id: "team",
+            session_id: "travel",
+            created_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+      });
+    }),
+  );
+  const search = "?tab=conclusions&page=2&q=train&observed=alice&sort=oldest";
+  const router = open(workspace + search);
+  await screen.findByText("Sydney train");
+  expect(screen.getByRole("link", { name: "Observer: a #1" }).getAttribute("href")).toBe(
+    `${workspace}/peers/a%20%231`,
+  );
+  expect(screen.getByRole("link", { name: "Observed: alice" }).getAttribute("href")).toBe(
+    `${workspace}/peers/alice`,
+  );
+  fireEvent.click(screen.getByRole("link", { name: "Session: travel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Older messages" }));
+  await screen.findByText("earliest");
+  fireEvent.click(screen.getByRole("link", { name: "alice" }));
+  await screen.findByText("Profile");
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Card" }), { button: 0 });
+  await screen.findByText("Reader");
+  expect(router.state.location.search).toBe("?view=card");
+  fireEvent.click(screen.getByRole("link", { name: "Back" }));
+  await screen.findByText("earliest");
+  expect(router.state.location.search).toBe("?page=2");
+  fireEvent.click(screen.getByRole("link", { name: "Back" }));
+  await screen.findByText("Sydney train");
+  screen.getByDisplayValue("train");
+  screen.getByText("Sort: Oldest");
+  expect(router.state.location.search).toBe(search);
+});
+
+it("keeps page-local filters in the URL and restores them from the session detail", async () => {
+  server.use(
+    http.post(`${api}/sessions/list`, ({ request }) => {
+      const page = Number(new URL(request.url).searchParams.get("page"));
+      return HttpResponse.json({
+        page,
+        pages: 2,
+        total: 21,
+        size: 20,
+        items: [{ id: page === 1 ? "first" : "trip" }],
+      });
+    }),
+    http.get(`${api}/sessions/trip/summaries`, () => HttpResponse.json({ id: "trip" })),
+    http.post(`${api}/sessions/trip/messages/list`, () =>
+      HttpResponse.json({ items: [], total: 0, page: 1, size: 50, pages: 0 }),
+    ),
+  );
+  const router = open(`${workspace}?tab=sessions&page=-1`);
+  await screen.findByText("first");
+  expect(router.state.location.search).toBe("?tab=sessions");
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "trip" } });
+  expect(requests).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  fireEvent.click(await screen.findByRole("link", { name: "trip" }));
+  await screen.findByText("No messages yet");
+  fireEvent.click(screen.getByRole("link", { name: "Back to Sessions" }));
+  await screen.findByText("trip");
+  screen.getByDisplayValue("trip");
+  expect(router.state.location.search).toBe("?tab=sessions&q=trip&page=2");
+});
+
+it("opens a bookmarked peer card directly with a safe list fallback", async () => {
+  peerHandlers();
+  open(`${workspace}/peers/alice?view=card`);
+  await screen.findByText("Reader");
+  expect(screen.getByRole("link", { name: "Back to Peers" }).getAttribute("href")).toBe(
+    `${workspace}?tab=peers`,
+  );
+  expect(requests).toHaveLength(2);
+});
+
+it.each([
+  ["peers", "No peers found"],
+  ["sessions", "No sessions yet"],
+  ["conclusions", "No conclusions yet"],
+])("shows an empty %s page even with a bookmarked search", async (tab, title) => {
+  server.use(
+    http.post(`${api}/${tab}/list`, () =>
+      HttpResponse.json({ items: [], total: 0, page: 1, size: 20, pages: 0 }),
+    ),
+  );
+  const router = open(`${workspace}?tab=${tab}&q=missing&page=9007199254740992`);
+  await screen.findByText(title);
+  expect(router.state.location.search).toBe(`?tab=${tab}&q=missing`);
+  expect(new URL(requests[0].url).searchParams.get("page")).toBe("1");
+});

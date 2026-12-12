@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { Component } from "react";
 import { Button } from "@/components/ui/button";
+import i18n from "@/i18n";
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -26,10 +27,10 @@ export class ErrorBoundary extends Component<{ children: React.ReactNode }, Erro
               <AlertTriangle className="h-6 w-6 text-[var(--color-destructive)]" />
             </div>
             <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
-              Something went wrong
+              {i18n.t("error.somethingWentWrong")}
             </h2>
             <p className="text-sm text-[var(--color-text-secondary)]">
-              {this.state.error?.message ?? "An unexpected error occurred."}
+              {this.state.error?.message ?? i18n.t("error.unexpectedError")}
             </p>
             <Button
               variant="default"
@@ -39,7 +40,7 @@ export class ErrorBoundary extends Component<{ children: React.ReactNode }, Erro
                 window.location.reload();
               }}
             >
-              Reload page
+              {i18n.t("button.reload")}
             </Button>
           </div>
         </div>

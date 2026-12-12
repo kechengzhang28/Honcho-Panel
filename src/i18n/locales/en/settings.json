@@ -3,15 +3,19 @@
   "apiTitle": "Honcho API Configuration",
   "apiDesc": "Configure the connection to your self-hosted Honcho server.",
   "apiUrlLabel": "API URL",
+  "invalidApiUrl": "Enter an HTTP or HTTPS address with no path, such as http://localhost:8000.",
   "apiUrlPlaceholder": "http://localhost:8000",
   "testConnection": "Test Connection",
   "connected": "Connected to Honcho",
-  "disconnected": "Check that your Honcho server is running at {{url}}",
+  "disconnected": "Could not connect to {{url}}. Check the server address and CORS settings.",
   "languageTitle": "Language",
   "languageDesc": "Choose your preferred language for the interface.",
   "aboutTitle": "About",
   "versionLabel": "Version",
   "licenseLabel": "License",
   "repositoryLabel": "Repository",
-  "openGitHub": "Open on GitHub"
+  "openGitHub": "Open on GitHub",
+  "undo": "Undo",
+  "saveFailed": "Could not save the server address. Check browser storage settings and try again.",
+  "saved": "Saved server address {{url}}"
 }

@@ -1,7 +1,7 @@
 import { CalendarDays, Clock, FileText, IdCard, Loader2, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { useLocation, useParams, useSearchParams } from "react-router";
 import { BackLink } from "@/components/shared/BackLink";
 import { ChatMessage } from "@/components/shared/ChatMessage";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -14,16 +14,57 @@ import { usePeerCard, usePeerChat, usePeerDetail, usePeerRepr } from "./hooks";
 
 export function PeerDetailPage() {
   const { wid = "default", pid = "" } = useParams();
+  const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const view = params.get("view");
   const { t } = useTranslation("peers");
 
+  const { data: peer, isLoading, blockingError, error, refetch } = usePeerDetail(wid, pid);
+  const back = (
+    <BackLink href={`/workspaces/${encodeURIComponent(wid)}?tab=peers`}>{t("backToList")}</BackLink>
+  );
+  if (isLoading)
+    return (
+      <>
+        {back}
+        <TextSkeleton lines={4} />
+      </>
+    );
+  if (blockingError)
+    return (
+      <>
+        {back}
+        <ErrorState error={error} onRetry={() => refetch()} />
+      </>
+    );
+  if (!peer)
+    return (
+      <>
+        {back}
+        <ErrorState
+          title={t("notFound")}
+          description={t("notFoundDesc", { id: pid })}
+          onRetry={() => refetch()}
+        />
+      </>
+    );
   return (
     <div className="space-y-4">
-      <BackLink href={`/workspaces/${wid}?tab=peers`}>{t("backToList")}</BackLink>
+      {back}
 
-      <PeerHeader workspaceId={wid} peerId={pid} />
+      <PeerHeader peerId={pid} createdAt={peer.createdAt} />
 
-      <Tabs defaultValue="representation">
-        <TabsList>
+      <Tabs
+        key={JSON.stringify([wid, pid])}
+        value={view === "chat" || view === "card" ? view : "representation"}
+        onValueChange={(value) => {
+          const next = new URLSearchParams(params);
+          if (value === "representation") next.delete("view");
+          else next.set("view", value);
+          setParams(next, { replace: true, state });
+        }}
+      >
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="representation">
             <FileText className="h-4 w-4 mr-2" />
             {t("tabs.representation")}
@@ -52,29 +93,25 @@ export function PeerDetailPage() {
   );
 }
 
-function PeerHeader({ workspaceId, peerId }: { workspaceId: string; peerId: string }) {
-  const { data: peer, isLoading } = usePeerDetail(workspaceId, peerId);
-  const { t } = useTranslation("peers");
-
-  if (isLoading)
-    return (
-      <div className="h-20 rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg-secondary)] animate-pulse" />
-    );
-
-  const initials = (peerId || "?").slice(0, 2).toUpperCase();
+function PeerHeader({ peerId, createdAt }: { peerId: string; createdAt?: string }) {
+  const { t, i18n } = useTranslation("peers");
+  const initials = Array.from(peerId || "?")
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   return (
     <div className="flex items-center gap-4 rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-5">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-base font-semibold text-[var(--color-primary)]">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-base font-semibold text-[var(--color-primary)]">
         {initials}
       </div>
       <div>
         <h1 className="text-xl font-semibold text-[var(--color-text-primary)]">{peerId}</h1>
         <div className="mt-1 flex items-center gap-3 text-[13px] text-[var(--color-text-secondary)]">
-          {peer?.createdAt && (
+          {createdAt && (
             <span className="flex items-center gap-1">
               <CalendarDays className="h-3 w-3 text-[var(--color-text-muted)]" />
-              {t("header.created", { date: new Date(peer.createdAt).toLocaleDateString() })}
+              {t("header.created", { date: new Date(createdAt).toLocaleDateString(i18n.language) })}
             </span>
           )}
         </div>
@@ -84,11 +121,11 @@ function PeerHeader({ workspaceId, peerId }: { workspaceId: string; peerId: stri
 }
 
 function RepresentationTab({ workspaceId, peerId }: { workspaceId: string; peerId: string }) {
-  const { data: repr, isLoading, isError, error, refetch } = usePeerRepr(workspaceId, peerId);
+  const { data: repr, isLoading, blockingError, error, refetch } = usePeerRepr(workspaceId, peerId);
   const { t } = useTranslation("peers");
 
   if (isLoading) return <TextSkeleton lines={6} />;
-  if (isError) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (blockingError) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (!repr) {
     return (
       <EmptyState
@@ -109,11 +146,11 @@ function RepresentationTab({ workspaceId, peerId }: { workspaceId: string; peerI
 }
 
 function CardTab({ workspaceId, peerId }: { workspaceId: string; peerId: string }) {
-  const { data: card, isLoading, isError, error, refetch } = usePeerCard(workspaceId, peerId);
+  const { data: card, isLoading, blockingError, error, refetch } = usePeerCard(workspaceId, peerId);
   const { t } = useTranslation("peers");
 
   if (isLoading) return <TextSkeleton lines={5} />;
-  if (isError) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (blockingError) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (!card || card.length === 0) {
     return <EmptyState icon={IdCard} title={t("card.noCard")} description={t("card.noCardDesc")} />;
   }
@@ -141,21 +178,29 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
 
   const chatMutation = usePeerChat(workspaceId, peerId);
 
-  const handleSend = async () => {
+  const handleSend = () => {
     if (!input.trim() || chatMutation.isPending) return;
     const query = input.trim();
     setInput("");
     setMessages((prev) => [...prev, { role: "user", content: query }]);
 
-    const result = await chatMutation.mutateAsync({ query });
-    if (result) {
-      setMessages((prev) => [...prev, { role: "assistant", content: result }]);
-    }
+    chatMutation.mutate(
+      { query },
+      {
+        onError() {
+          setInput(input);
+          setMessages((prev) => prev.slice(0, -1));
+        },
+        onSuccess(result) {
+          if (result) setMessages((prev) => [...prev, { role: "assistant", content: result }]);
+        },
+      },
+    );
   };
 
   return (
     <div className="space-y-4">
-      {messages.length === 0 ? (
+      {messages.length === 0 && !chatMutation.isError ? (
         <EmptyState
           icon={MessageCircle}
           title={t("chat.emptyTitle")}
@@ -164,8 +209,13 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
       ) : (
         <div className="space-y-3">
           {messages.map((msg, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: messages have no stable id
-            <ChatMessage key={i} role={msg.role} content={msg.content} />
+            <ChatMessage
+              // biome-ignore lint/suspicious/noArrayIndexKey: local chat only appends messages
+              key={i}
+              sender={msg.role === "user" ? t("chat.user") : t("chat.assistant")}
+              outgoing={msg.role === "user"}
+              content={msg.content}
+            />
           ))}
         </div>
       )}
@@ -175,17 +225,22 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
       {chatMutation.isError && (
         <ErrorState
           icon={Clock}
-          title={t("chat.reasoningTimeout")}
+          title={tc("error.somethingWentWrong")}
           error={chatMutation.error}
-          description={t("chat.reasoningTimeoutDesc")}
         />
       )}
 
       <div className="flex gap-2">
         <Input
+          className="min-w-0"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSend()}
+          onKeyDown={(e) =>
+            e.key === "Enter" &&
+            !e.nativeEvent.isComposing &&
+            e.nativeEvent.keyCode !== 229 &&
+            handleSend()
+          }
           placeholder={t("chat.placeholder")}
           disabled={chatMutation.isPending}
         />

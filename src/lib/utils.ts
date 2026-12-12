@@ -1,5 +1,7 @@
+import { ConnectionError, HonchoError, TimeoutError } from "@honcho-ai/sdk";
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import i18n from "@/i18n";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -7,14 +9,15 @@ export function cn(...inputs: ClassValue[]) {
 
 export function getErrorMessage(error: unknown): string {
   if (error instanceof Error) {
-    if ("status" in error) {
-      const apiError = error as { status: number; body?: { detail?: string } };
-      return apiError.body?.detail ?? `Server error (${apiError.status})`;
+    if (error instanceof TimeoutError) return i18n.t("error.timeout");
+    if (error instanceof HonchoError && error.status > 0) {
+      const status = `HTTP ${error.status}`;
+      return error.message && error.message !== status ? `${status}: ${error.message}` : status;
     }
-    if (error.message === "Failed to fetch") {
-      return "Cannot reach Honcho server. Check the API URL in Settings.";
+    if (error instanceof ConnectionError || error.message === "Failed to fetch") {
+      return i18n.t("error.cannotReach");
     }
     return error.message;
   }
-  return "An unexpected error occurred.";
+  return i18n.t("error.unexpectedError");
 }

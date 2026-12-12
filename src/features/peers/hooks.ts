@@ -1,35 +1,27 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getHoncho } from "@/lib/honcho";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useHoncho, usePanelQuery } from "@/lib/HonchoProvider";
 
 export function usePeerList(workspaceId: string, page: number, size = 20) {
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "peers", { page, size }],
-    queryFn: async () => {
-      const honcho = getHoncho(workspaceId);
-      const result = await honcho.peers({ page, size });
-      return result;
-    },
+    queryFn: (client) => client.peers(workspaceId, page, size),
     enabled: !!workspaceId,
   });
 }
 
 export function usePeerDetail(workspaceId: string, peerId: string) {
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "peers", peerId],
-    queryFn: async () => {
-      const honcho = getHoncho(workspaceId);
-      return honcho.peer(peerId);
-    },
+    queryFn: (client) => client.peerDetail(workspaceId, peerId),
     enabled: !!workspaceId && !!peerId,
   });
 }
 
 export function usePeerCard(workspaceId: string, peerId: string) {
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "peers", peerId, "card"],
-    queryFn: async () => {
-      const honcho = getHoncho(workspaceId);
-      const peer = await honcho.peer(peerId);
+    queryFn: async (client) => {
+      const peer = client.peer(workspaceId, peerId);
       return peer.getCard();
     },
     enabled: !!workspaceId && !!peerId,
@@ -41,11 +33,10 @@ export function usePeerRepr(
   peerId: string,
   opts?: { sessionId?: string; includeMostFrequent?: boolean; maxConclusions?: number },
 ) {
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "peers", peerId, "repr", opts],
-    queryFn: async () => {
-      const honcho = getHoncho(workspaceId);
-      const peer = await honcho.peer(peerId);
+    queryFn: async (client) => {
+      const peer = client.peer(workspaceId, peerId, "compute");
       return peer.representation({
         session: opts?.sessionId,
         includeMostFrequent: opts?.includeMostFrequent ?? true,
@@ -59,6 +50,7 @@ export function usePeerRepr(
 export function usePeerChat(workspaceId: string, peerId: string) {
   const queryClient = useQueryClient();
 
+  const client = useHoncho();
   return useMutation({
     mutationFn: async ({
       query,
@@ -69,8 +61,7 @@ export function usePeerChat(workspaceId: string, peerId: string) {
       sessionId?: string;
       reasoningLevel?: string;
     }) => {
-      const honcho = getHoncho(workspaceId);
-      const peer = await honcho.peer(peerId);
+      const peer = client.peer(workspaceId, peerId, "chat");
       return peer.chat(query, {
         session: sessionId,
         reasoningLevel: reasoningLevel ?? "low",

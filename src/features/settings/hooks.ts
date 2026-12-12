@@ -1,40 +1,31 @@
-import { useCallback, useState } from "react";
-import { configureApiUrl, testConnection } from "@/lib/honcho";
-
-export function useApiUrl() {
-  const [apiUrl, setApiUrl] = useState(() => {
-    return localStorage.getItem("honcho_api_url") || "http://localhost:8000";
-  });
-
-  const saveApiUrl = useCallback((url: string) => {
-    const trimmed = url.trim();
-    configureApiUrl(trimmed);
-    setApiUrl(trimmed);
-  }, []);
-
-  return { apiUrl, saveApiUrl };
-}
+import { useCallback, useEffect, useRef, useState } from "react";
+import { testConnection } from "@/lib/honcho";
 
 export function useConnectionTest() {
+  const current = useRef<AbortController | null>(null);
+  useEffect(() => () => current.current?.abort(), []);
   const [isTesting, setIsTesting] = useState(false);
   const [isConnected, setIsConnected] = useState<boolean | null>(null);
 
   const test = useCallback(async (url: string): Promise<boolean> => {
+    current.current?.abort();
+    const controller = new AbortController();
+    current.current = controller;
     setIsTesting(true);
     setIsConnected(null);
-    try {
-      const ok = await testConnection(url);
+    const ok = await testConnection(url, controller.signal);
+    if (!controller.signal.aborted) {
+      current.current = null;
       setIsConnected(ok);
-      return ok;
-    } catch {
-      setIsConnected(false);
-      return false;
-    } finally {
       setIsTesting(false);
     }
+    return ok;
   }, []);
 
   const reset = useCallback(() => {
+    current.current?.abort();
+    current.current = null;
+    setIsTesting(false);
     setIsConnected(null);
   }, []);
 

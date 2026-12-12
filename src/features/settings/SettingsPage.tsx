@@ -1,9 +1,7 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, ChevronDown, ExternalLink, Globe, Link2, Loader2 } from "lucide-react";
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { z } from "zod";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,46 +11,58 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import i18n from "@/i18n";
+import { configureApiUrl, getApiAddress, isApiOrigin, useApiAddress } from "@/lib/honcho";
 import { cn } from "@/lib/utils";
-import { useApiUrl, useConnectionTest } from "./hooks";
-
-const apiUrlSchema = z.object({
-  url: z.string().url("Please enter a valid URL"),
-});
-
-type ApiUrlForm = z.infer<typeof apiUrlSchema>;
+import { useConnectionTest } from "./hooks";
 
 export function SettingsPage() {
   const { t } = useTranslation("settings");
   const { t: tc } = useTranslation("common");
-  const { apiUrl, saveApiUrl } = useApiUrl();
+  const apiUrl = useApiAddress();
   const { isTesting, isConnected, test, reset } = useConnectionTest();
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    formState: { errors },
-  } = useForm<ApiUrlForm>({
-    resolver: zodResolver(apiUrlSchema),
-    defaultValues: { url: apiUrl },
-  });
+  const input = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState(apiUrl);
+  const [validated, setValidated] = useState(() => !isApiOrigin(apiUrl));
+  const url = draft.trim();
+  const invalid = validated && !isApiOrigin(url);
 
-  const currentUrl = watch("url");
-
-  useEffect(() => {
-    if (currentUrl !== apiUrl) {
-      reset();
+  function submit(action: "test" | "save") {
+    setValidated(true);
+    if (!isApiOrigin(url)) {
+      input.current?.focus();
+      return;
     }
-  }, [currentUrl, apiUrl, reset]);
-
-  const onSave = (data: ApiUrlForm) => {
-    saveApiUrl(data.url);
-  };
-
-  const onTest = async () => {
-    await test(currentUrl);
-  };
+    if (action === "test") {
+      void test(url);
+      return;
+    }
+    const origin = new URL(url).origin;
+    try {
+      configureApiUrl(origin);
+    } catch {
+      toast.error(t("saveFailed"));
+      return;
+    }
+    toast.success(t("saved", { url: origin }), {
+      id: "api-address",
+      duration: 10000,
+      action:
+        origin !== apiUrl && isApiOrigin(apiUrl)
+          ? {
+              label: t("undo"),
+              onClick: () => {
+                // A different tab may already have selected another server.
+                try {
+                  if (getApiAddress() === origin) configureApiUrl(apiUrl);
+                } catch {
+                  toast.error(t("saveFailed"));
+                }
+              },
+            }
+          : undefined,
+    });
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -66,7 +76,13 @@ export function SettingsPage() {
           <p className="text-sm text-[var(--color-text-secondary)]">{t("apiDesc")}</p>
         </div>
 
-        <form onSubmit={handleSubmit(onSave)} className="space-y-5">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit("save");
+          }}
+          className="space-y-5"
+        >
           <div className="space-y-1.5">
             <label
               htmlFor="api-url"
@@ -78,18 +94,32 @@ export function SettingsPage() {
               <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
               <Input
                 id="api-url"
-                {...register("url")}
+                ref={input}
+                name="url"
+                value={draft}
+                aria-invalid={invalid}
+                aria-describedby={invalid ? "address-error" : undefined}
+                onChange={(event) => {
+                  reset();
+                  setDraft(event.target.value);
+                }}
                 placeholder={t("apiUrlPlaceholder")}
                 className="pl-10 font-mono text-sm"
               />
             </div>
-            {errors.url && (
-              <p className="text-sm text-[var(--color-destructive)]">{errors.url.message}</p>
+            {invalid && (
+              <p
+                id="address-error"
+                role="alert"
+                className="text-sm text-[var(--color-destructive)]"
+              >
+                {t("invalidApiUrl")}
+              </p>
             )}
           </div>
 
-          {(isConnected === true || isConnected === false) && (
-            <div className="flex items-center gap-2">
+          {isConnected !== null && (
+            <div role="status" className="flex items-center gap-2">
               <span
                 className={cn(
                   "inline-block h-2.5 w-2.5 rounded-full",
@@ -97,13 +127,18 @@ export function SettingsPage() {
                 )}
               />
               <span className="text-sm text-[var(--color-text-secondary)]">
-                {isConnected ? t("connected") : t("disconnected", { url: currentUrl })}
+                {isConnected ? t("connected") : t("disconnected", { url })}
               </span>
             </div>
           )}
 
-          <div className="flex items-center gap-3">
-            <Button type="button" variant="outline" onClick={onTest} disabled={isTesting}>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => submit("test")}
+              disabled={isTesting}
+            >
               {isTesting && <Loader2 className="h-4 w-4 animate-spin" />}
               {tc("button.test")}
             </Button>
@@ -126,15 +161,15 @@ export function SettingsPage() {
         <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
           {t("aboutTitle")}
         </h2>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
           <span className="text-sm text-[var(--color-text-secondary)]">{t("versionLabel")}</span>
           <span className="text-sm text-[var(--color-text-primary)]">{__APP_VERSION__}</span>
         </div>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
           <span className="text-sm text-[var(--color-text-secondary)]">{t("licenseLabel")}</span>
           <span className="text-sm text-[var(--color-text-primary)]">MIT</span>
         </div>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
           <span className="text-sm text-[var(--color-text-secondary)]">{t("repositoryLabel")}</span>
           <a
             href="https://github.com/kechengzhang28/Honcho-Panel"
@@ -168,7 +203,7 @@ function LanguageSwitcher() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-56 items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-3 py-2 text-sm text-[var(--color-text-primary)] hover:bg-zinc-200 transition-colors">
+      <DropdownMenuTrigger className="flex w-56 max-w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-3 py-2 text-sm text-[var(--color-text-primary)] hover:bg-zinc-200 transition-colors">
         <div className="flex items-center gap-2.5">
           <Globe className="h-4 w-4 text-[var(--color-text-muted)]" />
           <span>{activeLang.label}</span>

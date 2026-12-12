@@ -8,17 +8,21 @@
   "view": "Session View",
   "backToList": "Back to Sessions",
   "info": {
-    "peer": "Peer: {{peer}}",
-    "messages": "{{count}} Messages",
-    "created": "Created: {{date}}"
+    "messages": "Messages: {{count}}",
+    "unknownPeer": "Unknown peer"
   },
   "summary": "Summary",
+  "longSummary": "Detailed summary",
+  "summaryFailed": "Could not load the summary",
+  "older": "Older messages",
+  "newer": "Newer messages",
+  "range": "{{start}}–{{end}} of {{total}}",
   "noMessages": "No messages yet",
-  "noMessagesDesc": "Send a message to start the conversation.",
+  "noMessagesDesc": "This session has no messages.",
   "notFound": "Session not found",
   "notFoundDesc": "It may have been deleted.",
-  "sendFailed": "Failed to send message",
-  "messagePlaceholder": "Type a message...",
   "deleteConfirmTitle": "Delete Session",
-  "deleteConfirmDesc": "Delete \"{{id}}\"? This action cannot be undone."
+  "deleteConfirmDesc": "Delete \"{{id}}\"? This action cannot be undone.",
+  "id": "Session ID",
+  "deleted": "Session deleted"
 }

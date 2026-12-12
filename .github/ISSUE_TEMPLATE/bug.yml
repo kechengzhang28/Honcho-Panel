@@ -1,0 +1,15 @@
+name: Bug report
+description: Report a problem with Honcho Panel.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: Describe the steps, expected result and what happened. Omit credentials and personal data.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Panel version, Honcho version, browser and deployment mode

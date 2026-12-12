@@ -1,87 +1,31 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { getHoncho } from "@/lib/honcho";
-import { getErrorMessage } from "@/lib/utils";
+import { useDeleteResource } from "@/lib/deletion";
+import { usePanelQuery } from "@/lib/HonchoProvider";
 
 export function useSessionList(workspaceId: string, page: number, size = 20) {
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "sessions", { page, size }],
-    queryFn: async () => {
-      const honcho = getHoncho(workspaceId);
-      return honcho.sessions({ page, size });
-    },
+    queryFn: (client) => client.sessions(workspaceId, page, size),
     enabled: !!workspaceId,
   });
 }
 
 export function useDeleteSession(workspaceId: string) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (sessionId: string) => {
-      const honcho = getHoncho(workspaceId);
-      const session = await honcho.session(sessionId);
-      return session.delete();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId, "sessions"] });
-      toast.success("Session deleted");
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
-    },
-  });
+  return useDeleteResource(workspaceId, "sessions");
 }
 
-export function useSessionContext(
-  workspaceId: string,
-  sessionId: string,
-  options?: { tokens?: number; summary?: boolean; limitToSession?: boolean },
-) {
-  return useQuery({
-    queryKey: ["workspaces", workspaceId, "sessions", sessionId, "context", options],
-    queryFn: async () => {
-      const honcho = getHoncho(workspaceId);
-      const session = await honcho.session(sessionId);
-      return session.context({
-        tokens: options?.tokens ?? 100000,
-        summary: options?.summary ?? true,
-        limitToSession: options?.limitToSession ?? false,
-      });
-    },
+export function useSessionSummaries(workspaceId: string, sessionId: string) {
+  return usePanelQuery({
+    queryKey: ["workspaces", workspaceId, "sessions", sessionId, "summaries"],
+    queryFn: (client) => client.session(workspaceId, sessionId, "compute").summaries(),
     enabled: !!workspaceId && !!sessionId,
   });
 }
 
 export function useMessageList(workspaceId: string, sessionId: string, page: number, size = 50) {
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "sessions", sessionId, "messages", { page, size }],
-    queryFn: async () => {
-      const honcho = getHoncho(workspaceId);
-      const session = await honcho.session(sessionId);
-      return session.messages({ page, size, reverse: true });
-    },
+    queryFn: (client) =>
+      client.session(workspaceId, sessionId).messages({ page, size, reverse: true }),
     enabled: !!workspaceId && !!sessionId,
-  });
-}
-
-export function useSendMessage(workspaceId: string, sessionId: string) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (input: { peerId: string; content: string }) => {
-      const honcho = getHoncho(workspaceId);
-      const session = await honcho.session(sessionId);
-      return session.addMessages([input]);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["workspaces", workspaceId, "sessions", sessionId, "messages"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["workspaces", workspaceId, "sessions", sessionId, "context"],
-      });
-      queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId, "queue"] });
-    },
   });
 }

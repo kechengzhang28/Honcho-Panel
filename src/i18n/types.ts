@@ -8,6 +8,7 @@ export interface CommonTranslations {
     settings: string;
   };
   button: {
+    back: string;
     save: string;
     cancel: string;
     delete: string;
@@ -20,6 +21,8 @@ export interface CommonTranslations {
     clear: string;
     search: string;
     retry: string;
+    reload: string;
+    close: string;
   };
   table: {
     column: {
@@ -35,14 +38,22 @@ export interface CommonTranslations {
     active: string;
     inactive: string;
     loading: string;
+    slow: string;
   };
   empty: {
+    filterHint: string;
     noWorkspaces: string;
+    workspaceHint: string;
   };
   error: {
     somethingWentWrong: string;
     unexpectedError: string;
     cannotReach: string;
+    timeout: string;
+    refreshFailed: string;
+    workspaces: string;
+    pageNotFound: string;
+    invalidLink: string;
   };
   pagination: {
     pageOf: string;
@@ -57,8 +68,8 @@ export interface OverviewTranslations {
     sessionsDesc: string;
     peers: string;
     peersDesc: string;
-    messages: string;
-    messagesDesc: string;
+    workUnits: string;
+    workUnitsDesc: string;
     queueLength: string;
     queueLengthDesc: string;
   };
@@ -82,8 +93,10 @@ export interface PeersTranslations {
   noPeers: string;
   noPeersDesc: string;
   noSearchResults: string;
-  noSearchResultsDesc: string;
   detail: string;
+  id: string;
+  notFound: string;
+  notFoundDesc: string;
   backToList: string;
   header: {
     sessions: string;
@@ -103,6 +116,8 @@ export interface PeersTranslations {
     noCardDesc: string;
   };
   chat: {
+    user: string;
+    assistant: string;
     placeholder: string;
     emptyTitle: string;
     emptyDesc: string;
@@ -121,17 +136,21 @@ export interface SessionsTranslations {
   view: string;
   backToList: string;
   info: {
-    peer: string;
     messages: string;
-    created: string;
+    unknownPeer: string;
   };
+  id: string;
   summary: string;
+  longSummary: string;
+  summaryFailed: string;
+  older: string;
+  newer: string;
+  range: string;
   noMessages: string;
   noMessagesDesc: string;
   notFound: string;
   notFoundDesc: string;
-  sendFailed: string;
-  messagePlaceholder: string;
+  deleted: string;
   deleteConfirmTitle: string;
   deleteConfirmDesc: string;
 }
@@ -141,7 +160,6 @@ export interface ConclusionsTranslations {
   workspace: string;
   search: string;
   searchPlaceholder: string;
-  searchFailed: string;
   noConclusions: string;
   noConclusionsDesc: string;
   noSearchResults: string;
@@ -154,15 +172,20 @@ export interface ConclusionsTranslations {
     newest: string;
     oldest: string;
   };
+  deleted: string;
   deleteConfirmTitle: string;
   deleteConfirmDesc: string;
 }
 
 export interface SettingsTranslations {
   title: string;
+  saved: string;
+  undo: string;
+  saveFailed: string;
   apiTitle: string;
   apiDesc: string;
   apiUrlLabel: string;
+  invalidApiUrl: string;
   apiUrlPlaceholder: string;
   testConnection: string;
   connected: string;

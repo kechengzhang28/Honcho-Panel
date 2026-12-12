@@ -3,15 +3,19 @@
   "apiTitle": "Honcho API 配置",
   "apiDesc": "配置自托管 Honcho 服务器的连接。",
   "apiUrlLabel": "API URL",
+  "invalidApiUrl": "请输入不含路径的 HTTP 或 HTTPS 地址，例如 http://localhost:8000。",
   "apiUrlPlaceholder": "http://localhost:8000",
   "testConnection": "测试连接",
   "connected": "已连接到 Honcho",
-  "disconnected": "请检查 Honcho 服务器是否在 {{url}} 运行",
+  "disconnected": "无法连接到 {{url}}。请检查服务器地址和跨域配置。",
   "languageTitle": "语言",
   "languageDesc": "选择界面显示语言。",
   "aboutTitle": "关于",
   "versionLabel": "版本",
   "licenseLabel": "许可证",
   "repositoryLabel": "仓库",
-  "openGitHub": "在 GitHub 上查看"
+  "openGitHub": "在 GitHub 上查看",
+  "undo": "撤销",
+  "saveFailed": "无法保存服务器地址，请检查浏览器存储设置后重试。",
+  "saved": "已保存服务器地址 {{url}}"
 }
