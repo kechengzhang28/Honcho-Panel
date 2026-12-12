@@ -1,9 +1,9 @@
 import { SearchX, Users } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
 import { Button } from "@/components/ui/button";
@@ -15,20 +15,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
 import { usePeerList } from "./hooks";
 
 export function PeerListPage() {
   const { wid = "default" } = useParams();
-  const navigate = useNavigate();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const link = useResourceLink();
+  const { page, setPage, search, setSearch } = useBrowseParams();
   const { t, i18n } = useTranslation("peers");
   const { t: tc } = useTranslation("common");
 
   const { data, isLoading, blockingError, error, refetch } = usePeerList(wid, page);
 
   const peers = data?.items ?? [];
-  const totalPages = data?.pages ?? 1;
+  usePageBounds(page, data?.pages);
 
   const filtered = search
     ? peers.filter((p) => p.id.toLowerCase().includes(search.toLowerCase()))
@@ -58,79 +58,50 @@ export function PeerListPage() {
           <EmptyState
             icon={SearchX}
             title={t("noSearchResults", { query: search })}
-            description={t("noSearchResultsDesc")}
+            description={tc("empty.filterHint")}
+            action={{ label: tc("button.clear"), onClick: () => setSearch("") }}
           />
         ) : (
           <EmptyState icon={Users} title={t("noPeers")} description={t("noPeersDesc")} />
         )
       ) : (
-        <>
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>{t("id")}</TableHead>
-                <TableHead className="w-36">{tc("table.column.created")}</TableHead>
-                <TableHead className="w-20 text-center">{tc("table.column.actions")}</TableHead>
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>{t("id")}</TableHead>
+              <TableHead className="w-36">{tc("table.column.created")}</TableHead>
+              <TableHead className="w-20 text-center">{tc("table.column.actions")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filtered.map((peer) => (
+              <TableRow key={peer.id}>
+                <TableCell className="font-mono text-sm">
+                  <Link {...link("peers", peer.id)} className="hover:text-[var(--color-primary)]">
+                    {peer.id}
+                  </Link>
+                </TableCell>
+                <TableCell className="w-36 text-sm text-[var(--color-text-secondary)]">
+                  {peer.createdAt
+                    ? new Date(peer.createdAt).toLocaleDateString(i18n.language)
+                    : "—"}
+                </TableCell>
+                <TableCell className="text-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="hover:text-[var(--color-primary)]"
+                    asChild
+                  >
+                    <Link {...link("peers", peer.id)}>{tc("button.view")}</Link>
+                  </Button>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((peer) => (
-                <TableRow key={peer.id}>
-                  <TableCell className="font-mono text-sm">
-                    <Link
-                      to={`/workspaces/${wid}/peers/${peer.id}`}
-                      className="hover:text-[var(--color-primary)]"
-                    >
-                      {peer.id}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="w-36 text-sm text-[var(--color-text-secondary)]">
-                    {peer.createdAt
-                      ? new Date(peer.createdAt).toLocaleDateString(i18n.language)
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="hover:text-[var(--color-primary)]"
-                      onClick={() => navigate(`/workspaces/${wid}/peers/${peer.id}`)}
-                    >
-                      {tc("button.view")}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-[var(--color-text-secondary)]">
-                {tc("pagination.pageOf", { page, total: totalPages })}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                >
-                  {tc("button.previous")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  {tc("button.next")}
-                </Button>
-              </div>
-            </div>
-          )}
-        </>
+            ))}
+          </TableBody>
+        </Table>
       )}
+      <ListPagination page={page} pages={data?.pages} onChange={setPage} />
     </div>
   );
 }

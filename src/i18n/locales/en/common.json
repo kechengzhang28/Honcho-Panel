@@ -8,6 +8,7 @@
     "settings": "Settings"
   },
   "button": {
+    "back": "Back",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -40,6 +41,7 @@
     "slow": "Still waiting for Honcho. You can switch pages while you wait."
   },
   "empty": {
+    "filterHint": "Filters apply to this page. Try another page or clear the filters.",
     "noWorkspaces": "No workspaces",
     "workspaceHint": "Create a workspace with the Honcho SDK, then retry. You can also switch servers in Settings."
   },

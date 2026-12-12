@@ -1,10 +1,10 @@
 import { Calendar, SearchX, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
 import { Badge } from "@/components/ui/badge";
@@ -17,13 +17,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
 import { useDeleteSession, useSessionList } from "./hooks";
 
 export function SessionListPage() {
   const { wid = "default" } = useParams();
-  const navigate = useNavigate();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const link = useResourceLink();
+  const { page, setPage, search, setSearch } = useBrowseParams();
   const { t, i18n } = useTranslation("sessions");
   const { t: tc } = useTranslation("common");
 
@@ -31,14 +31,7 @@ export function SessionListPage() {
   const deleteMutation = useDeleteSession(wid);
 
   const sessions = data?.items ?? [];
-  const totalPages = data?.pages ?? 1;
-
-  useEffect(() => {
-    if (data && page > Math.max(1, totalPages)) {
-      setPage(Math.max(1, totalPages));
-      setSearch("");
-    }
-  }, [data, page, totalPages]);
+  usePageBounds(page, data?.pages);
 
   const filtered = search
     ? sessions.filter((s) => s.id.toLowerCase().includes(search.toLowerCase()))
@@ -68,100 +61,71 @@ export function SessionListPage() {
           <EmptyState
             icon={SearchX}
             title={t("noSearchResults", { query: search })}
-            description=""
+            description={tc("empty.filterHint")}
+            action={{ label: tc("button.clear"), onClick: () => setSearch("") }}
           />
         ) : (
           <EmptyState icon={Calendar} title={t("noSessions")} description={t("noSessionsDesc")} />
         )
       ) : (
-        <>
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>{t("id")}</TableHead>
-                <TableHead className="w-36">{tc("table.column.created")}</TableHead>
-                <TableHead className="w-24 text-center">{tc("table.column.status")}</TableHead>
-                <TableHead className="w-24 text-center">{tc("table.column.actions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell className="font-mono text-sm">
-                    <Link
-                      to={`/workspaces/${wid}/sessions/${s.id}`}
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>{t("id")}</TableHead>
+              <TableHead className="w-36">{tc("table.column.created")}</TableHead>
+              <TableHead className="w-24 text-center">{tc("table.column.status")}</TableHead>
+              <TableHead className="w-24 text-center">{tc("table.column.actions")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filtered.map((s) => (
+              <TableRow key={s.id}>
+                <TableCell className="font-mono text-sm">
+                  <Link {...link("sessions", s.id)} className="hover:text-[var(--color-primary)]">
+                    {s.id}
+                  </Link>
+                </TableCell>
+                <TableCell className="w-36 text-sm text-[var(--color-text-secondary)]">
+                  {s.createdAt ? new Date(s.createdAt).toLocaleDateString(i18n.language) : "—"}
+                </TableCell>
+                <TableCell className="text-center">
+                  <Badge variant={(s.isActive ?? false) ? "success" : "secondary"}>
+                    {(s.isActive ?? false) ? tc("status.active") : tc("status.inactive")}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-center">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       className="hover:text-[var(--color-primary)]"
+                      asChild
                     >
-                      {s.id}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="w-36 text-sm text-[var(--color-text-secondary)]">
-                    {s.createdAt ? new Date(s.createdAt).toLocaleDateString(i18n.language) : "—"}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant={(s.isActive ?? false) ? "success" : "secondary"}>
-                      {(s.isActive ?? false) ? tc("status.active") : tc("status.inactive")}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="flex items-center gap-1">
+                      <Link {...link("sessions", s.id)}>{tc("button.view")}</Link>
+                    </Button>
+                    <ConfirmDialog
+                      title={t("deleteConfirmTitle")}
+                      description={t("deleteConfirmDesc", { id: s.id })}
+                      onConfirm={() => deleteMutation.mutate(s.id)}
+                    >
                       <Button
                         variant="ghost"
-                        size="sm"
-                        className="hover:text-[var(--color-primary)]"
-                        onClick={() => navigate(`/workspaces/${wid}/sessions/${s.id}`)}
+                        size="icon"
+                        aria-label={tc("button.delete")}
+                        className="hover:text-[var(--color-destructive)]"
+                        disabled={deleteMutation.isPending}
                       >
-                        {tc("button.view")}
+                        <Trash2 className="h-4 w-4" />
                       </Button>
-                      <ConfirmDialog
-                        title={t("deleteConfirmTitle")}
-                        description={t("deleteConfirmDesc", { id: s.id })}
-                        onConfirm={() => deleteMutation.mutate(s.id)}
-                      >
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={tc("button.delete")}
-                          className="hover:text-[var(--color-destructive)]"
-                          disabled={deleteMutation.isPending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </ConfirmDialog>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-
-          {totalPages > 1 && !search && (
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-[var(--color-text-secondary)]">
-                {tc("pagination.pageOf", { page, total: totalPages })}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                >
-                  {tc("button.previous")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  {tc("button.next")}
-                </Button>
-              </div>
-            </div>
-          )}
-        </>
+                    </ConfirmDialog>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
+      <ListPagination page={page} pages={data?.pages} onChange={setPage} />
     </div>
   );
 }

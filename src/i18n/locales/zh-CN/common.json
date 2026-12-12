@@ -8,6 +8,7 @@
     "settings": "设置"
   },
   "button": {
+    "back": "返回",
     "save": "保存",
     "cancel": "取消",
     "delete": "删除",
@@ -40,6 +41,7 @@
     "slow": "仍在等待 Honcho 响应。你可以先查看其他页面。"
   },
   "empty": {
+    "filterHint": "筛选仅针对当前页。请尝试其他页面或清除筛选条件。",
     "noWorkspaces": "暂无工作区",
     "workspaceHint": "请先通过 Honcho SDK 创建工作区，然后重试。也可以在设置中切换服务器。"
   },

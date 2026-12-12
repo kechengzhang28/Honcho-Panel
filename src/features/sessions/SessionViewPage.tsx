@@ -1,8 +1,8 @@
 import { NotFoundError } from "@honcho-ai/sdk";
 import { ArrowLeft, ArrowRight, FileQuestion, MessageSquare } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { BackLink } from "@/components/shared/BackLink";
 import { ChatMessage } from "@/components/shared/ChatMessage";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { MessageSkeleton, TextSkeleton } from "@/components/shared/Skeletons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
 import { useMessageList, useSessionSummaries } from "./hooks";
 
 type SessionProps = { wid: string; sid: string };
@@ -58,13 +59,15 @@ function Summary({ wid, sid }: SessionProps) {
 
 function History({ wid, sid }: SessionProps) {
   const { t, i18n } = useTranslation("sessions");
-  const [page, setPage] = useState(1);
+  const { page, setPage } = useBrowseParams();
+  const link = useResourceLink();
   const top = useRef<HTMLDivElement>(null);
   const { data, isLoading, blockingError, error, refetch } = useMessageList(wid, sid, page);
+  usePageBounds(page, data?.pages);
   const missing = error instanceof NotFoundError;
   const changePage = (next: number) => {
     top.current?.scrollIntoView?.({ block: "start" });
-    setPage(next);
+    setPage(next, true);
   };
   // The server pages backwards from the latest message. Preserve its tie order.
   const messages = data?.items.slice().reverse() ?? [];
@@ -126,7 +129,18 @@ function History({ wid, sid }: SessionProps) {
           messages.map((msg) => (
             <ChatMessage
               key={msg.id}
-              sender={msg.peerId || t("info.unknownPeer")}
+              sender={
+                msg.peerId ? (
+                  <Link
+                    {...link("peers", msg.peerId)}
+                    className="text-[var(--color-primary)] hover:underline"
+                  >
+                    {msg.peerId}
+                  </Link>
+                ) : (
+                  t("info.unknownPeer")
+                )
+              }
               timestamp={
                 msg.createdAt ? new Date(msg.createdAt).toLocaleString(i18n.language) : undefined
               }

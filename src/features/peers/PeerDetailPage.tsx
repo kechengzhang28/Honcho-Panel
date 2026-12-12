@@ -1,7 +1,7 @@
 import { CalendarDays, Clock, FileText, IdCard, Loader2, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { useLocation, useParams, useSearchParams } from "react-router";
 import { BackLink } from "@/components/shared/BackLink";
 import { ChatMessage } from "@/components/shared/ChatMessage";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -14,11 +14,22 @@ import { usePeerCard, usePeerChat, usePeerDetail, usePeerRepr } from "./hooks";
 
 export function PeerDetailPage() {
   const { wid = "default", pid = "" } = useParams();
+  const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const view = params.get("view");
   const { t } = useTranslation("peers");
 
   const { data: peer, isLoading, blockingError, error, refetch } = usePeerDetail(wid, pid);
-  const back = <BackLink href={`/workspaces/${wid}?tab=peers`}>{t("backToList")}</BackLink>;
-  if (isLoading) return <TextSkeleton lines={4} />;
+  const back = (
+    <BackLink href={`/workspaces/${encodeURIComponent(wid)}?tab=peers`}>{t("backToList")}</BackLink>
+  );
+  if (isLoading)
+    return (
+      <>
+        {back}
+        <TextSkeleton lines={4} />
+      </>
+    );
   if (blockingError)
     return (
       <>
@@ -43,7 +54,16 @@ export function PeerDetailPage() {
 
       <PeerHeader peerId={pid} createdAt={peer.createdAt} />
 
-      <Tabs key={JSON.stringify([wid, pid])} defaultValue="representation">
+      <Tabs
+        key={JSON.stringify([wid, pid])}
+        value={view === "chat" || view === "card" ? view : "representation"}
+        onValueChange={(value) => {
+          const next = new URLSearchParams(params);
+          if (value === "representation") next.delete("view");
+          else next.set("view", value);
+          setParams(next, { replace: true, state });
+        }}
+      >
         <TabsList>
           <TabsTrigger value="representation">
             <FileText className="h-4 w-4 mr-2" />

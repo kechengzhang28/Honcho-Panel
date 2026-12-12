@@ -70,7 +70,7 @@ See [API usage](API.md) for request paths and response handling.
 | --- | --- |
 | API origin | Saving a different origin remounts the connection with a fresh SDK client and query cache in all builds. Late responses stay in the old cache. |
 | Workspace | [React Router](../src/App.tsx) supplies `wid`. [Shell](../src/components/layout/Shell.tsx) remounts the outlet and [Sidebar](../src/components/layout/Sidebar.tsx) removes queries for the previous workspace. |
-| Page or filter | Server request parameters belong in the query key. Local filters and form inputs stay in component state. |
+| Page or filter | Server request parameters belong in the query key. The URL holds browsing state. Drafts stay in component state. |
 | Mutation | Feature hooks invalidate affected queries. For example, deleting a session refreshes sessions in that workspace. |
 
 [WorkspaceEntry](../src/features/workspaces/WorkspaceEntry.tsx) opens the last
@@ -81,6 +81,13 @@ Explicit workspace links take precedence over this home page selection.
 [WorkspacePage](../src/features/workspaces/WorkspacePage.tsx) selects the overview,
 peers, sessions or conclusions tab from the URL. Peer and session detail pages
 have their own routes. The sidebar's workspace list is shared across tabs.
+
+[Navigation](../src/lib/navigation.ts) stores the page in `page` and the
+current-page text filter in `q`. Conclusions also use `observed` and `sort`.
+Session history uses `page` and peer details use `view`. Detail links record
+their source in browser history so Back restores the original view. Direct
+links fall back to the corresponding list. Search terms are visible in
+browser history and copied URLs.
 
 ## Changing a feature
 
