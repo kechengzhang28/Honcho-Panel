@@ -1,5 +1,5 @@
 import { Calendar, SearchX, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -32,6 +32,13 @@ export function SessionListPage() {
 
   const sessions = data?.items ?? [];
   const totalPages = data?.pages ?? 1;
+
+  useEffect(() => {
+    if (data && page > Math.max(1, totalPages)) {
+      setPage(Math.max(1, totalPages));
+      setSearch("");
+    }
+  }, [data, page, totalPages]);
 
   const filtered = search
     ? sessions.filter((s) => s.id.toLowerCase().includes(search.toLowerCase()))
@@ -114,6 +121,7 @@ export function SessionListPage() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          aria-label={tc("button.delete")}
                           className="hover:text-[var(--color-destructive)]"
                           disabled={deleteMutation.isPending}
                         >

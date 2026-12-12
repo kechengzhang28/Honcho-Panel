@@ -90,19 +90,33 @@ it.each([
   const success = vi.spyOn(toast, "success").mockReturnValue(1);
   const error = vi.spyOn(toast, "error").mockReturnValue(2);
   const useDelete = resource === "sessions" ? useDeleteSession : useDeleteConclusion;
-  const { result } = renderHook(() => useDelete("team"), { wrapper });
+  const { result } = renderHook(() => ({ remove: useDelete("team"), cache: useQueryClient() }), {
+    wrapper,
+  });
+  const { cache } = result.current;
+  cache.setQueryDefaults(["workspaces"], { gcTime: Infinity });
+  const keys = [
+    ["workspaces", "team", resource, { page: 1, size: 20 }],
+    ["workspaces", "team", resource, { page: 2, size: 20 }],
+    ["workspaces", "other", resource, { page: 1, size: 20 }],
+    ["workspaces", "team", "peers", { page: 1, size: 20 }],
+  ];
+  for (const key of keys) cache.setQueryData(key, []);
+  const invalidated = () => keys.map((key) => cache.getQueryState(key)?.isInvalidated);
   const url = `${root}/${resource}/item`;
   server.use(http.delete(url, () => HttpResponse.text("unavailable", { status: 503 })));
   await act(async () => {
-    await expect(result.current.mutateAsync("item")).rejects.toMatchObject({ status: 503 });
+    await expect(result.current.remove.mutateAsync("item")).rejects.toMatchObject({ status: 503 });
   });
   expect(success).not.toHaveBeenCalled();
+  expect(invalidated()).toEqual([false, false, false, false]);
   expect(error).toHaveBeenCalledWith("HTTP 503");
   server.use(http.delete(url, () => new HttpResponse(null, { status: 204 })));
   await act(async () => {
-    await result.current.mutateAsync("item");
+    await result.current.remove.mutateAsync("item");
   });
   expect(success).toHaveBeenCalledOnce();
+  expect(invalidated()).toEqual([true, true, false, false]);
   expect(requests.map((r) => r.method)).toEqual(["DELETE", "DELETE"]);
 });
 
@@ -129,9 +143,15 @@ it("isolates the same query across production servers, including late responses"
   });
   await waitFor(() => expect(requests).toHaveLength(1));
   const old = result.current.cache;
+  const oldRequest = old.getQueryCache().find({ queryKey: ["workspace-list"] })?.promise;
   act(() => configureApiUrl(second));
-  release();
-  await waitFor(() => expect(result.current.list.data).toEqual(["new"]));
+  try {
+    await waitFor(() => expect(result.current.list.data).toEqual(["new"]));
+  } finally {
+    release();
+  }
+  await expect(oldRequest).resolves.toEqual(["old"]);
+  expect(result.current.cache.getQueryData(["workspace-list"])).toEqual(["new"]);
   expect(result.current.cache).not.toBe(old);
   expect(requests.map((r) => new URL(r.url).origin)).toEqual([first, second]);
 });
