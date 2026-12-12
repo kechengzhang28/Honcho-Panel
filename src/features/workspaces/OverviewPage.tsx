@@ -7,6 +7,7 @@ import { StatCardSkeleton, TableRowSkeleton } from "@/components/shared/Skeleton
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePeerList } from "@/features/peers/hooks";
 import { useSessionList } from "@/features/sessions/hooks";
+import { useResourceLink } from "@/lib/navigation";
 import { useQueueStatus } from "./hooks";
 
 const recentSessionCount = 5;
@@ -159,6 +160,7 @@ function RecentSessions({ workspaceId }: { workspaceId: string }) {
   );
   const { t, i18n } = useTranslation("overview");
 
+  const link = useResourceLink();
   const sessions = data?.items?.slice(0, 5) ?? [];
 
   return (
@@ -178,7 +180,7 @@ function RecentSessions({ workspaceId }: { workspaceId: string }) {
             {sessions.map((s) => (
               <div key={s.id} className="flex items-center justify-between">
                 <Link
-                  to={`/workspaces/${workspaceId}/sessions/${s.id}`}
+                  {...link("sessions", s.id)}
                   className="text-sm font-mono hover:text-[var(--color-primary)]"
                 >
                   {s.id}

@@ -1,10 +1,11 @@
 import { Check, ChevronDown, Lightbulb, SearchX, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
 import { Button } from "@/components/ui/button";
@@ -14,13 +15,23 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
 import { useConclusionList, useDeleteConclusion } from "./hooks";
 
 export function ConclusionsPage() {
   const { wid = "default" } = useParams();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [observedFilter, setObservedFilter] = useState<string>("");
+  const link = useResourceLink();
+  const {
+    page,
+    setPage,
+    search,
+    setSearch,
+    observedFilter,
+    setObservedFilter,
+    sortOrder,
+    setSortOrder,
+    clearFilters,
+  } = useBrowseParams();
   const { t } = useTranslation("conclusions");
   const { t: tc } = useTranslation("common");
 
@@ -28,17 +39,7 @@ export function ConclusionsPage() {
   const deleteMutation = useDeleteConclusion(wid);
 
   const conclusions = data?.items ?? [];
-  const totalPages = data?.pages ?? 1;
-
-  useEffect(() => {
-    if (data && page > Math.max(1, totalPages)) {
-      setPage(Math.max(1, totalPages));
-      setSearch("");
-      setObservedFilter("");
-    }
-  }, [data, page, totalPages]);
-
-  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
+  usePageBounds(page, data?.pages);
 
   const displayConclusions = useMemo(() => {
     let filtered = conclusions;
@@ -134,8 +135,13 @@ export function ConclusionsPage() {
         </div>
       ) : blockingError ? (
         <ErrorState error={error} onRetry={() => refetch()} />
-      ) : search && displayConclusions.length === 0 ? (
-        <EmptyState icon={SearchX} title={t("noSearchResults", { query: search })} description="" />
+      ) : (search || observedFilter) && displayConclusions.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title={t("noSearchResults", { query: search || observedFilter })}
+          description={tc("empty.filterHint")}
+          action={{ label: tc("button.clear"), onClick: clearFilters }}
+        />
       ) : displayConclusions.length === 0 ? (
         <EmptyState
           icon={Lightbulb}
@@ -143,69 +149,53 @@ export function ConclusionsPage() {
           description={t("noConclusionsDesc")}
         />
       ) : (
-        <>
-          <div className="space-y-3">
-            {displayConclusions.map((c) => (
-              <div
-                key={c.id}
-                className="rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-4"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1">
-                    <p className="text-sm text-[var(--color-text-primary)]">{c.content}</p>
-                    <div className="mt-2 flex items-center gap-3 text-xs text-[var(--color-text-muted)]">
-                      <span>{t("observer", { id: c.observerId })}</span>
-                      <span>{t("observed", { id: c.observedId })}</span>
-                      {c.sessionId && <span>{t("session", { id: c.sessionId })}</span>}
-                    </div>
+        <div className="space-y-3">
+          {displayConclusions.map((c) => (
+            <div
+              key={c.id}
+              className="rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-4"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <p className="text-sm text-[var(--color-text-primary)]">{c.content}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[var(--color-primary)]">
+                    <Link className="break-all hover:underline" {...link("peers", c.observerId)}>
+                      {t("observer", { id: c.observerId })}
+                    </Link>
+                    <Link className="break-all hover:underline" {...link("peers", c.observedId)}>
+                      {t("observed", { id: c.observedId })}
+                    </Link>
+                    {c.sessionId && (
+                      <Link
+                        className="break-all hover:underline"
+                        {...link("sessions", c.sessionId)}
+                      >
+                        {t("session", { id: c.sessionId })}
+                      </Link>
+                    )}
                   </div>
-                  <ConfirmDialog
-                    title={t("deleteConfirmTitle")}
-                    description={t("deleteConfirmDesc")}
-                    onConfirm={() => deleteMutation.mutate(c.id)}
-                  >
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={tc("button.delete")}
-                      className="hover:text-[var(--color-destructive)]"
-                      disabled={deleteMutation.isPending}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </ConfirmDialog>
                 </div>
-              </div>
-            ))}
-          </div>
-
-          {!search && totalPages > 1 && (
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-[var(--color-text-secondary)]">
-                {tc("pagination.pageOf", { page, total: totalPages })}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
+                <ConfirmDialog
+                  title={t("deleteConfirmTitle")}
+                  description={t("deleteConfirmDesc")}
+                  onConfirm={() => deleteMutation.mutate(c.id)}
                 >
-                  {tc("button.previous")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  {tc("button.next")}
-                </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={tc("button.delete")}
+                    className="hover:text-[var(--color-destructive)]"
+                    disabled={deleteMutation.isPending}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </ConfirmDialog>
               </div>
             </div>
-          )}
-        </>
+          ))}
+        </div>
       )}
+      <ListPagination page={page} pages={data?.pages} onChange={setPage} />
     </div>
   );
 }

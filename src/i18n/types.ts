@@ -8,6 +8,7 @@ export interface CommonTranslations {
     settings: string;
   };
   button: {
+    back: string;
     save: string;
     cancel: string;
     delete: string;
@@ -40,6 +41,7 @@ export interface CommonTranslations {
     slow: string;
   };
   empty: {
+    filterHint: string;
     noWorkspaces: string;
     workspaceHint: string;
   };
@@ -91,7 +93,6 @@ export interface PeersTranslations {
   noPeers: string;
   noPeersDesc: string;
   noSearchResults: string;
-  noSearchResultsDesc: string;
   detail: string;
   id: string;
   notFound: string;

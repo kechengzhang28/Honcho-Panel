@@ -5,7 +5,6 @@
   "noPeers": "No peers found",
   "noPeersDesc": "Peers are created automatically when they send their first message.",
   "noSearchResults": "No peers match \"{{query}}\"",
-  "noSearchResultsDesc": "Try a different search term.",
   "detail": "Peer Details",
   "backToList": "Back to Peers",
   "header": {

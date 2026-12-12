@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useWorkspaceNavigation } from "@/features/workspaces/hooks";
+import { useWorkspaceTab } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -35,15 +36,11 @@ export function Sidebar() {
   const { wid } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const prevWid = useRef(wid);
   const { t } = useTranslation("common");
 
-  const currentTab =
-    searchParams.get("tab") ??
-    location.pathname.match(/\/(peers|sessions|conclusions)\//)?.[1] ??
-    "overview";
+  const currentTab = useWorkspaceTab();
   const isWorkspaceRoute = location.pathname.startsWith("/workspaces");
 
   const { query, selected: currentWorkspace } = useWorkspaceNavigation();
@@ -128,6 +125,7 @@ export function Sidebar() {
                 key={item.tab}
                 type="button"
                 disabled={!currentWorkspace}
+                aria-current={isActive ? "page" : undefined}
                 onClick={() =>
                   currentWorkspace &&
                   navigate(`/workspaces/${encodeURIComponent(currentWorkspace)}?tab=${item.tab}`)

@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
+
 interface ChatMessageProps {
-  sender: string;
+  sender: ReactNode;
   outgoing?: boolean;
   content: string;
   timestamp?: string;

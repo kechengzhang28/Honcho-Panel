@@ -5,7 +5,6 @@
   "noPeers": "未找到实体",
   "noPeersDesc": "实体在发送第一条消息时自动创建。",
   "noSearchResults": "未找到匹配 \"{{query}}\" 的实体",
-  "noSearchResultsDesc": "请尝试其他搜索词。",
   "detail": "实体详情",
   "backToList": "返回实体列表",
   "header": {
