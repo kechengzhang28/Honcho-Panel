@@ -5,11 +5,12 @@ import { expect, it } from "vitest";
 import { usePeerList } from "@/features/peers/hooks";
 import { useSendMessage, useSessionList } from "@/features/sessions/hooks";
 import { useQueueStatus, useWorkspaceList } from "@/features/workspaces/hooks";
+import { defaultApiOrigin } from "@/lib/honcho";
 
 import { createQueryWrapper } from "./query";
 import { requests, server } from "./setup";
 
-const root = `${window.location.origin}/v3/workspaces`;
+const root = `${defaultApiOrigin}/v3/workspaces`;
 const paths = () => requests.map((r) => `${r.method} ${r.url.split(root)[1]}`);
 
 it("lists workspaces without creating one", async () => {
@@ -29,6 +30,23 @@ it("lists workspaces without creating one", async () => {
   expect(result.current.error).toBeNull();
   expect(result.current.data).toEqual(["alpha", "beta"]);
   expect(paths()).toEqual(["POST /list?size=100"]);
+});
+
+it("follows SDK pagination beyond the first 100 workspaces", async () => {
+  server.use(
+    http.post(`${root}/list`, ({ request }) => {
+      const page = Number(new URL(request.url).searchParams.get("page") ?? 1);
+      const items =
+        page === 1
+          ? Array.from({ length: 100 }, (_, i) => ({ id: `team-${i}` }))
+          : [{ id: "team-100" }];
+      return HttpResponse.json({ items, page, size: 100, total: 101, pages: 2 });
+    }),
+  );
+  const { result } = renderHook(useWorkspaceList, { wrapper: createQueryWrapper() });
+  await waitFor(() => expect(result.current.data).toHaveLength(101));
+  expect(result.current.data?.[100]).toBe("team-100");
+  expect(requests).toHaveLength(2);
 });
 
 it("maps queue counters from the selected workspace", async () => {

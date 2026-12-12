@@ -39,7 +39,8 @@
     "loading": "加载中..."
   },
   "empty": {
-    "noWorkspaces": "暂无工作区"
+    "noWorkspaces": "暂无工作区",
+    "workspaceHint": "请先通过 Honcho SDK 创建工作区，然后重试。也可以在设置中切换服务器。"
   },
   "error": {
     "somethingWentWrong": "出了点问题",

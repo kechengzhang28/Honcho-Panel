@@ -3,11 +3,12 @@ import { HttpResponse, http } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, it } from "vitest";
 import i18n from "@/i18n";
+import { defaultApiOrigin } from "@/lib/honcho";
 import { createQueryWrapper } from "@/test/query";
 import { requests, server } from "@/test/setup";
 import { PeerDetailPage } from "./PeerDetailPage";
 
-const root = `${window.location.origin}/v3/workspaces/team/peers`;
+const root = `${defaultApiOrigin}/v3/workspaces/team/peers`;
 
 function renderPeer() {
   return render(

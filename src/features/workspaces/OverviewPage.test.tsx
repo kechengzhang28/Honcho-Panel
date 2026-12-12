@@ -2,12 +2,13 @@ import { render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { MemoryRouter } from "react-router";
 import { expect, it } from "vitest";
+import { defaultApiOrigin } from "@/lib/honcho";
 import { createQueryWrapper } from "@/test/query";
 import { requests, server } from "@/test/setup";
 import { OverviewPage } from "./OverviewPage";
 
 it("shows peer and queue totals and reuses the recent sessions page for the session count", async () => {
-  const root = `${window.location.origin}/v3/workspaces/default`;
+  const root = `${defaultApiOrigin}/v3/workspaces/default`;
   server.use(
     http.post(`${root}/sessions/list`, () =>
       HttpResponse.json({ items: [{ id: "chat" }], total: 17 }),

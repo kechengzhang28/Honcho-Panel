@@ -6,20 +6,17 @@ for the boundary between the browser, static host and Honcho server.
 
 ## Which URL does the panel use?
 
-| Environment | API destination |
-| --- | --- |
-| `npm run dev` | [Vite](../vite.config.ts) proxies `/health` and `/v3` to `VITE_PROXY_TARGET`, defaulting to `http://localhost:8000`. |
-| Docker, static build or `npm run preview` | [The client](../src/lib/honcho.ts) reads `honcho_api_url` from browser local storage and falls back to `http://localhost:8000`. |
-
-For a production build, open **Settings** and enter the complete browser-reachable
+Development, preview and Docker builds use the same [SDK client](../src/lib/honcho.ts).
+It reads `honcho_api_url` from browser local storage and defaults to `http://localhost:8000`.
+Open **Settings** and enter the complete browser-reachable
 origin, for example `https://api.example.com`. Use HTTP or HTTPS and omit paths
 such as `/v3`. A trailing slash is optional.
 Test the connection, then save. The browser remembers the address for that panel
 origin. Saving a different server origin resets the panel's query cache.
 
-In a production browser, `localhost` refers to the viewer's machine. In development,
-the Vite proxy connects from the machine running Vite. Testing a URL in development
-checks the proxy target even when a different URL is entered in Settings.
+In every build, `localhost` refers to the viewer's machine. Testing contacts the
+entered address without saving it. Each panel origin has its own browser storage,
+so development and preview remember their settings separately.
 
 ## Docker Compose
 
@@ -71,15 +68,17 @@ For a panel at `http://machine-a:8080` and API at `http://machine-b:8110`,
 save `http://machine-b:8110` in Settings. The browser needs network access to
 machine B. If the panel uses HTTPS, also use HTTPS for the API.
 
-Configure the Honcho backend to allow the panel's exact origin, including its
-scheme and port. For Honcho installations supporting `HONCHO_CORS_ORIGINS`,
-an example backend environment setting is
+Configure the Honcho API to allow each trusted panel origin, including the
+scheme and port. For Honcho images using the `CORS_ORIGINS` JSON setting,
+add the following to the API service's existing Compose environment.
+Keep any other trusted origins you need.
 
-```dotenv
-HONCHO_CORS_ORIGINS=http://machine-a:8080,http://machine-a:4173
+```yaml
+environment:
+  CORS_ORIGINS: '["http://localhost:5173","http://127.0.0.1:5173","http://localhost:4173","http://127.0.0.1:4173","http://localhost:8080","http://127.0.0.1:8080"]'
 ```
 
-Apply the setting to the API service and restart it. For other backend versions,
+Recreate the API container to apply the change. For other backend versions,
 check the installed server's CORS configuration or use the same-origin proxy.
 For a private network such as Tailscale, use the hostname or IP the browser
 actually used to open the panel.
@@ -90,7 +89,7 @@ To check a JSON request preflight, run
 curl -i -X OPTIONS http://machine-b:8110/v3/workspaces/list \
   -H "Origin: http://machine-a:8080" \
   -H "Access-Control-Request-Method: POST" \
-  -H "Access-Control-Request-Headers: content-type"
+  -H "Access-Control-Request-Headers: content-type,x-honcho-host"
 ```
 
 Check the response for the allowed panel origin, POST method and content-type
@@ -99,9 +98,9 @@ request. A working health check alone does not establish that list requests work
 
 ## Local development
 
-Copy [.env.local.example](../.env.local.example) to `.env.local` for overrides.
-Set `VITE_PROXY_TARGET` to the backend origin. `VITE_ALLOWED_HOSTS` accepts
-comma-separated hostnames for the Vite server. Restart Vite after changes.
+Use **Settings** for the API address. The optional `VITE_ALLOWED_HOSTS` in
+[.env.local.example](../.env.local.example) controls hostnames for Vite itself.
+If Vite chooses another port, allow that exact origin on the API.
 
 ```bash
 npm run dev -- --port 5173

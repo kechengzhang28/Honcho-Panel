@@ -2,13 +2,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, it } from "vitest";
+import { defaultApiOrigin } from "@/lib/honcho";
 import "@/i18n";
 import { HonchoProvider } from "@/lib/HonchoProvider";
 import { requests, server } from "@/test/setup";
 import { SessionViewPage } from "./SessionViewPage";
 
 const path = "/v3/workspaces/team/sessions/chat/context";
-const url = window.location.origin + path;
+const url = defaultApiOrigin + path;
 
 function renderSession() {
   render(

@@ -7,12 +7,13 @@
   "apiUrlPlaceholder": "http://localhost:8000",
   "testConnection": "Test Connection",
   "connected": "Connected to Honcho",
-  "disconnected": "Check that your Honcho server is running at {{url}}",
+  "disconnected": "Could not connect to {{url}}. Check the server address and CORS settings.",
   "languageTitle": "Language",
   "languageDesc": "Choose your preferred language for the interface.",
   "aboutTitle": "About",
   "versionLabel": "Version",
   "licenseLabel": "License",
   "repositoryLabel": "Repository",
-  "openGitHub": "Open on GitHub"
+  "openGitHub": "Open on GitHub",
+  "saved": "Saved server address {{url}}"
 }

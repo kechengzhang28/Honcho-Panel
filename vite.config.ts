@@ -6,7 +6,6 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  const proxyTarget = env.VITE_PROXY_TARGET || "http://localhost:8000";
   const allowedHosts = env.VITE_ALLOWED_HOSTS
     ? env.VITE_ALLOWED_HOSTS.split(",").map((h) => h.trim())
     : ["localhost", ".local"];
@@ -20,16 +19,6 @@ export default defineConfig(({ mode }) => {
     server: {
       host: true,
       allowedHosts,
-      proxy: {
-        "/health": {
-          target: proxyTarget,
-          changeOrigin: true,
-        },
-        "/v3": {
-          target: proxyTarget,
-          changeOrigin: true,
-        },
-      },
     },
     define: {
       // @honcho-ai/sdk references process.env in the browser, needs polyfill

@@ -1,0 +1,36 @@
+import { Layers } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Link, Navigate } from "react-router";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { useWorkspaceNavigation } from "./hooks";
+
+export function WorkspaceEntry() {
+  const { t } = useTranslation("common");
+  const { query, selected } = useWorkspaceNavigation();
+  if (query.isPending) return <p role="status">{t("status.loading")}</p>;
+  if (selected)
+    return <Navigate to={`/workspaces/${encodeURIComponent(selected)}?tab=overview`} replace />;
+
+  return (
+    <div className="text-center">
+      {query.isError ? (
+        <ErrorState
+          title={t("error.workspaces")}
+          error={query.error}
+          onRetry={() => query.refetch()}
+        />
+      ) : (
+        <EmptyState
+          icon={Layers}
+          title={t("empty.noWorkspaces")}
+          description={t("empty.workspaceHint")}
+          action={{ label: t("button.retry"), onClick: () => query.refetch() }}
+        />
+      )}
+      <Link className="text-sm underline" to="/settings">
+        {t("sidebar.settings")}
+      </Link>
+    </div>
+  );
+}

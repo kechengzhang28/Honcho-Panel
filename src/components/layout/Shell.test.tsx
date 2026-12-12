@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { expect, it, vi } from "vitest";
 import { SessionListPage } from "@/features/sessions/SessionListPage";
+import { defaultApiOrigin } from "@/lib/honcho";
 import "@/i18n";
 import { createQueryWrapper } from "@/test/query";
 import { server } from "@/test/setup";
@@ -14,7 +15,7 @@ vi.mock("./Sidebar", () => ({
 
 it("clears the session filter when navigating between workspaces", async () => {
   server.use(
-    http.post(`${window.location.origin}/v3/workspaces/:wid/sessions/list`, ({ params }) =>
+    http.post(`${defaultApiOrigin}/v3/workspaces/:wid/sessions/list`, ({ params }) =>
       HttpResponse.json({
         items: [{ id: `${params.wid}-session` }],
         page: 1,

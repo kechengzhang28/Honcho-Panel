@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, ChevronDown, ExternalLink, Globe, Link2, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,6 +43,7 @@ export function SettingsPage() {
 
   const onSave = (data: ApiUrlForm) => {
     saveApiUrl(data.url);
+    toast.success(t("saved", { url: new URL(data.url).origin }));
   };
 
   const onTest = handleSubmit(async ({ url }) => {

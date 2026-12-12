@@ -21,8 +21,8 @@ read-only unless changes are requested.
 - Each feature keeps pages and TanStack Query hooks together under `src/features/`.
   Check [query defaults](src/lib/HonchoProvider.tsx) and [workspace navigation](src/components/layout/Sidebar.tsx)
   before changing cache behavior.
-- [Client](src/lib/honcho.ts) resolves API addresses. Development uses the
-  [Vite proxy](vite.config.ts). Production reads the saved URL. See
+- [Client](src/lib/honcho.ts) uses the saved API origin in every build.
+  Test the candidate origin directly. Keep workspace history scoped to the API origin. See
   [deployment](docs/DEPLOYMENT.md) and the [API guide](docs/API.md).
 
 ## Honcho resources

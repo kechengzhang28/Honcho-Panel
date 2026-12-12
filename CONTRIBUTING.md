@@ -15,7 +15,7 @@ npm run dev
 
 Open the URL printed by Vite, usually [localhost:5173](http://localhost:5173).
 
-The development server proxies `/health` and `/v3` to `http://localhost:8000` by default. To use another Honcho server, set `VITE_PROXY_TARGET` in `.env.local` and restart Vite. The address saved in **Settings** applies to production builds. See [.env.local.example](.env.local.example) for available options.
+The browser calls Honcho directly in development and production. In **Settings**, test and save the API origin (default `http://localhost:8000`). Allow the exact Vite origin in [Honcho's CORS configuration](docs/DEPLOYMENT.md#cross-origin-access). Changing the API address requires no Vite restart.
 
 ## Optional Honcho CLI
 
@@ -23,8 +23,8 @@ The [official CLI](https://honcho.dev/docs/v3/documentation/reference/cli) lets 
 panel results with a development server. The panel and its tests run without it.
 With [uv](https://docs.astral.sh/uv/) installed, run `uv tool install honcho-cli` once.
 
-Point the CLI at the same API as the panel. It does not read the panel's Settings
-or Vite proxy configuration. For example, in a separate PowerShell session with
+Point the CLI at the same API as the panel. It does not read the panel's Settings.
+For example, in a separate PowerShell session with
 a local test server, list the workspaces and compare them with the sidebar.
 
 ```powershell

@@ -11,8 +11,8 @@ beside their hook or component. See src/test/workspace.test.ts for cross-feature
   The wrapper uses gcTime 0. Set an appropriate test cache lifetime before seeding
   inactive entries for invalidation assertions.
 - Register MSW handlers with server.use from src/test/setup.ts. Setup blocks unhandled
-  requests, records requests and resets handlers and storage. Match window.location.origin
-  in development. A proxy-mode test does not cover production URL selection.
+  requests, records requests and resets handlers and storage. Match defaultApiOrigin
+  from src/lib/honcho.ts or the configured API origin. Test candidate URLs separately.
 - Exercise real SDK conversion with snake_case fixtures. The shared
   setup supplies native timeout signals. Assert that reads and deletes skip
   workspace, peer and session initialization. See src/test/sdk.test.ts.

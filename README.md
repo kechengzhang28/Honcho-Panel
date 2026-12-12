@@ -23,7 +23,8 @@ docker compose up -d --build
 
 1. Open [Honcho-Panel](http://localhost:8080) and go to **Settings**.
 2. Enter the server's HTTP or HTTPS address, such as `http://localhost:8000` for a local server. Leave off paths such as `/v3`.
-3. Test the connection, save the address, and select a workspace in the sidebar.
+3. Allow the panel's address in [Honcho's CORS settings](docs/DEPLOYMENT.md#cross-origin-access) if the two origins differ. Test the connection and save the address.
+4. Select a workspace in the sidebar. The home page remembers your last workspace for each server.
 
 Hosting the panel and API on different machines? See the [deployment guide](docs/DEPLOYMENT.md) for cross-origin access, reverse proxies, and static hosting.
 
