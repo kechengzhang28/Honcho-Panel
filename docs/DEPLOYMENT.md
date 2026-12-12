@@ -1,150 +1,108 @@
-# Honcho-Panel — Deployment & Configuration
+# Deployment and API configuration
 
-> See also: [ARCHITECTURE.md](ARCHITECTURE.md) for architecture, tech stack, and design decisions.
+The panel is a static SPA. Run Honcho separately. The included Compose file
+builds and serves only the panel.
 
-## Environment Configuration
+## Which URL does the panel use?
 
-```
-.env                    # Defaults — safe to commit
-VITE_DEV_PORT=3000
+| Environment | API destination |
+| --- | --- |
+| `npm run dev` | [Vite](../vite.config.ts) proxies `/health` and `/v3` to `VITE_PROXY_TARGET`, defaulting to `http://localhost:8000`. |
+| Docker, static build or `npm run preview` | [The client](../src/lib/honcho.ts) reads `honcho_api_url` from browser local storage and falls back to `http://localhost:8000`. |
 
-.env.local              # Local overrides — gitignored
-VITE_DEV_PORT=5173
-VITE_ALLOWED_HOSTS=<your-hostname-1>,<your-hostname-2>
-```
+For a production build, open **Settings** and enter the complete browser-reachable
+origin, for example `https://api.example.com`. Omit the trailing slash and `/v3`.
+Test the connection, then save. The browser remembers the address for that panel
+origin. If you change servers, reload the page to discard cached results.
 
-`vite.config.ts` reads `VITE_DEV_PORT` and `VITE_ALLOWED_HOSTS` from env, falls back to safe defaults when unset. The config file itself is safe to commit. Each developer maintains their own `.env.local`.
+In a production browser, `localhost` refers to the viewer's machine. In development,
+the Vite proxy connects from the machine running Vite. Testing a URL in development
+checks the proxy target even when a different URL is entered in Settings.
 
-**The Honcho API URL is NOT a compile-time constant.** It is configured at runtime via the Panel's Settings page (see [ARCHITECTURE.md §5](./ARCHITECTURE.md#5-honcho-client)).
+## Docker Compose
 
-## Deployment
-
-### Option A: Docker Compose (recommended)
-
-Repo includes a `docker-compose.yml` — just clone and run:
-
-```bash
-git clone <repo-url> honcho-panel
-cd honcho-panel
-docker compose up -d
-```
-
-Open `http://localhost:8080` → enter your Honcho API URL → done.
-
-To rebuild after pulling changes:
+From the repository root, run
 
 ```bash
 docker compose up -d --build
 ```
 
+Open [the panel](http://localhost:8080). Repeat the build after changing source
+or Nginx configuration. [Compose](../docker-compose.yml) maps host port 8080
+to container port 80.
 
-#### API reverse proxy (optional, eliminates CORS)
+## Static hosting
 
-To avoid CORS issues between the Panel and your Honcho API, uncomment the `proxy_pass` lines in `nginx/default.conf` before building. Then the Panel can use a relative API URL (e.g. just `/v3`) since both services share the same origin.
-
-### Option B: Static files
-
-```bash
-npm install
-npm run build          # produces dist/
-# Serve dist/ with any HTTP server
-npx serve dist -l 8080
-```
-
-### Option C: Reverse proxy (zero config for users)
-
-```
-nginx / caddy:
-  /      → Honcho-Panel static files
-  /api   → Honcho API Server :8000
-```
-
-When Panel and API share the same origin, Panel auto-detects the URL — no setup page needed.
-
-## Cross-Origin Setup (Panel & API on different machines)
-
-When Honcho-Panel and the Honcho API server run on **different machines** (or different ports), the browser enforces CORS (Cross-Origin Resource Sharing). The Honcho API must explicitly allow requests from the Panel's origin.
-
-### The Problem
-
-You open the Panel at `http://machine-a:5173`, configure the API URL as `http://machine-b:8110`, and see:
-
-- Blank page / loading spinner that never resolves
-- Browser DevTools → Console: `blocked by CORS policy`
-- Browser DevTools → Network: `(failed) net::ERR_FAILED` or no response
-
-This happens because the Honcho backend only allows a default set of origins (`localhost`, `127.0.0.1:8000`, `api.honcho.dev`). Your Panel's origin is not in that list.
-
-### The Fix
-
-**On the Honcho backend machine**, set the `HONCHO_CORS_ORIGINS` environment variable:
+Use Node.js 24 to build and preview the production bundle locally.
 
 ```bash
-# .env (Honcho backend)
-HONCHO_CORS_ORIGINS=http://machine-a:5173,http://machine-a:4173,http://machine-a-hostname:5173
+npm ci
+npm run build
+npm run preview
 ```
 
-Multiple origins are comma-separated. Common ports:
+Deploy the contents of `dist/` at the site root. Serve `index.html` for client
+routes such as `/settings` and `/workspaces/default` so direct links and reloads
+work. Use the [Nginx configuration](../nginx/default.conf) as a reference.
 
-| Port  | When it's used                    |
-|-------|-----------------------------------|
-| 5173  | Vite dev server (`npm run dev`)   |
-| 4173  | Vite preview (`npm run preview`)  |
-| 8080  | Docker / static file server       |
+## Same-origin reverse proxy
 
-Then **rebuild/restart** the Honcho API container for the change to take effect:
+To serve the API under the panel's origin, enable both commented location blocks
+in [nginx/default.conf](../nginx/default.conf) and replace `honcho-server:8000`
+with an address reachable from the Nginx container. Rebuild the image.
+
+| Incoming path | Destination |
+| --- | --- |
+| `/health` | Honcho health endpoint |
+| `/v3/...` | Honcho API, preserving the path |
+| Other paths | Static files or SPA fallback |
+
+Set the full panel origin, such as `https://panel.example.com`, in Settings.
+The production client does not auto-detect a proxy. Confirm that `/health`
+returns a backend response. A misconfigured SPA fallback can return HTML with
+HTTP 200 and make the connection test appear successful. Check that the
+workspace list request also returns JSON.
+
+## Cross-origin access
+
+For a panel at `http://machine-a:8080` and API at `http://machine-b:8110`,
+save `http://machine-b:8110` in Settings. The browser needs network access to
+machine B. If the panel uses HTTPS, also use HTTPS for the API.
+
+Configure the Honcho backend to allow the panel's exact origin, including its
+scheme and port. For Honcho installations supporting `HONCHO_CORS_ORIGINS`,
+an example backend environment setting is
+
+```dotenv
+HONCHO_CORS_ORIGINS=http://machine-a:8080,http://machine-a:4173
+```
+
+Apply the setting to the API service and restart it. For other backend versions,
+check the installed server's CORS configuration or use the same-origin proxy.
+For a private network such as Tailscale, use the hostname or IP the browser
+actually used to open the panel.
+
+To check a JSON request preflight, run
 
 ```bash
-docker compose build api
-docker compose up -d api
+curl -i -X OPTIONS http://machine-b:8110/v3/workspaces/list \
+  -H "Origin: http://machine-a:8080" \
+  -H "Access-Control-Request-Method: POST" \
+  -H "Access-Control-Request-Headers: content-type"
 ```
 
-> **Note:** `HONCHO_CORS_ORIGINS` requires Honcho v0.x+ with [CORS env var support](https://github.com/plastic-labs/honcho). If your Honcho version doesn't have this, you need to add it to `src/main.py` manually (see [Honcho CORS patch](#honcho-cors-patch) below).
+Check the response for the allowed panel origin, POST method and content-type
+header. In browser developer tools, inspect both the preflight and the actual
+request. A working health check alone does not establish that list requests work.
 
-### Tailscale Example
+## Local development
 
-If both machines are on a Tailscale network:
+Copy [.env.local.example](../.env.local.example) to `.env.local` for overrides.
+Set `VITE_PROXY_TARGET` to the backend origin. `VITE_ALLOWED_HOSTS` accepts
+comma-separated hostnames for the Vite server. Restart Vite after changes.
 
 ```bash
-# .env on kz-server (100.90.35.63)
-HONCHO_CORS_ORIGINS=http://100.111.96.86:5173,http://kz-rog-strix:5173
-
-# Panel Settings → API URL: http://100.90.35.63:8110
+npm run dev -- --port 5173
 ```
 
-Make sure the Honcho API port is reachable from the Panel machine (e.g. via `socat` proxy or binding to the Tailscale interface).
-
-### Verification
-
-After restart, test the CORS header:
-
-```bash
-curl -s -I \
-  -H "Origin: http://machine-a:5173" \
-  -H "Access-Control-Request-Method: GET" \
-  -X OPTIONS http://machine-b:8110/v3/health \
-  | grep access-control-allow-origin
-```
-
-Expected output:
-
-```
-access-control-allow-origin: http://machine-a:5173
-```
-
-### Honcho CORS Patch
-
-If your Honcho version doesn't support `HONCHO_CORS_ORIGINS`, add this to `src/main.py`:
-
-```python
-# After the origins list, before app.add_middleware(CORSMiddleware, ...)
-import os
-if extra := os.getenv("HONCHO_CORS_ORIGINS"):
-    origins.extend(o.strip() for o in extra.split(",") if o.strip())
-```
-
-## Development
-
-```
-npm run dev             # Vite dev server with HMR
-```
+For request paths and SDK behavior see [API usage](API.md).
