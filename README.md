@@ -1,46 +1,35 @@
 # Honcho-Panel
 
-A static React dashboard for a self-hosted [Honcho](https://github.com/plastic-labs/honcho) server.
+Explore your self-hosted [Honcho](https://github.com/plastic-labs/honcho) server in a browser. Switch between workspaces, read conversations, and see what Honcho has learned about each peer.
 
-- Switch workspaces and inspect the processing queue and recent sessions.
-- Explore peers, view their representations and cards, and chat with them.
-- Browse sessions, read message timelines and delete sessions.
-- Browse conclusions, filter the current page by text or observed peer, and delete conclusions.
-- Switch between English and Simplified Chinese.
+## What you can do
 
-## Run with Docker Compose
+- **Workspaces** — Check the processing queue and jump into recent sessions.
+- **Peers** — View peer cards and representations, or ask a peer questions in chat.
+- **Sessions** — Read message timelines and delete sessions.
+- **Conclusions** — Filter the current page by text or observed peer and delete individual conclusions.
 
-Start your Honcho API separately. From a checkout of this repository run
+The interface is available in English and Simplified Chinese.
+
+## Quick start
+
+You’ll need Docker Compose and a running Honcho API. The Compose file starts only the panel.
 
 ```bash
+git clone https://github.com/kechengzhang28/Honcho-Panel.git
+cd Honcho-Panel
 docker compose up -d --build
 ```
 
-Open [the panel](http://localhost:8080). In **Settings**, enter the full API base URL
-reachable from your browser, such as `http://localhost:8000`. Test the connection
-and save the address. Select a workspace in the sidebar.
+1. Open [Honcho-Panel](http://localhost:8080) and go to **Settings**.
+2. Enter the API address your browser can reach, such as `http://localhost:8000` for a local server. Leave off `/v3`.
+3. Test the connection, save the address, and select a workspace in the sidebar.
 
-For static hosting, reverse proxies and cross-origin access see
-[deployment](docs/DEPLOYMENT.md).
+Hosting the panel and API on different machines? See the [deployment guide](docs/DEPLOYMENT.md) for cross-origin access, reverse proxies, and static hosting.
 
-## Develop
+## Contributing
 
-Use Node.js 24. The development server proxies requests to `http://localhost:8000`
-by default. To change the target set `VITE_PROXY_TARGET` in `.env.local` before starting.
-
-```bash
-npm ci
-npm run dev
-```
-
-| Command | Purpose |
-| --- | --- |
-| `npm test` | Run Vitest against mocked API responses |
-| `npm run check` | Check TypeScript without building |
-| `npm run verify` | Run Biome, translation checks, tests and the production build including TypeScript |
-| `npm run build` | Build static files in `dist/` |
-
-See [AGENTS.md](AGENTS.md) for project conventions and [API.md](docs/API.md) for request behavior.
+See the [contributing guide](CONTRIBUTING.md) to get started.
 
 ## License
 
