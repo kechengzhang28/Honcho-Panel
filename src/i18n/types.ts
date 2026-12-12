@@ -37,6 +37,7 @@ export interface CommonTranslations {
     active: string;
     inactive: string;
     loading: string;
+    slow: string;
   };
   empty: {
     noWorkspaces: string;
@@ -46,6 +47,8 @@ export interface CommonTranslations {
     somethingWentWrong: string;
     unexpectedError: string;
     cannotReach: string;
+    timeout: string;
+    refreshFailed: string;
     workspaces: string;
     pageNotFound: string;
     invalidLink: string;

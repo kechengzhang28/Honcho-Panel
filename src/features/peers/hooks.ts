@@ -1,29 +1,26 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useHoncho } from "@/lib/HonchoProvider";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useHoncho, usePanelQuery } from "@/lib/HonchoProvider";
 
 export function usePeerList(workspaceId: string, page: number, size = 20) {
-  const client = useHoncho();
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "peers", { page, size }],
-    queryFn: () => client.peers(workspaceId, page, size),
+    queryFn: (client) => client.peers(workspaceId, page, size),
     enabled: !!workspaceId,
   });
 }
 
 export function usePeerDetail(workspaceId: string, peerId: string) {
-  const client = useHoncho();
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "peers", peerId],
-    queryFn: () => client.peerDetail(workspaceId, peerId),
+    queryFn: (client) => client.peerDetail(workspaceId, peerId),
     enabled: !!workspaceId && !!peerId,
   });
 }
 
 export function usePeerCard(workspaceId: string, peerId: string) {
-  const client = useHoncho();
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "peers", peerId, "card"],
-    queryFn: async () => {
+    queryFn: async (client) => {
       const peer = client.peer(workspaceId, peerId);
       return peer.getCard();
     },
@@ -36,11 +33,10 @@ export function usePeerRepr(
   peerId: string,
   opts?: { sessionId?: string; includeMostFrequent?: boolean; maxConclusions?: number },
 ) {
-  const client = useHoncho();
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "peers", peerId, "repr", opts],
-    queryFn: async () => {
-      const peer = client.peer(workspaceId, peerId);
+    queryFn: async (client) => {
+      const peer = client.peer(workspaceId, peerId, "compute");
       return peer.representation({
         session: opts?.sessionId,
         includeMostFrequent: opts?.includeMostFrequent ?? true,
@@ -65,7 +61,7 @@ export function usePeerChat(workspaceId: string, peerId: string) {
       sessionId?: string;
       reasoningLevel?: string;
     }) => {
-      const peer = client.peer(workspaceId, peerId);
+      const peer = client.peer(workspaceId, peerId, "chat");
       return peer.chat(query, {
         session: sessionId,
         reasoningLevel: reasoningLevel ?? "low",

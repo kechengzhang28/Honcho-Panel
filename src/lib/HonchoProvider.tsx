@@ -1,13 +1,50 @@
-import { type DefaultOptions, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ConnectionError, HonchoError, TimeoutError } from "@honcho-ai/sdk";
+import {
+  type DefaultOptions,
+  QueryClient,
+  QueryClientProvider,
+  type UseQueryOptions,
+  useQuery,
+} from "@tanstack/react-query";
 import { createContext, type PropsWithChildren, useContext, useState } from "react";
 import { createPanelClient, useApiAddress } from "./honcho";
 
-const Context = createContext<ReturnType<typeof createPanelClient> | null>(null);
+type PanelClient = ReturnType<typeof createPanelClient>;
+const Context = createContext<{ initial: PanelClient; retry: PanelClient } | null>(null);
 
-export function useHoncho() {
+function useClients() {
   const client = useContext(Context);
   if (!client) throw new Error("HonchoProvider is missing");
   return client;
+}
+
+export function useHoncho() {
+  return useClients().initial;
+}
+
+export function isTransient(error: unknown) {
+  return (
+    error instanceof TimeoutError ||
+    error instanceof ConnectionError ||
+    (error instanceof HonchoError && [500, 502, 503, 504].includes(error.status))
+  );
+}
+
+export function usePanelQuery<T>({
+  queryFn,
+  ...options
+}: Omit<UseQueryOptions<T>, "queryFn"> & { queryFn: (client: PanelClient) => Promise<T> }) {
+  const clients = useClients();
+  const query = useQuery({
+    ...options,
+    queryFn: ({ client, queryKey }) => {
+      // TanStack resets this per fetch, including manual and background refreshes.
+      const retry = client.getQueryState(queryKey)?.fetchFailureCount;
+      return queryFn(retry ? clients.retry : clients.initial);
+    },
+  });
+  const blockingError = query.isError && !(query.isRefetchError && isTransient(query.error));
+  return { ...query, blockingError, data: blockingError ? undefined : query.data };
 }
 
 type Props = PropsWithChildren<{ queries?: DefaultOptions["queries"] }>;
@@ -19,7 +56,10 @@ export function HonchoProvider(props: Props) {
 }
 
 function Connection({ url, children, queries }: Props & { url: string }) {
-  const [client] = useState(() => createPanelClient(url));
+  const [client] = useState(() => ({
+    initial: createPanelClient(url),
+    retry: createPanelClient(url, true),
+  }));
   const [cache] = useState(
     () =>
       new QueryClient({
@@ -27,18 +67,14 @@ function Connection({ url, children, queries }: Props & { url: string }) {
           queries: {
             staleTime: 30000,
             gcTime: 300000,
-            retry: (count, error) => {
-              if (
-                "status" in error &&
-                typeof error.status === "number" &&
-                error.status >= 400 &&
-                error.status < 500
-              )
-                return false;
-              return count < 3;
-            },
+            // Local servers can be reachable even when the browser reports offline.
+            networkMode: "always",
+            refetchOnReconnect: true,
+            retry: (count, error) => count === 0 && isTransient(error),
+            retryDelay: (_, error) => (error instanceof TimeoutError ? 0 : 1000),
             ...queries,
           },
+          mutations: { networkMode: "always", retry: false },
         },
       }),
   );

@@ -87,7 +87,7 @@ function WorkspaceStats({ workspaceId }: { workspaceId: string }) {
 }
 
 function QueueDetailPanel({ workspaceId }: { workspaceId: string }) {
-  const { data: queue, isLoading, isError, error, refetch } = useQueueStatus(workspaceId);
+  const { data: queue, isLoading, blockingError, error, refetch } = useQueueStatus(workspaceId);
   const { t } = useTranslation("overview");
 
   if (isLoading) {
@@ -103,7 +103,7 @@ function QueueDetailPanel({ workspaceId }: { workspaceId: string }) {
     );
   }
 
-  if (isError) {
+  if (blockingError) {
     return <ErrorState title={t("statsFailed")} error={error} onRetry={() => refetch()} />;
   }
 
@@ -152,7 +152,7 @@ function QueueDetailPanel({ workspaceId }: { workspaceId: string }) {
 }
 
 function RecentSessions({ workspaceId }: { workspaceId: string }) {
-  const { data, isLoading, isError, error, refetch } = useSessionList(
+  const { data, isLoading, blockingError, error, refetch } = useSessionList(
     workspaceId,
     1,
     recentSessionCount,
@@ -169,7 +169,7 @@ function RecentSessions({ workspaceId }: { workspaceId: string }) {
       <CardContent>
         {isLoading ? (
           <TableRowSkeleton rows={3} />
-        ) : isError ? (
+        ) : blockingError ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : sessions.length === 0 ? (
           <EmptyState icon={Calendar} title={t("noSessions")} description={t("noSessionsDesc")} />

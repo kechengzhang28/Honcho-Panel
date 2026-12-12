@@ -24,7 +24,7 @@ export function ConclusionsPage() {
   const { t } = useTranslation("conclusions");
   const { t: tc } = useTranslation("common");
 
-  const { data, isLoading, isError, error, refetch } = useConclusionList(wid, page, 50);
+  const { data, isLoading, blockingError, error, refetch } = useConclusionList(wid, page, 50);
   const deleteMutation = useDeleteConclusion(wid);
 
   const conclusions = data?.items ?? [];
@@ -132,7 +132,7 @@ export function ConclusionsPage() {
         <div className="space-y-3">
           <TableRowSkeleton rows={6} />
         </div>
-      ) : isError ? (
+      ) : blockingError ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : search && displayConclusions.length === 0 ? (
         <EmptyState icon={SearchX} title={t("noSearchResults", { query: search })} description="" />

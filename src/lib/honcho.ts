@@ -7,6 +7,7 @@ import {
   type QueueStatusResponse,
   Session,
   type SessionResponse,
+  TimeoutError,
   WorkspaceConclusions,
 } from "@honcho-ai/sdk";
 import { useSyncExternalStore } from "react";
@@ -53,10 +54,49 @@ export function isApiOrigin(address: string) {
   }
 }
 
+const limits = {
+  health: 5000,
+  read: 3000,
+  retry: 10000,
+  write: 15000,
+  compute: 30000,
+  chat: 60000,
+};
+type Operation = keyof typeof limits;
+
+function createSdk(baseURL: string, operation: Operation) {
+  const timeout = limits[operation];
+  const client = new Honcho({ baseURL, timeout, maxRetries: 0 });
+  // SDK 2.11 stops its timer at response headers. Keep an abort signal active
+  // through body consumption for every request, including SDK pagination.
+  const http = client.http;
+  const request = http.request.bind(http);
+  http.request = async <T>(
+    method: string,
+    path: string,
+    options: Parameters<typeof request>[2] = {},
+  ) => {
+    const controller = new AbortController();
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, controller.signal])
+      : controller.signal;
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+      return await request<T>(method, path, { ...options, signal });
+    } catch (error) {
+      if (controller.signal.aborted) throw new TimeoutError();
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return client;
+}
+
 export async function testConnection(address: string): Promise<boolean> {
   if (!isApiOrigin(address)) return false;
   try {
-    const client = new Honcho({ baseURL: new URL(address).origin, timeout: 5000, maxRetries: 0 });
+    const client = createSdk(new URL(address).origin, "health");
     const health = await client.http.get<{ status: string }>("/health");
     return health?.status === "ok";
   } catch {
@@ -71,13 +111,14 @@ function segment(id: string) {
 
 // Honcho's workspace-scoped convenience methods initialize missing resources.
 // Bind the public SDK resources to the transport directly for existing data.
-export function createPanelClient(baseURL: string) {
+export function createPanelClient(baseURL: string, retry = false) {
   // Defer validation until a request so a bad saved URL can be fixed in Settings.
-  let client: Honcho | undefined;
-  function sdk() {
+  const clients: Partial<Record<Operation, Honcho>> = {};
+  function sdk(operation: Operation = "read") {
     if (!isApiOrigin(baseURL)) throw new Error("Invalid API origin");
-    client ??= new Honcho({ baseURL, maxRetries: 0 });
-    return client;
+    const key = retry && (operation === "read" || operation === "compute") ? "retry" : operation;
+    clients[key] ??= createSdk(baseURL, key);
+    return clients[key];
   }
   const path = (wid: string) => `/v3/workspaces/${segment(wid)}`;
 
@@ -109,7 +150,8 @@ export function createPanelClient(baseURL: string) {
       const page = await peers(wid, 1, 1, id);
       return page.items.find((peer) => peer.id === id) ?? null;
     },
-    peer: (wid: string, id: string) => new Peer(segment(id), segment(wid), sdk().http),
+    peer: (wid: string, id: string, operation: "read" | "compute" | "chat" = "read") =>
+      new Peer(segment(id), segment(wid), sdk(operation).http),
     async sessions(wid: string, page: number, size: number) {
       const data = await sdk().http.post<PageResponse<SessionResponse>>(
         `${path(wid)}/sessions/list`,
@@ -127,11 +169,12 @@ export function createPanelClient(baseURL: string) {
         })),
       };
     },
-    session: (wid: string, id: string) => new Session(segment(id), segment(wid), sdk().http),
+    session: (wid: string, id: string, operation: "read" | "compute" | "write" = "read") =>
+      new Session(segment(id), segment(wid), sdk(operation).http),
     conclusions: (wid: string) => new WorkspaceConclusions(sdk().http, segment(wid)),
     conclusionView: (wid: string, observer: string, observed: string) =>
-      new ConclusionsView(sdk().http, segment(wid), observer, observed),
+      new ConclusionsView(sdk("compute").http, segment(wid), observer, observed),
     deleteConclusion: (wid: string, id: string) =>
-      sdk().http.delete<void>(`${path(wid)}/conclusions/${segment(id)}`),
+      sdk("write").http.delete<void>(`${path(wid)}/conclusions/${segment(id)}`),
   };
 }

@@ -1,14 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useParams } from "react-router";
-import { useHoncho } from "@/lib/HonchoProvider";
+import { usePanelQuery } from "@/lib/HonchoProvider";
 import { useApiAddress } from "@/lib/honcho";
 
 export function useWorkspaceList() {
-  const client = useHoncho();
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspace-list"],
-    queryFn: client.workspaces,
+    queryFn: (client) => client.workspaces(),
     staleTime: 60000,
   });
 }
@@ -29,10 +27,9 @@ export function useWorkspaceNavigation() {
 }
 
 export function useQueueStatus(workspaceId: string) {
-  const client = useHoncho();
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "queue"],
-    queryFn: () => client.queueStatus(workspaceId),
+    queryFn: (client) => client.queueStatus(workspaceId),
     enabled: !!workspaceId,
     refetchInterval: 15000,
   });
