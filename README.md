@@ -41,6 +41,7 @@ npx serve dist -l 8080 # or any HTTP server
 ### Development
 
 Use Node.js 24. See the [development workflow](docs/AI_WORKFLOW.md) and [testing guide](docs/TESTING.md).
+Optional [local AI commands](docs/AI_WORKFLOW.md#local-codex-commands) support issue planning, implementation, review and CI repair.
 
 ```bash
 npm ci
