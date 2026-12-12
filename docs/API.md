@@ -31,7 +31,7 @@ The paths below are relative to `/v3/workspaces/{wid}`.
 | --- | --- | --- |
 | View queue | `GET /queue/status` | Refreshes every 15 seconds while active. The panel maps work-unit counters to camelCase. |
 | Browse peers | `POST /peers/list` | Paginated by page and size. |
-| View a peer | `POST /peers/list` | Filter by `peer_id` and check the returned ID. |
+| View a peer | `POST /peers/list` | Filter by `id` and check the returned ID. |
 | Read a card | `GET /peers/{pid}/card` | Reads the selected peer's card directly. |
 | Read a representation | `POST /peers/{pid}/representation` | Defaults to including frequent items and up to 20 conclusions. |
 | Chat | `POST /peers/{pid}/chat` | Defaults to low reasoning effort. Refreshes peer and queue queries on success. |

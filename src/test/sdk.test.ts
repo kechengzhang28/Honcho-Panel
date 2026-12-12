@@ -33,7 +33,14 @@ it("reads the selected peer and card without get-or-create", async () => {
   await waitFor(() => expect(result.current.detail.data?.createdAt).toBe("2026-01-01"));
   expect(requests).toHaveLength(2);
   const lookup = requests.find((r) => r.method === "POST");
-  expect(await lookup?.json()).toEqual({ filters: { peer_id: "alice" } });
+  expect(await lookup?.json()).toEqual({ filters: { id: "alice" } });
+});
+
+it("never displays a different peer when the lookup returns an unrelated row", async () => {
+  server.use(http.post(`${root}/peers/list`, () => HttpResponse.json({ items: [{ id: "bob" }] })));
+  const { result } = renderHook(() => usePeerDetail("team", "alice"), { wrapper });
+  await waitFor(() => expect(result.current.data).toBeNull());
+  expect(requests).toHaveLength(1);
 });
 
 it("loads a representation and chats without initializing the peer", async () => {

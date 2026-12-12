@@ -84,7 +84,7 @@ export function createPanelClient(baseURL: string) {
   async function peers(wid: string, page: number, size: number, peerId?: string) {
     const data = await sdk().http.post<PageResponse<PeerResponse>>(`${path(wid)}/peers/list`, {
       query: { page, size },
-      body: peerId ? { filters: { peer_id: peerId } } : {},
+      body: peerId ? { filters: { id: peerId } } : {},
     });
     return { ...data, items: data.items.map((p) => ({ id: p.id, createdAt: p.created_at })) };
   }
