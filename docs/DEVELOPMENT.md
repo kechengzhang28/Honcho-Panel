@@ -9,8 +9,8 @@
 
 | Tool | Version | Notes |
 |---|---|---|
-| Node.js | >= 20 (LTS) | Required by Vite 6 |
-| npm | >= 10 | Ships with Node 20 |
+| Node.js | 24 | Matches CI, Docker and .nvmrc |
+| npm | bundled | Use npm ci for lockfile installs |
 | Git | any recent | |
 | Honcho (self-hosted) | v3 | See [Honcho self-hosting guide](https://honcho.dev/docs/v3/contributing/self-hosting) |
 
@@ -26,7 +26,13 @@ docker compose up -d --build
 curl http://localhost:8000/health   # → {"status":"ok"}
 ```
 
-## 2. Project Scaffold
+## 2. Existing checkout
+
+Run `npm ci`, then `npm run verify`. See [Testing](TESTING.md) and [AI workflow](AI_WORKFLOW.md).
+The scaffold, configuration and bootstrap examples below document the original design.
+Use the repository's current files when developing the existing app.
+
+### Original project scaffold
 
 ```bash
 npm create vite@latest . -- --template react-ts
@@ -216,7 +222,7 @@ npm run dev            # → http://localhost:5173
 npm run build          # → dist/
 ```
 
-With the Vite proxy configured (§3), the Panel at `localhost:5173` reaches Honcho at `localhost:8000` without CORS issues. Enter `http://localhost:8000` as the API URL in Settings on first run.
+Vite proxies `/health` and `/v3` to `http://localhost:8000` by default. To change the development target, set `VITE_PROXY_TARGET` in `.env.local` and restart Vite. The saved Settings URL applies to production builds.
 
 ### Routes to Test First
 
@@ -229,17 +235,6 @@ With the Vite proxy configured (§3), the Panel at `localhost:5173` reaches Honc
 
 ### Mocking for Tests
 
-Use MSW (Mock Service Worker) to intercept Honcho API calls:
-
-```ts
-import { http, HttpResponse } from "msw";
-
-export const handlers = [
-  http.get("http://localhost:8000/health", () =>
-    HttpResponse.json({ status: "ok" })),
-  http.post("http://localhost:8000/v3/workspaces/list", () =>
-    HttpResponse.json({ items: [], total: 0, page: 1, size: 50, pages: 0 })),
-];
-```
+Follow the [MSW setup and examples](TESTING.md) for same-origin request handlers.
 
 See [API.md](API.md) for all endpoint request/response shapes.
