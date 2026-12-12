@@ -40,8 +40,11 @@ npx serve dist -l 8080 # or any HTTP server
 
 ### Development
 
+Use Node.js 24. See the [development workflow](docs/AI_WORKFLOW.md) and [testing guide](docs/TESTING.md).
+
 ```bash
-npm install
+npm ci
+npm run verify
 npm run dev            # Vite dev server with HMR at localhost:5173
 ```
 

@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a reproducible problem with Honcho Panel.
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: How can we reproduce the problem? Include expected and actual results, panel and server versions, and proxy mode. Use synthetic examples and omit credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable outcomes and how to verify them.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Constraints and exclusions
+      description: Mention affected workspaces, routes, dependencies or data changes.
