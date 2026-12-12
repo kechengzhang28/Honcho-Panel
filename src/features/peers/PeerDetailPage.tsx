@@ -1,16 +1,16 @@
+import { CalendarDays, Clock, FileText, IdCard, Loader2, MessageCircle } from "lucide-react";
 import { useState } from "react";
-import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { FileText, IdCard, MessageCircle, Clock, Loader2 } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useParams } from "react-router";
+import { BackLink } from "@/components/shared/BackLink";
+import { ChatMessage } from "@/components/shared/ChatMessage";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { MessageSkeleton, TextSkeleton } from "@/components/shared/Skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ErrorState } from "@/components/shared/ErrorState";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { ChatMessage } from "@/components/shared/ChatMessage";
-import { BackLink } from "@/components/shared/BackLink";
-import { TextSkeleton, MessageSkeleton } from "@/components/shared/Skeletons";
-import { usePeerRepr, usePeerCard, usePeerChat } from "./hooks";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePeerCard, usePeerChat, usePeerDetail, usePeerRepr } from "./hooks";
 
 export function PeerDetailPage() {
   const { wid = "default", pid = "" } = useParams();
@@ -20,10 +20,7 @@ export function PeerDetailPage() {
     <div className="space-y-4">
       <BackLink href={`/workspaces/${wid}?tab=peers`}>{t("backToList")}</BackLink>
 
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--color-text-primary)]">{pid}</h1>
-        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t("detail")}</p>
-      </div>
+      <PeerHeader workspaceId={wid} peerId={pid} />
 
       <Tabs defaultValue="representation">
         <TabsList>
@@ -51,6 +48,37 @@ export function PeerDetailPage() {
           <ChatTab workspaceId={wid} peerId={pid} />
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+function PeerHeader({ workspaceId, peerId }: { workspaceId: string; peerId: string }) {
+  const { data: peer, isLoading } = usePeerDetail(workspaceId, peerId);
+  const { t } = useTranslation("peers");
+
+  if (isLoading)
+    return (
+      <div className="h-20 rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg-secondary)] animate-pulse" />
+    );
+
+  const initials = (peerId || "?").slice(0, 2).toUpperCase();
+
+  return (
+    <div className="flex items-center gap-4 rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-5">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-base font-semibold text-[var(--color-primary)]">
+        {initials}
+      </div>
+      <div>
+        <h1 className="text-xl font-semibold text-[var(--color-text-primary)]">{peerId}</h1>
+        <div className="mt-1 flex items-center gap-3 text-[13px] text-[var(--color-text-secondary)]">
+          {peer?.createdAt && (
+            <span className="flex items-center gap-1">
+              <CalendarDays className="h-3 w-3 text-[var(--color-text-muted)]" />
+              {t("header.created", { date: new Date(peer.createdAt).toLocaleDateString() })}
+            </span>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -87,19 +115,14 @@ function CardTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
   if (isLoading) return <TextSkeleton lines={5} />;
   if (isError) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (!card || card.length === 0) {
-    return (
-      <EmptyState
-        icon={IdCard}
-        title={t("card.noCard")}
-        description={t("card.noCardDesc")}
-      />
-    );
+    return <EmptyState icon={IdCard} title={t("card.noCard")} description={t("card.noCardDesc")} />;
   }
 
   return (
     <div className="space-y-2">
       {card.map((item, i) => (
         <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: static list
           key={i}
           className="rounded-[var(--radius-sm)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-4 text-sm text-[var(--color-text-primary)]"
         >
@@ -141,6 +164,7 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
       ) : (
         <div className="space-y-3">
           {messages.map((msg, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: messages have no stable id
             <ChatMessage key={i} role={msg.role} content={msg.content} />
           ))}
         </div>

@@ -12,12 +12,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss(), tsconfigPaths()],
-    define: {
-      // @honcho-ai/sdk 在浏览器中引用 process.env，需要 polyfill
-      "process.env": JSON.stringify({}),
-    },
     server: {
-      port: 5173,
       host: true,
       allowedHosts,
       proxy: {
@@ -30,6 +25,11 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
         },
       },
+    },
+    define: {
+      // @honcho-ai/sdk references process.env in the browser, needs polyfill
+      "process.env": JSON.stringify({}),
+      __APP_VERSION__: JSON.stringify(process.env.npm_package_version || "0.0.0"),
     },
   };
 });
