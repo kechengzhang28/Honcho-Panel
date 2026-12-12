@@ -1,6 +1,7 @@
-import { HonchoError } from "@honcho-ai/sdk";
+import { ConnectionError, HonchoError } from "@honcho-ai/sdk";
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import i18n from "@/i18n";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -12,10 +13,10 @@ export function getErrorMessage(error: unknown): string {
       const status = `HTTP ${error.status}`;
       return error.message && error.message !== status ? `${status}: ${error.message}` : status;
     }
-    if (error.message === "Failed to fetch") {
-      return "Cannot reach Honcho server. Check the API URL in Settings.";
+    if (error instanceof ConnectionError || error.message === "Failed to fetch") {
+      return i18n.t("error.cannotReach");
     }
     return error.message;
   }
-  return "An unexpected error occurred.";
+  return i18n.t("error.unexpectedError");
 }

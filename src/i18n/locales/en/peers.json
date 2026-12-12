@@ -1,12 +1,12 @@
 {
-  "title": "Entities",
+  "title": "Peers",
   "workspace": "Workspace: {{wid}}",
-  "search": "Search entities...",
-  "noPeers": "No entities found",
-  "noPeersDesc": "Entities are created automatically when they send their first message.",
-  "noSearchResults": "No entities match \"{{query}}\"",
+  "search": "Search peers...",
+  "noPeers": "No peers found",
+  "noPeersDesc": "Peers are created automatically when they send their first message.",
+  "noSearchResults": "No peers match \"{{query}}\"",
   "noSearchResultsDesc": "Try a different search term.",
-  "detail": "Entity Detail",
+  "detail": "Peer Details",
   "backToList": "Back to Peers",
   "header": {
     "sessions": "{{count}} Sessions",
@@ -30,6 +30,11 @@
     "emptyTitle": "Ask a question about this peer",
     "emptyDesc": "Honcho will search its memory and provide reasoning.",
     "reasoningTimeout": "Reasoning is taking longer than expected",
-    "reasoningTimeoutDesc": "The deriver may be processing a large backlog."
-  }
+    "reasoningTimeoutDesc": "The deriver may be processing a large backlog.",
+    "user": "You",
+    "assistant": "Assistant"
+  },
+  "id": "Peer ID",
+  "notFound": "Peer not found",
+  "notFoundDesc": "Peer {{id}} was not found in this workspace."
 }

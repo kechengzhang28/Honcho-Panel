@@ -17,5 +17,6 @@
     "oldest": "最早"
   },
   "deleteConfirmTitle": "删除结论",
-  "deleteConfirmDesc": "删除此结论？此操作无法撤消。"
+  "deleteConfirmDesc": "删除此结论？此操作无法撤消。",
+  "deleted": "结论已删除"
 }

@@ -1,4 +1,4 @@
-import { Calendar, Clock, MessageSquare, Users } from "lucide-react";
+import { Calendar, Clock, Layers, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePeerList } from "@/features/peers/hooks";
 import { useSessionList } from "@/features/sessions/hooks";
 import { useQueueStatus } from "./hooks";
+
+const recentSessionCount = 5;
 
 export function OverviewPage() {
   const { wid = "default" } = useParams();
@@ -30,7 +32,7 @@ export function OverviewPage() {
 }
 
 function WorkspaceStats({ workspaceId }: { workspaceId: string }) {
-  const { data: sessions } = useSessionList(workspaceId, 1, 1);
+  const { data: sessions } = useSessionList(workspaceId, 1, recentSessionCount);
   const { data: peers } = usePeerList(workspaceId, 1, 1);
   const { data: queue } = useQueueStatus(workspaceId);
   const { t } = useTranslation("overview");
@@ -49,10 +51,10 @@ function WorkspaceStats({ workspaceId }: { workspaceId: string }) {
       icon: Users,
     },
     {
-      label: t("stats.messages"),
+      label: t("stats.workUnits"),
       value: queue?.totalWorkUnits ?? "—",
-      desc: t("stats.messagesDesc"),
-      icon: MessageSquare,
+      desc: t("stats.workUnitsDesc"),
+      icon: Layers,
     },
     {
       label: t("stats.queueLength"),
@@ -150,8 +152,12 @@ function QueueDetailPanel({ workspaceId }: { workspaceId: string }) {
 }
 
 function RecentSessions({ workspaceId }: { workspaceId: string }) {
-  const { data, isLoading, isError, error, refetch } = useSessionList(workspaceId, 1, 5);
-  const { t } = useTranslation("overview");
+  const { data, isLoading, isError, error, refetch } = useSessionList(
+    workspaceId,
+    1,
+    recentSessionCount,
+  );
+  const { t, i18n } = useTranslation("overview");
 
   const sessions = data?.items?.slice(0, 5) ?? [];
 
@@ -178,7 +184,7 @@ function RecentSessions({ workspaceId }: { workspaceId: string }) {
                   {s.id}
                 </Link>
                 <span className="text-sm text-[var(--color-text-muted)]">
-                  {formatRelativeTime(s.createdAt)}
+                  {formatRelativeTime(s.createdAt, i18n.language)}
                 </span>
               </div>
             ))}
@@ -189,18 +195,15 @@ function RecentSessions({ workspaceId }: { workspaceId: string }) {
   );
 }
 
-function formatRelativeTime(dateStr?: string): string {
+function formatRelativeTime(dateStr: string | undefined, locale: string): string {
   if (!dateStr) return "";
   const date = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  if (diffMins < 1) return "just now";
-  if (diffMins < 60) return `${diffMins} min ago`;
-  const diffHrs = Math.floor(diffMins / 60);
-  if (diffHrs < 24) return `${diffHrs}h ago`;
-  const diffDays = Math.floor(diffHrs / 24);
-  if (diffDays === 1) return "yesterday";
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString();
+  if (!Number.isFinite(date.getTime())) return "";
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
+  if (minutes < 1) return relative.format(0, "second");
+  if (minutes < 60) return relative.format(-minutes, "minute");
+  if (minutes < 1440) return relative.format(-Math.floor(minutes / 60), "hour");
+  if (minutes < 10080) return relative.format(-Math.floor(minutes / 1440), "day");
+  return date.toLocaleDateString(locale);
 }

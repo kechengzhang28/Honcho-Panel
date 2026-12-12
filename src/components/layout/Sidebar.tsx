@@ -46,7 +46,7 @@ export function Sidebar() {
     "overview";
   const isWorkspaceRoute = location.pathname.startsWith("/workspaces");
 
-  const { data: workspaces, isLoading: loadingWorkspaces } = useWorkspaceList();
+  const { data: workspaces, isLoading: loadingWorkspaces, isError, refetch } = useWorkspaceList();
 
   useEffect(() => {
     if (prevWid.current && prevWid.current !== wid) {
@@ -84,6 +84,10 @@ export function Sidebar() {
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="h-4 w-4 animate-spin text-[var(--color-text-muted)]" />
               </div>
+            ) : isError ? (
+              <DropdownMenuItem onClick={() => refetch()}>
+                {t("error.workspaces")} · {t("button.retry")}
+              </DropdownMenuItem>
             ) : workspaces && workspaces.length > 0 ? (
               workspaces.map((ws) => (
                 <DropdownMenuItem

@@ -22,7 +22,7 @@ export function PeerListPage() {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const { t } = useTranslation("peers");
+  const { t, i18n } = useTranslation("peers");
   const { t: tc } = useTranslation("common");
 
   const { data, isLoading, isError, error, refetch } = usePeerList(wid, page);
@@ -68,7 +68,7 @@ export function PeerListPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead>Peer ID</TableHead>
+                <TableHead>{t("id")}</TableHead>
                 <TableHead className="w-36">{tc("table.column.created")}</TableHead>
                 <TableHead className="w-20 text-center">{tc("table.column.actions")}</TableHead>
               </TableRow>
@@ -85,7 +85,9 @@ export function PeerListPage() {
                     </Link>
                   </TableCell>
                   <TableCell className="w-36 text-sm text-[var(--color-text-secondary)]">
-                    {new Date(peer.createdAt ?? "").toLocaleDateString()}
+                    {peer.createdAt
+                      ? new Date(peer.createdAt).toLocaleDateString(i18n.language)
+                      : "—"}
                   </TableCell>
                   <TableCell className="text-center">
                     <Button

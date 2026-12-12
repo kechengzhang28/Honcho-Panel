@@ -4,12 +4,12 @@
   "stats": {
     "sessions": "Total Sessions",
     "sessionsDesc": "Across this workspace",
-    "peers": "Active Peers",
+    "peers": "Total Peers",
     "peersDesc": "Registered peers",
-    "messages": "Total Messages",
-    "messagesDesc": "Messages processed",
     "queueLength": "Queue Length",
-    "queueLengthDesc": "Awaiting processing"
+    "queueLengthDesc": "Awaiting processing",
+    "workUnits": "Total Work Units",
+    "workUnitsDesc": "All queue states"
   },
   "statsFailed": "Failed to load workspace stats",
   "queueStatus": "Queue Status",
