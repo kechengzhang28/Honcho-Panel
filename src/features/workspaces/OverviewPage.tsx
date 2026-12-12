@@ -16,6 +16,9 @@ export function OverviewPage() {
   const { wid = "default" } = useParams();
   const { t } = useTranslation("overview");
 
+  const sessions = useSessionList(wid, 1, recentSessionCount);
+  const queue = useQueueStatus(wid);
+
   return (
     <div className="space-y-6">
       <div>
@@ -23,25 +26,31 @@ export function OverviewPage() {
         <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t("workspace", { wid })}</p>
       </div>
 
-      <WorkspaceStats workspaceId={wid} />
+      <WorkspaceStats workspaceId={wid} sessionCount={sessions.data?.total} queue={queue.data} />
       <div className="grid grid-cols-[1fr_380px] gap-6">
-        <RecentSessions workspaceId={wid} />
-        <QueueDetailPanel workspaceId={wid} />
+        <RecentSessions query={sessions} />
+        <QueueDetailPanel query={queue} />
       </div>
     </div>
   );
 }
 
-function WorkspaceStats({ workspaceId }: { workspaceId: string }) {
-  const { data: sessions } = useSessionList(workspaceId, 1, recentSessionCount);
+function WorkspaceStats({
+  workspaceId,
+  sessionCount,
+  queue,
+}: {
+  workspaceId: string;
+  sessionCount: number | undefined;
+  queue: ReturnType<typeof useQueueStatus>["data"];
+}) {
   const { data: peers } = usePeerList(workspaceId, 1, 1);
-  const { data: queue } = useQueueStatus(workspaceId);
   const { t } = useTranslation("overview");
 
   const stats = [
     {
       label: t("stats.sessions"),
-      value: sessions?.total ?? "—",
+      value: sessionCount ?? "—",
       desc: t("stats.sessionsDesc"),
       icon: Calendar,
     },
@@ -87,8 +96,8 @@ function WorkspaceStats({ workspaceId }: { workspaceId: string }) {
   );
 }
 
-function QueueDetailPanel({ workspaceId }: { workspaceId: string }) {
-  const { data: queue, isLoading, blockingError, error, refetch } = useQueueStatus(workspaceId);
+function QueueDetailPanel({ query }: { query: ReturnType<typeof useQueueStatus> }) {
+  const { data: queue, isLoading, blockingError, error, refetch } = query;
   const { t } = useTranslation("overview");
 
   if (isLoading) {
@@ -152,12 +161,8 @@ function QueueDetailPanel({ workspaceId }: { workspaceId: string }) {
   );
 }
 
-function RecentSessions({ workspaceId }: { workspaceId: string }) {
-  const { data, isLoading, blockingError, error, refetch } = useSessionList(
-    workspaceId,
-    1,
-    recentSessionCount,
-  );
+function RecentSessions({ query }: { query: ReturnType<typeof useSessionList> }) {
+  const { data, isLoading, blockingError, error, refetch } = query;
   const { t, i18n } = useTranslation("overview");
 
   const link = useResourceLink();

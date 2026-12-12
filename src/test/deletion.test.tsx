@@ -47,7 +47,12 @@ it.each([
     { wrapper: createQueryWrapper() },
   );
   await screen.findByText("remove");
-  fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
+  const [remove, keep] = screen.getAllByRole("button", { name: "Delete" });
+  fireEvent.click(keep);
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(document.activeElement).toBe(keep));
+  expect(requests).toHaveLength(1);
+  fireEvent.click(remove);
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
   try {
     await waitFor(() => expect(requests).toHaveLength(3));

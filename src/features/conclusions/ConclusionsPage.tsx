@@ -1,14 +1,13 @@
-import { Check, ChevronDown, Lightbulb, SearchX, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Lightbulb, SearchX } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { DeleteButton } from "@/components/shared/DeleteButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -175,21 +174,12 @@ export function ConclusionsPage() {
                     )}
                   </div>
                 </div>
-                <ConfirmDialog
+                <DeleteButton
                   title={t("deleteConfirmTitle")}
                   description={t("deleteConfirmDesc")}
                   onConfirm={() => deleteMutation.mutate(c.id)}
-                >
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={tc("button.delete")}
-                    className="hover:text-[var(--color-destructive)]"
-                    disabled={deleteMutation.isPending}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </ConfirmDialog>
+                  disabled={deleteMutation.isPending}
+                />
               </div>
             </div>
           ))}
