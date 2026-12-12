@@ -12,6 +12,7 @@ import {
 import { useSyncExternalStore } from "react";
 
 const storageKey = "honcho_api_url";
+export const defaultApiOrigin = "http://localhost:8000";
 const changed = "honcho-api-changed";
 
 function subscribe(listener: () => void) {
@@ -26,7 +27,7 @@ function subscribe(listener: () => void) {
 export function useApiAddress() {
   return useSyncExternalStore(
     subscribe,
-    () => localStorage.getItem(storageKey) || "http://localhost:8000",
+    () => localStorage.getItem(storageKey) || defaultApiOrigin,
   );
 }
 
@@ -52,14 +53,10 @@ export function isApiOrigin(address: string) {
   }
 }
 
-export function getBaseUrl(address: string) {
-  return import.meta.env.DEV ? window.location.origin : address.trim();
-}
-
 export async function testConnection(address: string): Promise<boolean> {
   if (!isApiOrigin(address)) return false;
   try {
-    const client = new Honcho({ baseURL: getBaseUrl(address), timeout: 5000, maxRetries: 0 });
+    const client = new Honcho({ baseURL: new URL(address).origin, timeout: 5000, maxRetries: 0 });
     const health = await client.http.get<{ status: string }>("/health");
     return health?.status === "ok";
   } catch {
@@ -93,7 +90,11 @@ export function createPanelClient(baseURL: string) {
   }
 
   return {
-    workspaces: async () => (await sdk().workspaces({ size: 100 })).items,
+    async workspaces() {
+      const ids: string[] = [];
+      for await (const id of await sdk().workspaces({ size: 100 })) ids.push(id);
+      return ids;
+    },
     async queueStatus(wid: string) {
       const status = await sdk().http.get<QueueStatusResponse>(`${path(wid)}/queue/status`);
       return {

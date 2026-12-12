@@ -12,7 +12,7 @@ createRoot(rootEl).render(
   <StrictMode>
     <HonchoProvider>
       <App />
-      <Toaster position="bottom-right" />
     </HonchoProvider>
+    <Toaster position="bottom-right" />
   </StrictMode>,
 );

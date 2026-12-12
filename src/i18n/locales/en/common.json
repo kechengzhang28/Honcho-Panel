@@ -39,7 +39,8 @@
     "loading": "Loading..."
   },
   "empty": {
-    "noWorkspaces": "No workspaces"
+    "noWorkspaces": "No workspaces",
+    "workspaceHint": "Create a workspace with the Honcho SDK, then retry. You can also switch servers in Settings."
   },
   "error": {
     "somethingWentWrong": "Something went wrong",

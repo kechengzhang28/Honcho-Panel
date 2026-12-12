@@ -68,10 +68,15 @@ See [API usage](API.md) for request paths and response handling.
 
 | What changes | What happens |
 | --- | --- |
-| API origin | In production, saving a different origin remounts the connection with a fresh SDK client and query cache. Late responses stay in the old cache. Development always uses the Vite proxy. |
+| API origin | Saving a different origin remounts the connection with a fresh SDK client and query cache in all builds. Late responses stay in the old cache. |
 | Workspace | [React Router](../src/App.tsx) supplies `wid`. [Shell](../src/components/layout/Shell.tsx) remounts the outlet and [Sidebar](../src/components/layout/Sidebar.tsx) removes queries for the previous workspace. |
 | Page or filter | Server request parameters belong in the query key. Local filters and form inputs stay in component state. |
 | Mutation | Feature hooks invalidate affected queries. For example, deleting a session refreshes sessions in that workspace. |
+
+[WorkspaceEntry](../src/features/workspaces/WorkspaceEntry.tsx) opens the last
+workspace for the current API origin if it still exists, otherwise the first
+available workspace. An empty list and a failed request have distinct states.
+Explicit workspace links take precedence over this home page selection.
 
 [WorkspacePage](../src/features/workspaces/WorkspacePage.tsx) selects the overview,
 peers, sessions or conclusions tab from the URL. Peer and session detail pages

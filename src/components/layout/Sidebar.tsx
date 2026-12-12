@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useWorkspaceList } from "@/features/workspaces/hooks";
+import { useWorkspaceNavigation } from "@/features/workspaces/hooks";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -46,7 +46,8 @@ export function Sidebar() {
     "overview";
   const isWorkspaceRoute = location.pathname.startsWith("/workspaces");
 
-  const { data: workspaces, isLoading: loadingWorkspaces, isError, refetch } = useWorkspaceList();
+  const { query, selected: currentWorkspace } = useWorkspaceNavigation();
+  const { data: workspaces, isLoading: loadingWorkspaces, isError, refetch } = query;
 
   useEffect(() => {
     if (prevWid.current && prevWid.current !== wid) {
@@ -54,8 +55,6 @@ export function Sidebar() {
     }
     prevWid.current = wid;
   }, [wid, queryClient]);
-
-  const currentWorkspace = wid ?? "default";
 
   return (
     <aside className="flex w-60 flex-col border-r border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
@@ -75,11 +74,21 @@ export function Sidebar() {
               ) : (
                 <Layers className="h-4 w-4 text-[var(--color-primary)]" />
               )}
-              <span className="truncate">{currentWorkspace}</span>
+              <span className="truncate">
+                {currentWorkspace ??
+                  (loadingWorkspaces
+                    ? t("status.loading")
+                    : isError
+                      ? t("error.workspaces")
+                      : t("empty.noWorkspaces"))}
+              </span>
             </div>
             <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-54">
+          <DropdownMenuContent
+            align="start"
+            className="w-54 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto"
+          >
             {loadingWorkspaces ? (
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="h-4 w-4 animate-spin text-[var(--color-text-muted)]" />
@@ -92,7 +101,9 @@ export function Sidebar() {
               workspaces.map((ws) => (
                 <DropdownMenuItem
                   key={ws}
-                  onClick={() => navigate(`/workspaces/${ws}?tab=${currentTab}`)}
+                  onClick={() =>
+                    navigate(`/workspaces/${encodeURIComponent(ws)}?tab=${currentTab}`)
+                  }
                   className="flex items-center justify-between"
                 >
                   <span className="truncate">{ws}</span>
@@ -116,7 +127,11 @@ export function Sidebar() {
               <button
                 key={item.tab}
                 type="button"
-                onClick={() => navigate(`/workspaces/${currentWorkspace}?tab=${item.tab}`)}
+                disabled={!currentWorkspace}
+                onClick={() =>
+                  currentWorkspace &&
+                  navigate(`/workspaces/${encodeURIComponent(currentWorkspace)}?tab=${item.tab}`)
+                }
                 className={cn(
                   "flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors",
                   isActive

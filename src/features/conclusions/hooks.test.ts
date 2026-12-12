@@ -2,11 +2,12 @@ import type { ConclusionResponse } from "@honcho-ai/sdk";
 import { renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
+import { defaultApiOrigin } from "@/lib/honcho";
 import { createQueryWrapper } from "@/test/query";
 import { requests, server } from "@/test/setup";
 import { useConclusionList } from "./hooks";
 
-const endpoint = `${window.location.origin}/v3/workspaces/:wid/conclusions/list`;
+const endpoint = `${defaultApiOrigin}/v3/workspaces/:wid/conclusions/list`;
 
 it("lists all observers with one paginated request and no peer creation", async () => {
   const items: ConclusionResponse[] = ["alice", "bob"].map((id) => ({

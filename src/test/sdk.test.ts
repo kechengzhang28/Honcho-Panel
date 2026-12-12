@@ -7,15 +7,14 @@ import { useConclusionSearch, useDeleteConclusion } from "@/features/conclusions
 import { usePeerCard, usePeerChat, usePeerDetail, usePeerRepr } from "@/features/peers/hooks";
 import { useDeleteSession, useSessionContext } from "@/features/sessions/hooks";
 import { useWorkspaceList } from "@/features/workspaces/hooks";
-import { configureApiUrl, testConnection } from "@/lib/honcho";
+import { configureApiUrl, defaultApiOrigin, testConnection } from "@/lib/honcho";
 import { getErrorMessage } from "@/lib/utils";
 import { createQueryWrapper } from "./query";
 import { requests, server } from "./setup";
 
-const root = `${window.location.origin}/v3/workspaces/team`;
+const root = `${defaultApiOrigin}/v3/workspaces/team`;
 const wrapper = createQueryWrapper();
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -120,8 +119,7 @@ it.each([
   expect(requests.map((r) => r.method)).toEqual(["DELETE", "DELETE"]);
 });
 
-it("isolates the same query across production servers, including late responses", async () => {
-  vi.stubEnv("DEV", false);
+it("isolates the same query across servers, including late responses", async () => {
   const first = "https://a.example.test";
   const second = "https://b.example.test";
   configureApiUrl(first);
@@ -157,7 +155,6 @@ it("isolates the same query across production servers, including late responses"
 });
 
 it("checks the candidate server without accepting the SPA fallback or changing the saved URL", async () => {
-  vi.stubEnv("DEV", false);
   const url = "https://candidate.example.test";
   server.use(http.get(`${url}/health`, () => HttpResponse.html("<html></html>")));
   expect(await testConnection(url)).toBe(false);

@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { expect, it } from "vitest";
 import { ConclusionsPage } from "@/features/conclusions/ConclusionsPage";
 import { SessionListPage } from "@/features/sessions/SessionListPage";
+import { defaultApiOrigin } from "@/lib/honcho";
 import "@/i18n";
 import { createQueryWrapper } from "./query";
 import { requests, server } from "./setup";
@@ -12,7 +13,7 @@ it.each([
   ["sessions", SessionListPage, 20],
   ["conclusions", ConclusionsPage, 50],
 ] as const)("returns to the remaining %s after confirming deletion of the last page", async (resource, Page, size) => {
-  const root = `${window.location.origin}/v3/workspaces/default/${resource}`;
+  const root = `${defaultApiOrigin}/v3/workspaces/default/${resource}`;
   let deleted = false;
   server.use(
     http.post(`${root}/list`, ({ request }) => {

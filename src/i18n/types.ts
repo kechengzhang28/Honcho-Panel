@@ -40,6 +40,7 @@ export interface CommonTranslations {
   };
   empty: {
     noWorkspaces: string;
+    workspaceHint: string;
   };
   error: {
     somethingWentWrong: string;
@@ -172,6 +173,7 @@ export interface ConclusionsTranslations {
 
 export interface SettingsTranslations {
   title: string;
+  saved: string;
   apiTitle: string;
   apiDesc: string;
   apiUrlLabel: string;

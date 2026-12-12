@@ -30,8 +30,8 @@ it("rejects invalid origins before making a request or changing storage", async 
 
 it.each([
   200, 503,
-])("reports a %i health response through the development proxy", async (status) => {
-  const url = `${window.location.origin}/health`;
+])("reports a %i health response from the candidate API origin", async (status) => {
+  const url = "https://api.example.test/health";
   server.use(http.get(url, () => HttpResponse.json({ status: "ok" }, { status })));
   const { result } = renderHook(useConnectionTest);
   await act(async () => {

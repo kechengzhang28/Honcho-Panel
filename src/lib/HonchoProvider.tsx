@@ -1,6 +1,6 @@
 import { type DefaultOptions, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, type PropsWithChildren, useContext, useState } from "react";
-import { createPanelClient, getBaseUrl, useApiAddress } from "./honcho";
+import { createPanelClient, useApiAddress } from "./honcho";
 
 const Context = createContext<ReturnType<typeof createPanelClient> | null>(null);
 
@@ -13,7 +13,7 @@ export function useHoncho() {
 type Props = PropsWithChildren<{ queries?: DefaultOptions["queries"] }>;
 
 export function HonchoProvider(props: Props) {
-  const url = getBaseUrl(useApiAddress());
+  const url = useApiAddress();
   // Remount local UI state and both clients together. Late responses stay in the old cache.
   return <Connection key={url} url={url} {...props} />;
 }

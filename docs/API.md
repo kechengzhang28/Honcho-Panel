@@ -14,15 +14,16 @@ For a second view of development data, see [CLI debugging](../CONTRIBUTING.md#op
 ## Request paths
 
 [Client configuration](../src/lib/honcho.ts) supplies the base URL. Use an
-HTTP or HTTPS origin in production Settings. Saving normalizes a trailing slash.
+HTTP or HTTPS origin in Settings in every build. Saving normalizes a trailing slash.
 Paths such as `/v3`, query parameters, fragments and embedded credentials are rejected.
 The client sends `GET /health` for a connection test. Saving and testing
 are separate actions. The test expects successful JSON with `status: "ok"`
 within five seconds. It does not verify resource permissions.
 
 [Workspace hooks](../src/features/workspaces/hooks.ts) call
-`POST /v3/workspaces/list?size=100`. The SDK maps workspace objects to IDs
-for the sidebar. This list request does not initialize a workspace.
+`POST /v3/workspaces/list?size=100`. The panel iterates the SDK result to read
+subsequent pages and shares the list between the sidebar and home page.
+The list request does not initialize a workspace.
 
 The paths below are relative to `/v3/workspaces/{wid}`.
 
