@@ -67,6 +67,21 @@ export interface CommonTranslations {
     showingPage: string;
     pageScope: string;
   };
+  selection: {
+    selected: string;
+    selectAll: string;
+    selectItem: string;
+    clear: string;
+    copyIds: string;
+    copyContent: string;
+    deleteSelected: string;
+    deleteCount: string;
+  };
+  actions: {
+    viewDetails: string;
+    copyId: string;
+    copyContent: string;
+  };
 }
 
 export interface OverviewTranslations {
@@ -170,6 +185,10 @@ export interface SessionsTranslations {
   deleted: string;
   deleteConfirmTitle: string;
   deleteConfirmDesc: string;
+  batchDeleteTitle: string;
+  batchDeleteDesc: string;
+  batchDeleted: string;
+  batchDeletePartial: string;
 }
 
 export interface ConclusionsTranslations {
@@ -192,6 +211,10 @@ export interface ConclusionsTranslations {
   deleted: string;
   deleteConfirmTitle: string;
   deleteConfirmDesc: string;
+  batchDeleteTitle: string;
+  batchDeleteDesc: string;
+  batchDeleted: string;
+  batchDeletePartial: string;
 }
 
 export interface SettingsTranslations {

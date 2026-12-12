@@ -201,3 +201,35 @@ it("shows page-local filter summary, supports Escape/Clear reset, and navigates 
   if (bobRow) fireEvent.click(bobRow);
   await screen.findByText("Bob profile");
 });
+
+it("opens peer actions from the three-dot menu and supports select-all bulk selection", async () => {
+  peerHandlers();
+  server.use(
+    http.post(`${api}/peers/list`, () =>
+      HttpResponse.json({
+        page: 1,
+        pages: 1,
+        size: 20,
+        total: 2,
+        items: [
+          { id: "alice", created_at: "2026-01-01T00:00:00Z" },
+          { id: "bob", created_at: "2026-01-02T00:00:00Z" },
+        ],
+      }),
+    ),
+  );
+  const router = open(`${workspace}?tab=peers`);
+  await screen.findByText("alice");
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+  screen.getByText("2 selected");
+  fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+  expect(screen.queryByText("2 selected")).toBeNull();
+
+  const [aliceMenu] = screen.getAllByRole("button", { name: "Actions" });
+  fireEvent.pointerDown(aliceMenu, { button: 0, ctrlKey: false });
+  fireEvent.keyDown(aliceMenu, { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Card" }));
+  await screen.findByText("Reader");
+  expect(router.state.location.search).toBe("?view=card");
+});

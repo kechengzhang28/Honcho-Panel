@@ -66,5 +66,20 @@
   "filter": {
     "showingPage": "Showing {{shown}} of {{total}} on page {{page}}",
     "pageScope": "Current page only"
+  },
+  "selection": {
+    "selected": "{{count}} selected",
+    "selectAll": "Select all",
+    "selectItem": "Select {{id}}",
+    "clear": "Clear selection",
+    "copyIds": "Copy IDs",
+    "copyContent": "Copy content",
+    "deleteSelected": "Delete selected",
+    "deleteCount": "Delete {{count}} items"
+  },
+  "actions": {
+    "viewDetails": "View details",
+    "copyId": "Copy ID",
+    "copyContent": "Copy content"
   }
 }

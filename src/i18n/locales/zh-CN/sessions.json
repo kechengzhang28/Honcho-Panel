@@ -25,5 +25,9 @@
   "deleteConfirmTitle": "删除会话",
   "deleteConfirmDesc": "删除 \"{{id}}\"？此操作无法撤消。",
   "id": "会话 ID",
-  "deleted": "会话已删除"
+  "deleted": "会话已删除",
+  "batchDeleteTitle": "删除 {{count}} 个会话",
+  "batchDeleteDesc": "确定永久删除选中的 {{count}} 个会话吗？此操作无法撤消。",
+  "batchDeleted": "已删除 {{count}} 个会话",
+  "batchDeletePartial": "已删除 {{deleted}} 个会话，{{failed}} 个失败"
 }

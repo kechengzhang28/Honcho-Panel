@@ -1,14 +1,19 @@
-import { ChevronRight, RefreshCw, SearchX, Users } from "lucide-react";
+import { Copy, FileText, IdCard, MessageCircle, RefreshCw, SearchX, Users } from "lucide-react";
 import type { MouseEvent } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
+import { toast } from "sonner";
+import { BulkActionBar } from "@/components/shared/BulkActionBar";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { FilterSummaryBar } from "@/components/shared/FilterSummaryBar";
+import { ItemActionsMenu } from "@/components/shared/ItemActionsMenu";
 import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -18,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
+import { usePageSelection } from "@/lib/selection";
 import { cn } from "@/lib/utils";
 import { usePeerList } from "./hooks";
 
@@ -27,8 +33,19 @@ function shouldIgnoreRowClick(event: MouseEvent<HTMLTableRowElement>) {
   }
   if (window.getSelection()?.toString()) return true;
   return Boolean(
-    (event.target as HTMLElement | null)?.closest("a, button, input, [role='button']"),
+    (event.target as HTMLElement | null)?.closest(
+      "a, button, input, [role='button'], [role='checkbox']",
+    ),
   );
+}
+
+async function copyText(text: string, successLabel: string) {
+  try {
+    await navigator.clipboard?.writeText(text);
+    toast.success(successLabel);
+  } catch {
+    // Ignore clipboard unavailability.
+  }
 }
 
 export function PeerListPage() {
@@ -44,9 +61,12 @@ export function PeerListPage() {
   const peers = data?.items ?? [];
   usePageBounds(page, data?.pages);
 
-  const filtered = search
-    ? peers.filter((p) => p.id.toLowerCase().includes(search.toLowerCase()))
-    : peers;
+  const filtered = useMemo(
+    () => (search ? peers.filter((p) => p.id.toLowerCase().includes(search.toLowerCase())) : peers),
+    [peers, search],
+  );
+  const visibleIds = useMemo(() => filtered.map((p) => p.id), [filtered]);
+  const selection = usePageSelection(visibleIds);
 
   const filterChips = search
     ? [{ key: "q", label: `"${search}"`, onRemove: () => setSearch("") }]
@@ -96,6 +116,13 @@ export function PeerListPage() {
         />
       )}
 
+      <BulkActionBar
+        count={selection.selectedCount}
+        onClear={selection.clear}
+        copyLabel={tc("selection.copyIds")}
+        onCopy={() => copyText(selection.selectedIds.join("\n"), tc("button.copied"))}
+      />
+
       {isLoading ? (
         <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
           <TableRowSkeleton rows={6} />
@@ -117,9 +144,18 @@ export function PeerListPage() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
+              <TableHead className="w-10">
+                <Checkbox
+                  checked={
+                    selection.allSelected ? true : selection.someSelected ? "indeterminate" : false
+                  }
+                  onCheckedChange={selection.toggleAll}
+                  aria-label={tc("selection.selectAll")}
+                />
+              </TableHead>
               <TableHead>{t("id")}</TableHead>
               <TableHead className="w-40">{tc("table.column.created")}</TableHead>
-              <TableHead className="w-24 text-right">{tc("table.column.actions")}</TableHead>
+              <TableHead className="w-16 text-right">{tc("table.column.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -129,9 +165,11 @@ export function PeerListPage() {
                 .join("")
                 .toUpperCase();
               const target = link("peers", peer.id);
+              const selected = selection.isSelected(peer.id);
               return (
                 <TableRow
                   key={peer.id}
+                  data-state={selected ? "selected" : undefined}
                   onClick={(event) => {
                     if (!shouldIgnoreRowClick(event)) {
                       navigate(target.to, { state: target.state });
@@ -139,7 +177,14 @@ export function PeerListPage() {
                   }}
                   className="cursor-pointer"
                 >
-                  <TableCell className="font-mono text-[13px] font-medium">
+                  <TableCell className="w-10">
+                    <Checkbox
+                      checked={selected}
+                      onCheckedChange={() => selection.toggle(peer.id)}
+                      aria-label={tc("selection.selectItem", { id: peer.id })}
+                    />
+                  </TableCell>
+                  <TableCell className="max-sm:flex-1 font-mono text-[13px] font-medium">
                     <Link
                       {...target}
                       className="inline-flex items-center gap-2.5 text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-primary)]"
@@ -159,17 +204,37 @@ export function PeerListPage() {
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)]"
-                      asChild
-                    >
-                      <Link {...target}>
-                        {tc("button.view")}
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </Button>
+                    <ItemActionsMenu
+                      items={[
+                        {
+                          key: "repr",
+                          label: t("tabs.representation"),
+                          icon: FileText,
+                          onSelect: () => navigate(target.to, { state: target.state }),
+                        },
+                        {
+                          key: "card",
+                          label: t("tabs.card"),
+                          icon: IdCard,
+                          onSelect: () =>
+                            navigate(`${target.to}?view=card`, { state: target.state }),
+                        },
+                        {
+                          key: "chat",
+                          label: t("tabs.chat"),
+                          icon: MessageCircle,
+                          onSelect: () =>
+                            navigate(`${target.to}?view=chat`, { state: target.state }),
+                        },
+                        { kind: "separator", key: "sep-1" },
+                        {
+                          key: "copy",
+                          label: tc("actions.copyId"),
+                          icon: Copy,
+                          onSelect: () => void copyText(peer.id, tc("button.copied")),
+                        },
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               );

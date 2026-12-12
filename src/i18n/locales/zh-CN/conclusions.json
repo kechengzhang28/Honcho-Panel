@@ -17,5 +17,9 @@
   },
   "deleteConfirmTitle": "删除结论",
   "deleteConfirmDesc": "删除此结论？此操作无法撤消。",
-  "deleted": "结论已删除"
+  "deleted": "结论已删除",
+  "batchDeleteTitle": "删除 {{count}} 条结论",
+  "batchDeleteDesc": "确定永久删除选中的 {{count}} 条结论吗？此操作无法撤消。",
+  "batchDeleted": "已删除 {{count}} 条结论",
+  "batchDeletePartial": "已删除 {{deleted}} 条结论，{{failed}} 条失败"
 }

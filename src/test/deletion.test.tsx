@@ -9,6 +9,13 @@ import "@/i18n";
 import { createQueryWrapper } from "./query";
 import { requests, server } from "./setup";
 
+async function openActionsAndClickDelete(trigger: HTMLElement) {
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  const menuItem = await screen.findByRole("menuitem", { name: "Delete" });
+  fireEvent.click(menuItem);
+}
+
 it.each([
   ["sessions", SessionListPage, 20],
   ["conclusions", ConclusionsPage, 50],
@@ -47,22 +54,22 @@ it.each([
     { wrapper: createQueryWrapper() },
   );
   await screen.findByText("remove");
-  const [remove, keep] = screen.getAllByRole("button", { name: "Delete" });
-  fireEvent.click(keep);
+  const [remove, keep] = screen.getAllByRole("button", { name: "Actions" });
+  await openActionsAndClickDelete(keep);
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(document.activeElement).toBe(keep));
   expect(requests).toHaveLength(1);
-  fireEvent.click(remove);
+  await openActionsAndClickDelete(remove);
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
   try {
     await waitFor(() => expect(requests).toHaveLength(3));
     await waitFor(() => expect(screen.queryByText("remove")).toBeNull());
-    expect(screen.getByRole("button", { name: "Delete" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Actions" }).hasAttribute("disabled")).toBe(true);
   } finally {
     release();
   }
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Delete" }).hasAttribute("disabled")).toBe(false),
+    expect(screen.getByRole("button", { name: "Actions" }).hasAttribute("disabled")).toBe(false),
   );
   screen.getByText("keep");
   expect(screen.queryByText("remove")).toBeNull();
@@ -103,13 +110,69 @@ it.each([
   fireEvent.click(await screen.findByRole("button", { name: "Next" }));
   await screen.findByText(`item-${size}`);
   fireEvent.change(screen.getByRole("textbox"), { target: { value: `item-${size}` } });
-  const trigger = screen.getByRole("button", { name: "Delete" });
-  fireEvent.click(trigger);
+  const trigger = screen.getByRole("button", { name: "Actions" });
+  await openActionsAndClickDelete(trigger);
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
   expect(requests.map((r) => r.method)).toEqual(["POST", "POST"]);
-  fireEvent.click(trigger);
+  await openActionsAndClickDelete(trigger);
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
   await screen.findByText("item-0");
   expect(requests.filter((r) => r.method === "DELETE")).toHaveLength(1);
   expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+});
+
+it.each([
+  ["sessions", SessionListPage, 20],
+  ["conclusions", ConclusionsPage, 50],
+] as const)("batch deletes selected %s and keeps failed items selected on partial failure", async (resource, Page, size) => {
+  const root = `${defaultApiOrigin}/v3/workspaces/default/${resource}`;
+  const deleted = new Set<string>();
+  server.use(
+    http.post(`${root}/list`, () => {
+      const items = ["first", "second", "third"]
+        .filter((id) => !deleted.has(id))
+        .map((id) => ({
+          id,
+          content: id,
+          observer_id: "alice",
+          observed_id: "bob",
+          level: "explicit",
+          created_at: "2026-01-01T00:00:00Z",
+        }));
+      return HttpResponse.json({ items, page: 1, size, total: items.length, pages: 1 });
+    }),
+    http.delete(`${root}/:id`, ({ params }) => {
+      if (params.id === "second") {
+        return HttpResponse.json({ detail: "locked" }, { status: 403 });
+      }
+      deleted.add(String(params.id));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  render(
+    <MemoryRouter>
+      <Page />
+    </MemoryRouter>,
+    { wrapper: createQueryWrapper() },
+  );
+  await screen.findByText("first");
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select first" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select second" }));
+  screen.getByText("2 selected");
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Delete 2 items" }),
+  );
+
+  await waitFor(() => expect(screen.queryByText("first")).toBeNull());
+  screen.getByText("second");
+  screen.getByText("third");
+  // Only the failed item remains selected so the user can retry or inspect it.
+  screen.getByText("1 selected");
+  expect(screen.getByRole("checkbox", { name: "Select second" }).getAttribute("aria-checked")).toBe(
+    "true",
+  );
+  expect(requests.filter((r) => r.method === "DELETE")).toHaveLength(2);
 });

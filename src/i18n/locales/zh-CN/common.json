@@ -66,5 +66,20 @@
   "filter": {
     "showingPage": "当前第 {{page}} 页显示 {{shown}} / {{total}} 条",
     "pageScope": "仅筛选当前页"
+  },
+  "selection": {
+    "selected": "已选 {{count}} 项",
+    "selectAll": "全选",
+    "selectItem": "选择 {{id}}",
+    "clear": "取消选择",
+    "copyIds": "复制 ID",
+    "copyContent": "复制内容",
+    "deleteSelected": "批量删除",
+    "deleteCount": "删除 {{count}} 项"
+  },
+  "actions": {
+    "viewDetails": "查看详情",
+    "copyId": "复制 ID",
+    "copyContent": "复制内容"
   }
 }
