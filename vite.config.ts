@@ -1,8 +1,8 @@
-import { loadEnv } from "vite";
-import { defineConfig } from "vitest/config";
-import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { loadEnv } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -16,6 +16,17 @@ export default defineConfig(({ mode }) => {
       setupFiles: ["./src/test/setup.ts"],
     },
     plugins: [react(), tailwindcss(), tsconfigPaths()],
+    build: {
+      rollupOptions: {
+        output: {
+          // Keep the two largest dependencies cacheable across panel-only updates.
+          manualChunks: {
+            honcho: ["@honcho-ai/sdk"],
+            react: ["react", "react-dom/client", "react-router"],
+          },
+        },
+      },
+    },
     server: {
       host: true,
       allowedHosts,

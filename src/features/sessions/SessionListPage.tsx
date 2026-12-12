@@ -1,7 +1,7 @@
-import { Calendar, SearchX, Trash2 } from "lucide-react";
+import { Calendar, SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { DeleteButton } from "@/components/shared/DeleteButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { ListPagination } from "@/components/shared/ListPagination";
@@ -103,21 +103,12 @@ export function SessionListPage() {
                     >
                       <Link {...link("sessions", s.id)}>{tc("button.view")}</Link>
                     </Button>
-                    <ConfirmDialog
+                    <DeleteButton
                       title={t("deleteConfirmTitle")}
                       description={t("deleteConfirmDesc", { id: s.id })}
                       onConfirm={() => deleteMutation.mutate(s.id)}
-                    >
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={tc("button.delete")}
-                        className="hover:text-[var(--color-destructive)]"
-                        disabled={deleteMutation.isPending}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </ConfirmDialog>
+                      disabled={deleteMutation.isPending}
+                    />
                   </div>
                 </TableCell>
               </TableRow>
