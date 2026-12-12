@@ -1,5 +1,5 @@
 import { NotFoundError } from "@honcho-ai/sdk";
-import { ArrowLeft, ArrowRight, FileQuestion, MessageSquare } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileQuestion, MessageSquare, Sparkles } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -19,11 +19,13 @@ export function SessionViewPage() {
   const { wid = "default", sid = "" } = useParams();
   const { t } = useTranslation("sessions");
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <BackLink href={`/workspaces/${encodeURIComponent(wid)}?tab=sessions`}>
         {t("backToList")}
       </BackLink>
-      <h1 className="break-all text-2xl font-semibold text-[var(--color-text-primary)]">{sid}</h1>
+      <h1 className="break-all font-mono text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+        {sid}
+      </h1>
       <History key={JSON.stringify([wid, sid])} wid={wid} sid={sid} />
     </div>
   );
@@ -32,7 +34,14 @@ export function SessionViewPage() {
 function Summary({ wid, sid }: SessionProps) {
   const { t } = useTranslation("sessions");
   const { data, isLoading, blockingError, error, refetch } = useSessionSummaries(wid, sid);
-  if (isLoading) return <TextSkeleton lines={2} />;
+  if (isLoading)
+    return (
+      <Card>
+        <CardContent className="p-5">
+          <TextSkeleton lines={2} />
+        </CardContent>
+      </Card>
+    );
   if (blockingError) {
     return <ErrorState title={t("summaryFailed")} error={error} onRetry={() => refetch()} />;
   }
@@ -41,15 +50,22 @@ function Summary({ wid, sid }: SessionProps) {
   if (!short && !long) return null;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t("summary")}</CardTitle>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+          <Sparkles className="h-4 w-4 text-[var(--color-primary)]" />
+          {t("summary")}
+        </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-2 text-sm text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
+      <CardContent className="space-y-2.5 text-sm leading-relaxed text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
         <p className="whitespace-pre-wrap">{short || long}</p>
         {short && long && short !== long && (
-          <details>
-            <summary className="cursor-pointer">{t("longSummary")}</summary>
-            <p className="mt-2 whitespace-pre-wrap">{long}</p>
+          <details className="group">
+            <summary className="cursor-pointer text-[13px] font-medium text-[var(--color-primary)] hover:underline">
+              {t("longSummary")}
+            </summary>
+            <p className="mt-2.5 rounded-[var(--radius-sm)] border border-[var(--color-border-light)] bg-[var(--color-bg-canvas)] p-3.5 whitespace-pre-wrap text-[var(--color-text-primary)]">
+              {long}
+            </p>
           </details>
         )}
       </CardContent>
@@ -76,10 +92,10 @@ function History({ wid, sid }: SessionProps) {
   return (
     <>
       {!missing && <Summary wid={wid} sid={sid} />}
-      <div ref={top} className="space-y-3">
+      <div ref={top} className="space-y-3.5">
         {(data || page > 1) && (
-          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-[var(--color-bg)] py-2 text-sm text-[var(--color-text-secondary)]">
-            <span aria-live="polite">
+          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)]/95 px-4 py-2.5 text-[13px] text-[var(--color-text-secondary)] shadow-[var(--shadow-card)] backdrop-blur-sm">
+            <span aria-live="polite" className="tabular-nums font-medium">
               {data?.totalKind === "exact" &&
                 (data.pages > 1 && messages.length > 0
                   ? t("range", { start: end - messages.length + 1, end, total: data.total })
@@ -110,7 +126,9 @@ function History({ wid, sid }: SessionProps) {
           </div>
         )}
         {isLoading ? (
-          <MessageSkeleton count={5} />
+          <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
+            <MessageSkeleton count={5} />
+          </div>
         ) : blockingError ? (
           <ErrorState
             icon={FileQuestion}
@@ -126,27 +144,29 @@ function History({ wid, sid }: SessionProps) {
             description={t("noMessagesDesc")}
           />
         ) : (
-          messages.map((msg) => (
-            <ChatMessage
-              key={msg.id}
-              sender={
-                msg.peerId ? (
-                  <Link
-                    {...link("peers", msg.peerId)}
-                    className="text-[var(--color-primary)] hover:underline"
-                  >
-                    {msg.peerId}
-                  </Link>
-                ) : (
-                  t("info.unknownPeer")
-                )
-              }
-              timestamp={
-                msg.createdAt ? new Date(msg.createdAt).toLocaleString(i18n.language) : undefined
-              }
-              content={msg.content}
-            />
-          ))
+          <div className="space-y-3">
+            {messages.map((msg) => (
+              <ChatMessage
+                key={msg.id}
+                sender={
+                  msg.peerId ? (
+                    <Link
+                      {...link("peers", msg.peerId)}
+                      className="text-[var(--color-primary)] hover:underline"
+                    >
+                      {msg.peerId}
+                    </Link>
+                  ) : (
+                    t("info.unknownPeer")
+                  )
+                }
+                timestamp={
+                  msg.createdAt ? new Date(msg.createdAt).toLocaleString(i18n.language) : undefined
+                }
+                content={msg.content}
+              />
+            ))}
+          </div>
         )}
       </div>
     </>

@@ -64,10 +64,10 @@ export function MessageSkeleton({ count = 5 }: { count?: number }) {
 
 export function StatCardSkeleton() {
   return (
-    <div className="rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-5 space-y-2">
+    <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 space-y-2.5 shadow-[var(--shadow-card)]">
       <SlowRequestNotice />
-      <Skeleton className="h-3 w-20" />
-      <Skeleton className="h-7 w-24" />
+      <Skeleton className="h-3.5 w-24" />
+      <Skeleton className="h-7 w-20" />
       <Skeleton className="h-3 w-32" />
     </div>
   );

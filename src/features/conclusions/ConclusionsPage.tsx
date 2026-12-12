@@ -1,4 +1,12 @@
-import { Check, ChevronDown, Lightbulb, SearchX } from "lucide-react";
+import {
+  ArrowUpDown,
+  Check,
+  ChevronDown,
+  Lightbulb,
+  MessageSquare,
+  SearchX,
+  Users,
+} from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -61,78 +69,93 @@ export function ConclusionsPage() {
   }, [conclusions]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold text-[var(--color-text-primary)]">{t("title")}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+          {t("title")}
+        </h1>
         <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t("workspace", { wid })}</p>
       </div>
 
-      <SearchBox
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t("searchPlaceholder")}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SearchBox
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t("searchPlaceholder")}
+          className="sm:max-w-sm"
+        />
 
-      <div className="flex flex-wrap gap-2 items-center justify-between">
-        <DropdownMenu>
-          <DropdownMenuTrigger className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-3 py-2 text-sm text-[var(--color-text-primary)]">
-            {observedFilter ? t("observed", { id: observedFilter }) : t("filter.allPeers")}
-            <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className="max-w-[90vw] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto [overflow-wrap:anywhere]"
-          >
-            <DropdownMenuItem
-              onClick={() => setObservedFilter("")}
-              className="flex items-center justify-between"
+        <div className="flex flex-wrap items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex h-9 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-control)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-canvas)]">
+              <Users className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+              <span>
+                {observedFilter ? t("observed", { id: observedFilter }) : t("filter.allPeers")}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="max-w-[90vw] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto [overflow-wrap:anywhere]"
             >
-              {t("filter.allPeers")}
-              {!observedFilter && <Check className="h-4 w-4 text-[var(--color-primary)]" />}
-            </DropdownMenuItem>
-            {observedPeers.map((peer) => (
               <DropdownMenuItem
-                key={peer}
-                onClick={() => setObservedFilter(peer)}
+                onClick={() => setObservedFilter("")}
                 className="flex items-center justify-between"
               >
-                {peer}
-                {observedFilter === peer && (
+                {t("filter.allPeers")}
+                {!observedFilter && <Check className="h-4 w-4 text-[var(--color-primary)]" />}
+              </DropdownMenuItem>
+              {observedPeers.map((peer) => (
+                <DropdownMenuItem
+                  key={peer}
+                  onClick={() => setObservedFilter(peer)}
+                  className="flex items-center justify-between"
+                >
+                  <span className="font-mono text-[13px]">{peer}</span>
+                  {observedFilter === peer && (
+                    <Check className="h-4 w-4 text-[var(--color-primary)]" />
+                  )}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex h-9 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-control)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-canvas)]">
+              <ArrowUpDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+              <span>
+                {t("filter.sort", {
+                  order: sortOrder === "newest" ? t("filter.newest") : t("filter.oldest"),
+                })}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => setSortOrder("newest")}
+                className="flex items-center justify-between"
+              >
+                {t("filter.newest")}
+                {sortOrder === "newest" && (
                   <Check className="h-4 w-4 text-[var(--color-primary)]" />
                 )}
               </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-3 py-2 text-sm text-[var(--color-text-primary)]">
-            {t("filter.sort", {
-              order: sortOrder === "newest" ? t("filter.newest") : t("filter.oldest"),
-            })}
-            <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onClick={() => setSortOrder("newest")}
-              className="flex items-center justify-between"
-            >
-              {t("filter.newest")}
-              {sortOrder === "newest" && <Check className="h-4 w-4 text-[var(--color-primary)]" />}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setSortOrder("oldest")}
-              className="flex items-center justify-between"
-            >
-              {t("filter.oldest")}
-              {sortOrder === "oldest" && <Check className="h-4 w-4 text-[var(--color-primary)]" />}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <DropdownMenuItem
+                onClick={() => setSortOrder("oldest")}
+                className="flex items-center justify-between"
+              >
+                {t("filter.oldest")}
+                {sortOrder === "oldest" && (
+                  <Check className="h-4 w-4 text-[var(--color-primary)]" />
+                )}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
           <TableRowSkeleton rows={6} />
         </div>
       ) : blockingError ? (
@@ -155,23 +178,32 @@ export function ConclusionsPage() {
           {displayConclusions.map((c) => (
             <div
               key={c.id}
-              className="rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-4"
+              className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)] transition-colors hover:border-[var(--color-border-strong)]"
             >
               <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-[var(--color-text-primary)]">{c.content}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[var(--color-primary)]">
-                    <Link className="break-all hover:underline" {...link("peers", c.observerId)}>
+                <div className="min-w-0 flex-1 space-y-3">
+                  <p className="text-sm leading-relaxed text-[var(--color-text-primary)]">
+                    {c.content}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      className="inline-flex items-center rounded-full border border-[var(--color-primary-border)] bg-[var(--color-primary-light)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-primary)] break-all transition-colors hover:bg-indigo-100"
+                      {...link("peers", c.observerId)}
+                    >
                       {t("observer", { id: c.observerId })}
                     </Link>
-                    <Link className="break-all hover:underline" {...link("peers", c.observedId)}>
+                    <Link
+                      className="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-text-secondary)] break-all transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+                      {...link("peers", c.observedId)}
+                    >
                       {t("observed", { id: c.observedId })}
                     </Link>
                     {c.sessionId && (
                       <Link
-                        className="break-all hover:underline"
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-canvas)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--color-text-secondary)] break-all transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-primary)]"
                         {...link("sessions", c.sessionId)}
                       >
+                        <MessageSquare className="h-3 w-3 shrink-0 text-[var(--color-text-muted)]" />
                         {t("session", { id: c.sessionId })}
                       </Link>
                     )}

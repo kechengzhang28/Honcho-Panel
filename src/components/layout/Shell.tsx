@@ -16,11 +16,14 @@ function RefreshNotice() {
   const failed = useSyncExternalStore(cache.subscribe, () => cache.getAll().some(failedRefresh));
   if (!failed) return null;
   return (
-    <div role="status" className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-      {t("error.refreshFailed")}
+    <div
+      role="status"
+      className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3.5 py-2.5 text-sm text-[var(--color-warning)]"
+    >
+      <span>{t("error.refreshFailed")}</span>
       <button
         type="button"
-        className="ml-2 underline"
+        className="font-medium underline underline-offset-2 hover:opacity-80"
         onClick={() =>
           client.refetchQueries({ predicate: failedRefresh }, { cancelRefetch: false })
         }
@@ -86,9 +89,9 @@ export function Shell() {
       <Sidebar />
       <main
         ref={main}
-        className="min-w-0 flex-1 overflow-auto bg-[var(--color-bg)] p-3 sm:p-6 [overflow-wrap:anywhere]"
+        className="min-w-0 flex-1 overflow-auto bg-[var(--color-bg-canvas)] px-4 py-5 sm:px-8 sm:py-7 [overflow-wrap:anywhere]"
       >
-        <div>
+        <div className="mx-auto max-w-6xl">
           <RefreshNotice />
           <Outlet key={wid} />
         </div>

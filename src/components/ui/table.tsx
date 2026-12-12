@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
+    <div className="relative w-full overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] shadow-[var(--shadow-card)]">
       <table
         ref={ref}
         className={cn("w-full caption-bottom text-sm max-sm:block", className)}
@@ -18,7 +18,14 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("max-sm:sr-only [&_tr]:border-b", className)} {...props} />
+  <thead
+    ref={ref}
+    className={cn(
+      "max-sm:sr-only bg-[var(--color-bg-canvas)] [&_tr]:border-b [&_tr]:border-[var(--color-border)]",
+      className,
+    )}
+    {...props}
+  />
 ));
 TableHeader.displayName = "TableHeader";
 
@@ -39,7 +46,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     <tr
       ref={ref}
       className={cn(
-        "max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:py-2 border-b border-[var(--color-border-light)] transition-colors hover:bg-[var(--color-bg-muted)] data-[state=selected]:bg-[var(--color-primary-light)]",
+        "max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:px-3 max-sm:py-2.5 border-b border-[var(--color-border-light)] transition-colors hover:bg-[var(--color-bg-canvas)] data-[state=selected]:bg-[var(--color-primary-light)]",
         className,
       )}
       {...props}
@@ -55,7 +62,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-12 px-4 text-left align-middle font-medium text-[var(--color-text-secondary)] [&:has([role=checkbox])]:pr-0",
+      "h-10 px-4 text-left align-middle text-xs font-medium tracking-[0.01em] text-[var(--color-text-muted)] [&:has([role=checkbox])]:pr-0",
       className,
     )}
     {...props}
@@ -70,7 +77,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "p-4 max-sm:p-1 max-sm:first:basis-full max-sm:last:ml-auto align-middle [&:has([role=checkbox])]:pr-0",
+      "px-4 py-3.5 max-sm:p-1 max-sm:first:basis-full max-sm:last:ml-auto align-middle [&:has([role=checkbox])]:pr-0",
       className,
     )}
     {...props}
