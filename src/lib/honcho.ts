@@ -1,5 +1,4 @@
 import {
-  ConclusionsView,
   ConnectionError,
   Honcho,
   HonchoError,
@@ -197,8 +196,6 @@ export function createPanelClient(
     session: (wid: string, id: string, operation: "read" | "compute" | "write" = "read") =>
       new Session(segment(id), segment(wid), sdk(operation).http),
     conclusions: (wid: string) => new WorkspaceConclusions(sdk().http, segment(wid)),
-    conclusionView: (wid: string, observer: string, observed: string) =>
-      new ConclusionsView(sdk("compute").http, segment(wid), observer, observed),
     deleteConclusion: (wid: string, id: string) =>
       sdk("write").http.delete<void>(`${path(wid)}/conclusions/${segment(id)}`),
   };

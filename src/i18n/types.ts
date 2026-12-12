@@ -150,8 +150,6 @@ export interface SessionsTranslations {
   noMessagesDesc: string;
   notFound: string;
   notFoundDesc: string;
-  sendFailed: string;
-  messagePlaceholder: string;
   deleted: string;
   deleteConfirmTitle: string;
   deleteConfirmDesc: string;
@@ -162,7 +160,6 @@ export interface ConclusionsTranslations {
   workspace: string;
   search: string;
   searchPlaceholder: string;
-  searchFailed: string;
   noConclusions: string;
   noConclusionsDesc: string;
   noSearchResults: string;

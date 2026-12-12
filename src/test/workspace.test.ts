@@ -1,9 +1,8 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
 import { usePeerList } from "@/features/peers/hooks";
-import { useSendMessage, useSessionList } from "@/features/sessions/hooks";
+import { useSessionList } from "@/features/sessions/hooks";
 import { useQueueStatus, useWorkspaceList } from "@/features/workspaces/hooks";
 import { defaultApiOrigin } from "@/lib/honcho";
 
@@ -104,44 +103,3 @@ for (const resource of ["peers", "sessions"] as const) {
     ]);
   });
 }
-
-it.each([
-  200, 400,
-])("refreshes only affected caches after sending a message (%i)", async (status) => {
-  server.use(
-    http.post(`${root}/alpha/sessions/chat/messages`, () =>
-      HttpResponse.json(status === 200 ? [] : { detail: "bad input" }, { status }),
-    ),
-  );
-  const { result } = renderHook(
-    () => ({ send: useSendMessage("alpha", "chat"), client: useQueryClient() }),
-    { wrapper: createQueryWrapper() },
-  );
-  const keys = [
-    ["workspaces", "alpha", "sessions", "chat", "messages", { page: 1 }],
-    ["workspaces", "alpha", "sessions", "chat", "summaries"],
-    ["workspaces", "alpha", "queue"],
-    ["workspaces", "alpha", "sessions", "other", "messages"],
-    ["workspaces", "alpha", "sessions", "other", "summaries"],
-    ["workspaces", "beta", "queue"],
-  ];
-  const { client, send } = result.current;
-  client.setQueryDefaults(["workspaces"], { gcTime: Infinity });
-  for (const key of keys) client.setQueryData(key, []);
-  act(() => send.mutate({ peerId: "alice", content: "hello" }));
-  await waitFor(() =>
-    expect(result.current.send.status).toBe(status === 200 ? "success" : "error"),
-  );
-  expect(paths()).toEqual(["POST /alpha/sessions/chat/messages"]);
-  expect(await requests[0].json()).toMatchObject({
-    messages: [{ peer_id: "alice", content: "hello" }],
-  });
-  expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([
-    true,
-    true,
-    true,
-    false,
-    false,
-    false,
-  ]);
-});

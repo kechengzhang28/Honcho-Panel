@@ -67,8 +67,7 @@ TanStack Query cancels the read, including SDK pagination and response body
 consumption. Cancellation does not trigger a retry or error notice. Editing
 the candidate address or leaving Settings cancels a pending health check.
 
-Health checks (5 seconds), deletes and message sends (15 seconds), semantic
-search (30 seconds) and chat (60 seconds) never retry automatically. SDK
+Health checks (5 seconds), deletes (15 seconds) and chat (60 seconds) never retry automatically. SDK
 retries are disabled. Check the server state before repeating a timed-out write.
 The SDK preserves structured error messages but may return only the HTTP
 status for plain text.
@@ -76,7 +75,7 @@ status for plain text.
 ## Conclusions
 
 The [conclusion hooks](../src/features/conclusions/hooks.ts) use `WorkspaceConclusions`
-to list all observers. Only semantic search uses a scoped `ConclusionsView`.
+to list all observers.
 
 The page requests 50 items at a time. For example, the first request is
 
@@ -92,13 +91,3 @@ The SDK converts items to `Conclusion` objects. The page filters text and
 observed peers and sorts results within the loaded page. The
 [regression test](../src/features/conclusions/hooks.test.ts) checks pagination,
 multiple observers and the absence of extra requests.
-
-## Hooks without a page action
-
-These hooks exist for callers in the codebase. The current pages do not expose
-the corresponding actions.
-
-| Hook | Request relative to the workspace | Details |
-| --- | --- | --- |
-| `useConclusionSearch` | `POST /conclusions/query` | Semantic query with `query`, `top_k` and both `filters.observer_id` and `filters.observed_id`. |
-| `useSendMessage` | `POST /sessions/{sid}/messages` | Invalidates messages, summaries and workspace queue on settlement, including failure. |

@@ -1,25 +1,26 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
+import { configureApiUrl, useApiAddress } from "@/lib/honcho";
 import { requests, server } from "@/test/setup";
-import { useApiUrl, useConnectionTest } from "./hooks";
+import { useConnectionTest } from "./hooks";
 
 it("trims and persists a saved API address across mounts", () => {
-  const first = renderHook(useApiUrl);
-  act(() => first.result.current.saveApiUrl(" https://api.example.test  "));
+  const first = renderHook(useApiAddress);
+  act(() => configureApiUrl(" https://api.example.test  "));
   first.unmount();
-  expect(renderHook(useApiUrl).result.current.apiUrl).toBe("https://api.example.test");
+  expect(renderHook(useApiAddress).result.current).toBe("https://api.example.test");
 });
 
 it("rejects invalid origins before making a request or changing storage", async () => {
-  const { result } = renderHook(() => ({ ...useApiUrl(), ...useConnectionTest() }));
+  const { result } = renderHook(useConnectionTest);
   for (const address of [
     "invalid",
     "https://api.example.test/v3",
     "file:///",
     "https://user@example.test",
   ]) {
-    expect(() => result.current.saveApiUrl(address)).toThrow();
+    expect(() => configureApiUrl(address)).toThrow();
     await act(async () => {
       expect(await result.current.test(address)).toBe(false);
     });

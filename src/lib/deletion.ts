@@ -1,4 +1,31 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import i18n from "@/i18n";
+import { useHoncho } from "@/lib/HonchoProvider";
+import { getErrorMessage } from "@/lib/utils";
+
+type Resource = "sessions" | "conclusions";
+
+export function useDeleteResource(workspaceId: string, resource: Resource) {
+  const cache = useQueryClient();
+  const client = useHoncho();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      if (resource === "sessions") {
+        await client.session(workspaceId, id, "write").delete();
+      } else {
+        await client.deleteConclusion(workspaceId, id);
+      }
+    },
+    onSuccess: async (_, id) => {
+      await syncDeletion(cache, workspaceId, resource, id);
+      toast.success(i18n.t(resource === "sessions" ? "sessions:deleted" : "conclusions:deleted"));
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error));
+    },
+  });
+}
 
 interface ListPage {
   items: { id: string }[];
@@ -7,10 +34,10 @@ interface ListPage {
   pages: number;
 }
 
-export async function syncDeletion(
+async function syncDeletion(
   cache: QueryClient,
   workspaceId: string,
-  resource: "sessions" | "conclusions",
+  resource: Resource,
   id: string,
 ) {
   const root = ["workspaces", workspaceId, resource];
