@@ -60,3 +60,31 @@ it("keeps the draft during IME confirmation and sends once on ordinary Enter", a
   await screen.findByText("reply");
   expect(requests.filter((r) => r.url.endsWith("/chat"))).toHaveLength(1);
 });
+
+it("restores a failed chat draft and sends it again only after explicit submission", async () => {
+  const chat = `${root}/alice/chat`;
+  server.use(
+    http.post(`${root}/list`, () => HttpResponse.json({ items: [{ id: "alice" }] })),
+    http.post(`${root}/alice/representation`, () =>
+      HttpResponse.json({ representation: "Profile" }),
+    ),
+    http.post(chat, () => HttpResponse.error()),
+  );
+  renderPeer();
+  await screen.findByText("Profile");
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Chat" }), { button: 0 });
+  const draft = "你好 & #? / 🐈";
+  const input = screen.getByRole("textbox");
+  fireEvent.change(input, { target: { value: draft } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  fireEvent.keyDown(input, { key: "Enter" });
+  await screen.findByText(/Cannot reach/);
+  screen.getByDisplayValue(draft);
+  expect(screen.queryByText(draft)).toBeNull();
+  expect(requests.filter((r) => r.url === chat)).toHaveLength(1);
+  server.use(http.post(chat, () => HttpResponse.json({ content: "reply" })));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await screen.findByText("reply");
+  expect(screen.getAllByText(draft)).toHaveLength(1);
+  expect(requests.filter((r) => r.url === chat)).toHaveLength(2);
+});

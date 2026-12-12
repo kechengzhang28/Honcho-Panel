@@ -27,7 +27,7 @@ export function OverviewPage() {
       </div>
 
       <WorkspaceStats workspaceId={wid} sessionCount={sessions.data?.total} queue={queue.data} />
-      <div className="grid grid-cols-[1fr_380px] gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-6">
         <RecentSessions query={sessions} />
         <QueueDetailPanel query={queue} />
       </div>
@@ -44,7 +44,7 @@ function WorkspaceStats({
   sessionCount: number | undefined;
   queue: ReturnType<typeof useQueueStatus>["data"];
 }) {
-  const { data: peers } = usePeerList(workspaceId, 1, 1);
+  const { data: peers, blockingError, error, refetch } = usePeerList(workspaceId, 1, 1);
   const { t } = useTranslation("overview");
 
   const stats = [
@@ -75,10 +75,15 @@ function WorkspaceStats({
   ];
 
   return (
-    <div className="grid grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {blockingError && (
+        <div className="col-span-full">
+          <ErrorState title={t("stats.peers")} error={error} onRetry={() => refetch()} />
+        </div>
+      )}
       {stats.map((stat) => (
         <Card key={stat.label}>
-          <CardContent className="p-5">
+          <CardContent className="p-3 sm:p-5">
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--color-text-secondary)]">
                 <stat.icon className="h-4 w-4" />
@@ -183,14 +188,14 @@ function RecentSessions({ query }: { query: ReturnType<typeof useSessionList> })
         ) : (
           <div className="space-y-3">
             {sessions.map((s) => (
-              <div key={s.id} className="flex items-center justify-between">
+              <div key={s.id} className="flex flex-wrap items-center justify-between gap-2">
                 <Link
                   {...link("sessions", s.id)}
                   className="text-sm font-mono hover:text-[var(--color-primary)]"
                 >
                   {s.id}
                 </Link>
-                <span className="text-sm text-[var(--color-text-muted)]">
+                <span className="whitespace-nowrap text-sm text-[var(--color-text-muted)]">
                   {formatRelativeTime(s.createdAt, i18n.language)}
                 </span>
               </div>

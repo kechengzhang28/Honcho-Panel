@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
@@ -70,4 +70,27 @@ it("refreshes both queue displays together and stops polling on unmount", async 
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("retries a failed peer count without refreshing the other cards", async () => {
+  const root = `${defaultApiOrigin}/v3/workspaces/default`;
+  const peers = `${root}/peers/list`;
+  server.use(
+    http.post(`${root}/sessions/list`, () => HttpResponse.json({ items: [], total: 0 })),
+    http.get(`${root}/queue/status`, () => HttpResponse.json({ total_work_units: 42 })),
+    http.post(peers, () => HttpResponse.json({ detail: "denied" }, { status: 403 })),
+  );
+  render(
+    <MemoryRouter>
+      <OverviewPage />
+    </MemoryRouter>,
+    { wrapper: createQueryWrapper() },
+  );
+  await screen.findByText(/HTTP 403/);
+  await screen.findAllByText("42");
+  server.use(http.post(peers, () => HttpResponse.json({ items: [{ id: "peer" }], total: 13 })));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("13");
+  expect(requests).toHaveLength(4);
+  expect(requests[3].url).toContain(peers);
 });

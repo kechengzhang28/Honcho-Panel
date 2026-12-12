@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import i18n from "@/i18n";
-import { configureApiUrl, isApiOrigin, useApiAddress } from "@/lib/honcho";
+import { configureApiUrl, getApiAddress, isApiOrigin, useApiAddress } from "@/lib/honcho";
 import { cn } from "@/lib/utils";
 import { useConnectionTest } from "./hooks";
 
@@ -23,7 +23,7 @@ export function SettingsPage() {
 
   const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(apiUrl);
-  const [validated, setValidated] = useState(false);
+  const [validated, setValidated] = useState(() => !isApiOrigin(apiUrl));
   const url = draft.trim();
   const invalid = validated && !isApiOrigin(url);
 
@@ -37,8 +37,31 @@ export function SettingsPage() {
       void test(url);
       return;
     }
-    configureApiUrl(url);
-    toast.success(t("saved", { url: new URL(url).origin }));
+    const origin = new URL(url).origin;
+    try {
+      configureApiUrl(origin);
+    } catch {
+      toast.error(t("saveFailed"));
+      return;
+    }
+    toast.success(t("saved", { url: origin }), {
+      id: "api-address",
+      duration: 10000,
+      action:
+        origin !== apiUrl && isApiOrigin(apiUrl)
+          ? {
+              label: t("undo"),
+              onClick: () => {
+                // A different tab may already have selected another server.
+                try {
+                  if (getApiAddress() === origin) configureApiUrl(apiUrl);
+                } catch {
+                  toast.error(t("saveFailed"));
+                }
+              },
+            }
+          : undefined,
+    });
   }
 
   return (
@@ -75,6 +98,7 @@ export function SettingsPage() {
                 name="url"
                 value={draft}
                 aria-invalid={invalid}
+                aria-describedby={invalid ? "address-error" : undefined}
                 onChange={(event) => {
                   reset();
                   setDraft(event.target.value);
@@ -84,12 +108,18 @@ export function SettingsPage() {
               />
             </div>
             {invalid && (
-              <p className="text-sm text-[var(--color-destructive)]">{t("invalidApiUrl")}</p>
+              <p
+                id="address-error"
+                role="alert"
+                className="text-sm text-[var(--color-destructive)]"
+              >
+                {t("invalidApiUrl")}
+              </p>
             )}
           </div>
 
           {isConnected !== null && (
-            <div className="flex items-center gap-2">
+            <div role="status" className="flex items-center gap-2">
               <span
                 className={cn(
                   "inline-block h-2.5 w-2.5 rounded-full",
@@ -102,7 +132,7 @@ export function SettingsPage() {
             </div>
           )}
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button
               type="button"
               variant="outline"
@@ -131,15 +161,15 @@ export function SettingsPage() {
         <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
           {t("aboutTitle")}
         </h2>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
           <span className="text-sm text-[var(--color-text-secondary)]">{t("versionLabel")}</span>
           <span className="text-sm text-[var(--color-text-primary)]">{__APP_VERSION__}</span>
         </div>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
           <span className="text-sm text-[var(--color-text-secondary)]">{t("licenseLabel")}</span>
           <span className="text-sm text-[var(--color-text-primary)]">MIT</span>
         </div>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
           <span className="text-sm text-[var(--color-text-secondary)]">{t("repositoryLabel")}</span>
           <a
             href="https://github.com/kechengzhang28/Honcho-Panel"
@@ -173,7 +203,7 @@ function LanguageSwitcher() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-56 items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-3 py-2 text-sm text-[var(--color-text-primary)] hover:bg-zinc-200 transition-colors">
+      <DropdownMenuTrigger className="flex w-56 max-w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-3 py-2 text-sm text-[var(--color-text-primary)] hover:bg-zinc-200 transition-colors">
         <div className="flex items-center gap-2.5">
           <Globe className="h-4 w-4 text-[var(--color-text-muted)]" />
           <span>{activeLang.label}</span>

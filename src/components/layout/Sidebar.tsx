@@ -54,24 +54,27 @@ export function Sidebar() {
   }, [wid, queryClient]);
 
   return (
-    <aside className="flex w-60 flex-col border-r border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
-      <div className="flex h-14 items-center gap-2 border-b-2 border-[var(--color-border-light)] px-4">
+    <aside className="flex w-14 shrink-0 flex-col md:w-60 border-r border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
+      <div className="flex h-14 items-center justify-center md:justify-start gap-2 border-b-2 border-[var(--color-border-light)] px-4">
         <BrainCircuit className="h-6 w-6 text-[var(--color-primary)]" />
-        <span className="text-lg font-semibold text-[var(--color-text-primary)]">
+        <span className="sr-only md:not-sr-only text-lg font-semibold text-[var(--color-text-primary)]">
           {t("sidebar.brand")}
         </span>
       </div>
 
-      <div className="p-3">
+      <div className="p-1 md:p-3">
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-3 py-2 text-left text-sm font-medium text-[var(--color-text-primary)] hover:bg-zinc-200 transition-colors">
-            <div className="flex items-center gap-2">
+          <DropdownMenuTrigger
+            title={currentWorkspace}
+            className="flex w-full items-center justify-center md:justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-3 py-2 text-left text-sm font-medium text-[var(--color-text-primary)] hover:bg-zinc-200 transition-colors"
+          >
+            <div className="flex min-w-0 items-center gap-2">
               {loadingWorkspaces ? (
                 <Loader2 className="h-4 w-4 animate-spin text-[var(--color-primary)]" />
               ) : (
                 <Layers className="h-4 w-4 text-[var(--color-primary)]" />
               )}
-              <span className="truncate">
+              <span className="sr-only md:not-sr-only md:truncate">
                 {currentWorkspace ??
                   (loadingWorkspaces
                     ? t("status.loading")
@@ -80,7 +83,7 @@ export function Sidebar() {
                       : t("empty.noWorkspaces"))}
               </span>
             </div>
-            <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+            <ChevronDown className="hidden md:block h-3.5 w-3.5 text-[var(--color-text-muted)]" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="start"
@@ -116,7 +119,7 @@ export function Sidebar() {
         </DropdownMenu>
       </div>
 
-      <ScrollArea className="flex-1 border-b-2 border-[var(--color-border-light)] px-3 py-2">
+      <ScrollArea className="flex-1 border-b-2 border-[var(--color-border-light)] px-1 md:px-3 py-2">
         <nav className="flex flex-col gap-1">
           {navItems.map((item) => {
             const isActive = isWorkspaceRoute && currentTab === item.tab;
@@ -124,6 +127,7 @@ export function Sidebar() {
               <button
                 key={item.tab}
                 type="button"
+                title={t(`sidebar.${item.key}`)}
                 disabled={!currentWorkspace}
                 aria-current={isActive ? "page" : undefined}
                 onClick={() =>
@@ -131,33 +135,34 @@ export function Sidebar() {
                   navigate(`/workspaces/${encodeURIComponent(currentWorkspace)}?tab=${item.tab}`)
                 }
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors",
+                  "flex w-full items-center justify-center md:justify-start gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors",
                   isActive
                     ? "bg-[var(--color-primary-light)] text-[var(--color-primary)] font-medium"
                     : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-text-primary)]",
                 )}
               >
                 <item.icon className="h-5 w-5" />
-                {t(`sidebar.${item.key}`)}
+                <span className="sr-only md:not-sr-only">{t(`sidebar.${item.key}`)}</span>
               </button>
             );
           })}
         </nav>
       </ScrollArea>
 
-      <div className="p-3">
+      <div className="p-1 md:p-3">
         <button
           type="button"
+          title={t("sidebar.settings")}
           onClick={() => navigate("/settings")}
           className={cn(
-            "flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors",
+            "flex w-full items-center justify-center md:justify-start gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors",
             location.pathname === "/settings"
               ? "bg-[var(--color-primary-light)] text-[var(--color-primary)] font-medium"
               : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-text-primary)]",
           )}
         >
           <Settings className="h-5 w-5" />
-          {t("sidebar.settings")}
+          <span className="sr-only md:not-sr-only">{t("sidebar.settings")}</span>
         </button>
       </div>
     </aside>

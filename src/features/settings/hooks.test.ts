@@ -16,6 +16,11 @@ it("rejects invalid origins before making a request or changing storage", async 
   const { result } = renderHook(useConnectionTest);
   for (const address of [
     "invalid",
+    "https:api.example.test",
+    "http:///api.example.test",
+    "https://api.example.test/path/..",
+    "https://api.example.test?",
+    "https://api.example.test#",
     "https://api.example.test/v3",
     "file:///",
     "https://user@example.test",

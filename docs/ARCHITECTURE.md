@@ -88,7 +88,9 @@ current-page text filter in `q`. Conclusions also use `observed` and `sort`.
 Session history uses `page` and peer details use `view`. Detail links record
 their source in browser history so Back restores the original view. Direct
 links fall back to the corresponding list. Search terms are visible in
-browser history and copied URLs.
+browser history and copied URLs. The shell remembers the main panel's scroll
+position for up to 50 history entries in memory. Changing API origins or
+reloading the app clears those positions.
 
 ## Changing a feature
 

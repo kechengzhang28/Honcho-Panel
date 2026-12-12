@@ -15,5 +15,7 @@
   "licenseLabel": "License",
   "repositoryLabel": "Repository",
   "openGitHub": "Open on GitHub",
+  "undo": "Undo",
+  "saveFailed": "Could not save the server address. Check browser storage settings and try again.",
   "saved": "Saved server address {{url}}"
 }

@@ -57,7 +57,7 @@ export function SessionListPage() {
       ) : blockingError ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
-        search ? (
+        sessions.length > 0 ? (
           <EmptyState
             icon={SearchX}
             title={t("noSearchResults", { query: search })}
@@ -85,7 +85,7 @@ export function SessionListPage() {
                     {s.id}
                   </Link>
                 </TableCell>
-                <TableCell className="w-36 text-sm text-[var(--color-text-secondary)]">
+                <TableCell className="sm:w-36 whitespace-nowrap text-sm text-[var(--color-text-secondary)]">
                   {s.createdAt ? new Date(s.createdAt).toLocaleDateString(i18n.language) : "—"}
                 </TableCell>
                 <TableCell className="text-center">

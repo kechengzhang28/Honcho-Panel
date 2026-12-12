@@ -30,7 +30,9 @@ export function ErrorState({
       <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">
         {title ?? t("error.somethingWentWrong")}
       </h3>
-      <p className="max-w-sm text-center text-sm text-[var(--color-text-secondary)]">{msg}</p>
+      <p role="alert" className="max-w-sm text-center text-sm text-[var(--color-text-secondary)]">
+        {msg}
+      </p>
       {onRetry && (
         <Button variant="default" size="sm" onClick={onRetry}>
           {t("button.retry")}

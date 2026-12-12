@@ -26,11 +26,12 @@ function subscribe(listener: () => void) {
   };
 }
 
+export function getApiAddress() {
+  return localStorage.getItem(storageKey) || defaultApiOrigin;
+}
+
 export function useApiAddress() {
-  return useSyncExternalStore(
-    subscribe,
-    () => localStorage.getItem(storageKey) || defaultApiOrigin,
-  );
+  return useSyncExternalStore(subscribe, getApiAddress);
 }
 
 export function configureApiUrl(url: string) {
@@ -41,7 +42,10 @@ export function configureApiUrl(url: string) {
 
 export function isApiOrigin(address: string) {
   try {
-    const url = new URL(address);
+    // URL silently repairs missing slashes and resolves paths such as /a/..
+    const value = address.trim();
+    if (!/^https?:\/\/[^/\\?#@\s]+\/?$/i.test(value)) return false;
+    const url = new URL(value);
     return (
       ["http:", "https:"].includes(url.protocol) &&
       url.pathname === "/" &&

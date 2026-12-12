@@ -47,7 +47,7 @@ export function DeleteButton({ title, description, disabled, onConfirm }: Delete
           >
             <DialogHeader>
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-bg-muted)]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg-muted)]">
                   <AlertTriangle className="h-5 w-5 text-[var(--color-destructive)]" />
                 </div>
                 <div>
