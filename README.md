@@ -1,19 +1,49 @@
 # Honcho-Panel
 
-Explore your self-hosted [Honcho](https://github.com/plastic-labs/honcho) server in a browser. Switch between workspaces, read conversations, and see what Honcho has learned about each peer.
+A lightweight, browser-based dashboard for inspecting and managing your self-hosted [Honcho](https://github.com/plastic-labs/honcho) server. Switch between workspaces, monitor the processing queue, read conversation histories, and inspect what Honcho has learned about each peer — all with no separate application backend.
 
-## What you can do
+[Quick start](#quick-start) · [Deployment guide](docs/DEPLOYMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [API usage](docs/API.md) · [Contributing](CONTRIBUTING.md)
 
-- **Workspaces** — Check the processing queue and jump into recent sessions.
-- **Peers** — View peer cards and representations, or ask a peer questions in chat.
-- **Sessions** — Browse full message histories, read summaries and delete sessions.
-- **Conclusions** — Filter the current page by text or observed peer and delete individual conclusions.
+![Honcho-Panel workspace overview showing session and peer counts, recent sessions, and live queue status](docs/images/overview.png)
 
-The interface is available in English and Simplified Chinese.
+## Features
+
+- **Workspaces & queue monitoring** — Switch between workspaces from the sidebar, view session and peer totals, jump into recent sessions, and track processing queue progress in real time.
+- **Peers** — Inspect peer representations and profile cards, or query a peer directly in the built-in chat view.
+- **Sessions** — Read short and detailed summaries, browse paginated message histories in chronological order, and delete sessions with confirmation.
+- **Conclusions** — Review workspace-wide conclusions across all observers, filter the loaded page by text or observed peer, sort by age, and remove individual conclusions.
+- **Bilingual & zero-backend** — Runs entirely in the browser with English and Simplified Chinese interfaces. Reads and deletes never auto-create missing workspaces, peers, or sessions.
+
+<details>
+<summary><strong>More screenshots</strong> (Peer detail, Session history, Conclusions)</summary>
+
+<br>
+
+**Peer representation, card, and chat**
+
+![Peer detail page displaying a peer representation with tabs for Card and Chat](docs/images/peer-detail.png)
+
+**Session summary and message history**
+
+![Session view displaying a session summary above chronological conversation messages](docs/images/session-view.png)
+
+**Workspace-wide conclusions**
+
+![Conclusions page showing search, observed peer filter, sort control, and linked resources](docs/images/conclusions.png)
+
+</details>
 
 ## Quick start
 
-You’ll need Docker Compose and a running Honcho API. The Compose file starts only the panel.
+### Prerequisites
+
+- A running self-hosted Honcho API (v3)
+- Docker with Docker Compose (for the containerized setup), or Node.js 24 (for [local development](CONTRIBUTING.md#run-locally))
+
+> [!NOTE]
+> The included `docker-compose.yml` runs **only** Honcho-Panel. Your Honcho API, deriver, PostgreSQL, and Redis services run separately.
+
+### 1. Start the panel
 
 ```bash
 git clone https://github.com/kechengzhang28/Honcho-Panel.git
@@ -21,16 +51,22 @@ cd Honcho-Panel
 docker compose up -d --build
 ```
 
-1. Open [Honcho-Panel](http://localhost:8080) and go to **Settings**.
-2. Enter the server's HTTP or HTTPS address, such as `http://localhost:8000` for a local server. Leave off paths such as `/v3`.
-3. Allow the panel's address in [Honcho's CORS settings](docs/DEPLOYMENT.md#cross-origin-access) if the two origins differ. Test the connection and save the address.
-4. Select a workspace in the sidebar. The home page remembers your last workspace for each server.
+### 2. Connect to your Honcho server
 
-Hosting the panel and API on different machines? See the [deployment guide](docs/DEPLOYMENT.md) for cross-origin access, reverse proxies, and static hosting.
+1. Open the panel at [http://localhost:8080](http://localhost:8080) and open **Settings** in the bottom-left sidebar.
+2. Enter your Honcho API's HTTP or HTTPS origin (for example `http://localhost:8000` for a local server). Leave off path suffixes such as `/v3`.
+3. If the panel and API run on different origins, allow the panel's address in [Honcho's CORS settings](docs/DEPLOYMENT.md#cross-origin-access).
+4. Click **Test** to verify the connection, then **Save** the address.
+5. Pick a workspace in the sidebar. Honcho-Panel remembers your last selected workspace per server origin.
 
-## Contributing
+## Documentation
 
-See the [contributing guide](CONTRIBUTING.md) to get started or view the [architecture diagrams](docs/ARCHITECTURE.md).
+| Guide | What it covers |
+| --- | --- |
+| [Deployment guide](docs/DEPLOYMENT.md) | Docker Compose, static hosting, Nginx same-origin reverse proxy, CORS setup, and troubleshooting |
+| [Architecture](docs/ARCHITECTURE.md) | System boundaries, SDK data access, URL routing, and query cache lifecycle |
+| [API usage](docs/API.md) | Honcho v3 endpoints, request timeouts, retry rules, error handling, and conclusions pagination |
+| [Contributing](CONTRIBUTING.md) | Local Node.js 24 setup, optional `honcho-cli` workflow, test commands, and PR checklist |
 
 ## License
 

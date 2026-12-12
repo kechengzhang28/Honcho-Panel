@@ -1,51 +1,95 @@
 # Contributing to Honcho-Panel
 
-Honcho-Panel is a React and TypeScript dashboard. We use `dev` for integration and `main` for stable releases.
+Thank you for your interest in contributing! Honcho-Panel is a React and TypeScript SPA for self-hosted Honcho servers.
 
-The [architecture diagrams](docs/ARCHITECTURE.md) show how the browser reaches Honcho and how the SDK and query cache fit together.
+- **Branch workflow** — We use `dev` for ongoing integration and `main` for stable releases.
+- **Before diving in** — Read the [architecture guide](docs/ARCHITECTURE.md) to see how the browser reaches Honcho and how the SDK and TanStack Query cache fit together, plus [project conventions](AGENTS.md) for codebase rules.
 
 ## Run locally
 
-Use Node.js 24. Run Honcho separately for live data. From the repository root, install the locked dependencies and start Vite.
+### Prerequisites
+
+- **Node.js 24** (pinned in [.nvmrc](.nvmrc))
+- A running Honcho API if you want live data (automated tests run against mocked responses)
+
+### Install and start Vite
+
+From the repository root:
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite, usually [localhost:5173](http://localhost:5173).
+Open the URL printed by Vite — usually [http://localhost:5173](http://localhost:5173).
 
-The browser calls Honcho directly in development and production. In **Settings**, test and save the API origin (default `http://localhost:8000`). Allow the exact Vite origin in [Honcho's CORS configuration](docs/DEPLOYMENT.md#cross-origin-access). Changing the API address requires no Vite restart.
+The browser talks to Honcho directly in both development and production. Open **Settings**, test your API origin (default `http://localhost:8000`), and click **Save**. Make sure the exact Vite origin is allowed in [Honcho's CORS configuration](docs/DEPLOYMENT.md#cross-origin-access). Changing the API address takes effect immediately without restarting Vite.
+
+## Project layout
+
+```text
+src/
+├── App.tsx                  # Routes (:wid, :pid, :sid) and top-level error boundary
+├── components/
+│   ├── layout/              # Shell, sidebar, and workspace switcher
+│   ├── shared/              # Reusable loading, empty, error, pagination, and delete UI
+│   └── ui/                  # Base Radix/Tailwind primitives
+├── features/                # Feature pages paired with sibling TanStack Query hooks.ts
+│   ├── workspaces/          # Workspace entry, tabs container, overview, and queue status
+│   ├── peers/               # Peer list, representation, card, and chat
+│   ├── sessions/            # Session list, summaries, and paginated message history
+│   ├── conclusions/         # Workspace-wide conclusions list and local filters
+│   └── settings/            # API origin configuration, health probe, and language switcher
+├── i18n/                    # i18next registration, types, and en / zh-CN locale files
+├── lib/                     # SDK client (honcho.ts), provider, navigation, and deletion sync
+└── test/                    # Vitest setup, MSW fixtures, SDK and cache isolation tests
+```
 
 ## Optional Honcho CLI
 
-The [official CLI](https://honcho.dev/docs/v3/documentation/reference/cli) lets you compare
-panel results with a development server. The panel and its tests run without it.
-With [uv](https://docs.astral.sh/uv/) installed, run `uv tool install honcho-cli` once.
+The [official Honcho CLI](https://honcho.dev/docs/v3/documentation/reference/cli) is useful for comparing panel views against a live development server. The panel and its test suite do not require it.
 
-Point the CLI at the same API as the panel. It does not read the panel's Settings.
-For example, in a separate PowerShell session with
-a local test server, list the workspaces and compare them with the sidebar.
+With [uv](https://docs.astral.sh/uv/) installed, install the CLI once:
+
+```bash
+uv tool install honcho-cli
+```
+
+Point the CLI at the same API origin as the panel (it does not read the panel's browser Settings). For example, to list workspaces from a local test server and compare them with the sidebar:
+
+**PowerShell**
 
 ```powershell
 $env:HONCHO_BASE_URL = "http://127.0.0.1:8000"
 honcho workspace list --json
 ```
 
-The [official agent skill](https://github.com/plastic-labs/honcho/blob/0be37c2f0b4c4b1b9ee331914259e1ef90ef11c4/skills/honcho-cli/SKILL.md)
-provides usage guidance separately from the executable. To install it in a fresh checkout,
-save the linked file's raw contents as `.agents/skills/honcho-cli/SKILL.md`.
-This directory is ignored by Git. Keep credentials and CLI output with private data out of commits.
+**Bash / Zsh**
+
+```bash
+HONCHO_BASE_URL="http://127.0.0.1:8000" honcho workspace list --json
+```
+
+If you use an AI coding assistant, the [official agent skill](https://github.com/plastic-labs/honcho/blob/0be37c2f0b4c4b1b9ee331914259e1ef90ef11c4/skills/honcho-cli/SKILL.md) documents CLI usage separately from the executable. In a fresh checkout, save its raw contents to `.agents/skills/honcho-cli/SKILL.md` (this path is ignored by Git). Never commit credentials or CLI output containing private data.
 
 ## Check your changes
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Run Vitest with mocked API responses. No live Honcho server is needed. |
-| `npm run check` | Check TypeScript without building. |
-| `npm run build` | Check TypeScript and build static files in `dist/`. |
-| `npm run verify` | Run Biome, translation checks, tests, and the production build. |
+| `npm run verify` | Run the full check suite: Biome lint, translation checks, Vitest tests, and production build. |
+| `npm test` | Run Vitest once with MSW-mocked API responses (no live Honcho server needed). |
+| `npm run test:watch` | Run Vitest in watch mode while iterating. |
+| `npm run check` | Type-check TypeScript without emitting files. |
+| `npm run lint` | Run Biome checks across `src/` and `scripts/`. |
+| `npm run format` | Format files in `src/` with Biome. |
+| `npm run check:i18n` | Verify English and Simplified Chinese translation key parity. |
+| `npm run build` | Type-check and build production assets into `dist/`. |
 
-Run `npm run verify` before submitting code changes. For UI changes, include the route and steps a reviewer can use to check the result.
+## Pull request checklist
 
-See [project conventions](AGENTS.md) for code organization and [API usage](docs/API.md) for request behavior and SDK side effects.
+- Run `npm run verify` and confirm all checks pass.
+- Update both `src/i18n/locales/en/` and `src/i18n/locales/zh-CN/` together for any UI copy changes, preserving interpolation variables.
+- Add or update regression tests for bug fixes and SDK/cache changes.
+- For UI changes, include the route, actions, and expected result (plus screenshots when helpful) so reviewers can verify visually.
+
+See [API usage](docs/API.md) for request behavior and SDK side effects, and [project conventions](AGENTS.md) for detailed engineering guidelines.
