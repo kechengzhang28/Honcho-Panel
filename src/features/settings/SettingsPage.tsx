@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, ChevronDown, ExternalLink, Globe, Link2, Loader2 } from "lucide-react";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -13,11 +12,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import i18n from "@/i18n";
+import { isApiOrigin } from "@/lib/honcho";
 import { cn } from "@/lib/utils";
 import { useApiUrl, useConnectionTest } from "./hooks";
 
 const apiUrlSchema = z.object({
-  url: z.string().url("Please enter a valid URL"),
+  url: z.string().trim().refine(isApiOrigin),
 });
 
 type ApiUrlForm = z.infer<typeof apiUrlSchema>;
@@ -40,19 +40,13 @@ export function SettingsPage() {
 
   const currentUrl = watch("url");
 
-  useEffect(() => {
-    if (currentUrl !== apiUrl) {
-      reset();
-    }
-  }, [currentUrl, apiUrl, reset]);
-
   const onSave = (data: ApiUrlForm) => {
     saveApiUrl(data.url);
   };
 
-  const onTest = async () => {
-    await test(currentUrl);
-  };
+  const onTest = handleSubmit(async ({ url }) => {
+    await test(url);
+  });
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -78,13 +72,13 @@ export function SettingsPage() {
               <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
               <Input
                 id="api-url"
-                {...register("url")}
+                {...register("url", { onChange: reset })}
                 placeholder={t("apiUrlPlaceholder")}
                 className="pl-10 font-mono text-sm"
               />
             </div>
             {errors.url && (
-              <p className="text-sm text-[var(--color-destructive)]">{errors.url.message}</p>
+              <p className="text-sm text-[var(--color-destructive)]">{t("invalidApiUrl")}</p>
             )}
           </div>
 

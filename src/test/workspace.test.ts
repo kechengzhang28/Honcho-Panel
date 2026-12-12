@@ -1,27 +1,16 @@
-import { transferableAbortController } from "node:util";
 import { useQueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { usePeerList } from "@/features/peers/hooks";
 import { useSendMessage, useSessionList } from "@/features/sessions/hooks";
 import { useQueueStatus, useWorkspaceList } from "@/features/workspaces/hooks";
-import { configureApiUrl } from "@/lib/honcho";
+
 import { createQueryWrapper } from "./query";
 import { requests, server } from "./setup";
 
 const root = `${window.location.origin}/v3/workspaces`;
 const paths = () => requests.map((r) => `${r.method} ${r.url.split(root)[1]}`);
-
-beforeEach(() => {
-  // Node fetch requires native signals for SDK timeouts, not jsdom signals.
-  vi.stubGlobal("AbortController", transferableAbortController().constructor);
-  // A fresh SDK client resets the memoized workspace initialization request.
-  configureApiUrl(window.location.origin);
-  server.use(http.post(root, async ({ request }) => HttpResponse.json(await request.json())));
-});
-
-afterEach(() => vi.unstubAllGlobals());
 
 it("lists workspaces without creating one", async () => {
   server.use(
@@ -62,8 +51,7 @@ it("maps queue counters from the selected workspace", async () => {
       pendingWorkUnits: 3,
     }),
   );
-  expect(paths()).toEqual(["POST ", "GET /alpha/queue/status"]);
-  expect(await requests[0].json()).toMatchObject({ id: "alpha" });
+  expect(paths()).toEqual(["GET /alpha/queue/status"]);
 });
 
 for (const resource of ["peers", "sessions"] as const) {
@@ -92,13 +80,10 @@ for (const resource of ["peers", "sessions"] as const) {
     expect(result.current.data).toBeUndefined();
     await waitFor(() => expect(result.current.data?.items[0].id).toBe("beta-2"));
     expect(paths()).toEqual([
-      "POST ",
       `POST /alpha/${resource}/list?page=1&size=1`,
       `POST /alpha/${resource}/list?page=2&size=1`,
-      "POST ",
       `POST /beta/${resource}/list?page=2&size=1`,
     ]);
-    expect(await requests[3].json()).toMatchObject({ id: "beta" });
   });
 }
 
@@ -106,7 +91,6 @@ it.each([
   200, 400,
 ])("refreshes only affected caches after sending a message (%i)", async (status) => {
   server.use(
-    http.post(`${root}/alpha/sessions`, () => HttpResponse.json({ id: "chat" })),
     http.post(`${root}/alpha/sessions/chat/messages`, () =>
       HttpResponse.json(status === 200 ? [] : { detail: "bad input" }, { status }),
     ),
@@ -129,8 +113,8 @@ it.each([
   await waitFor(() =>
     expect(result.current.send.status).toBe(status === 200 ? "success" : "error"),
   );
-  expect(paths()).toEqual(["POST ", "POST /alpha/sessions", "POST /alpha/sessions/chat/messages"]);
-  expect(await requests[2].json()).toMatchObject({
+  expect(paths()).toEqual(["POST /alpha/sessions/chat/messages"]);
+  expect(await requests[0].json()).toMatchObject({
     messages: [{ peer_id: "alice", content: "hello" }],
   });
   expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([

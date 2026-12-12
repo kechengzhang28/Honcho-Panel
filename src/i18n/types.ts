@@ -163,6 +163,7 @@ export interface SettingsTranslations {
   apiTitle: string;
   apiDesc: string;
   apiUrlLabel: string;
+  invalidApiUrl: string;
   apiUrlPlaceholder: string;
   testConnection: string;
   connected: string;

@@ -18,7 +18,7 @@ read-only unless changes are requested.
 - [Routes](src/App.tsx) use `:wid`, `:pid` and `:sid`. The [workspace page](src/features/workspaces/WorkspacePage.tsx)
   selects overview, peers, sessions or conclusions via `?tab=`.
 - Each feature keeps pages and TanStack Query hooks together under `src/features/`.
-  Check [query defaults](src/main.tsx) and [workspace navigation](src/components/layout/Sidebar.tsx)
+  Check [query defaults](src/lib/HonchoProvider.tsx) and [workspace navigation](src/components/layout/Sidebar.tsx)
   before changing cache behavior.
 - [Client](src/lib/honcho.ts) resolves API addresses. Development uses the
   [Vite proxy](vite.config.ts). Production reads the saved URL. See
@@ -35,9 +35,9 @@ read-only unless changes are requested.
 
 ## Features and fixes
 
-- Trace the affected page through its hooks. Check SDK types and the request
-  shape before choosing a client method. Some SDK reads create missing resources.
-  Keep conclusion listing workspace-wide without initializing a peer.
+- Use the official TypeScript SDK through `useHoncho()`. Keep SDK HTTP calls
+  in `src/lib/honcho.ts`. Verify that reads and deletes cannot initialize a
+  workspace, peer or session. Keep conclusion listing workspace-wide.
 - Include workspace ID and all request options in scoped query keys.
   After writes, identify the affected list, detail and queue queries.
   Check that unrelated sessions and workspaces keep their cached data.

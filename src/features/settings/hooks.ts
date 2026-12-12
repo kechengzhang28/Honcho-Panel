@@ -1,40 +1,30 @@
-import { useCallback, useState } from "react";
-import { configureApiUrl, testConnection } from "@/lib/honcho";
+import { useCallback, useRef, useState } from "react";
+import { configureApiUrl, testConnection, useApiAddress } from "@/lib/honcho";
 
 export function useApiUrl() {
-  const [apiUrl, setApiUrl] = useState(() => {
-    return localStorage.getItem("honcho_api_url") || "http://localhost:8000";
-  });
-
-  const saveApiUrl = useCallback((url: string) => {
-    const trimmed = url.trim();
-    configureApiUrl(trimmed);
-    setApiUrl(trimmed);
-  }, []);
-
-  return { apiUrl, saveApiUrl };
+  return { apiUrl: useApiAddress(), saveApiUrl: configureApiUrl };
 }
 
 export function useConnectionTest() {
+  const current = useRef(0);
   const [isTesting, setIsTesting] = useState(false);
   const [isConnected, setIsConnected] = useState<boolean | null>(null);
 
   const test = useCallback(async (url: string): Promise<boolean> => {
+    const id = ++current.current;
     setIsTesting(true);
     setIsConnected(null);
-    try {
-      const ok = await testConnection(url);
+    const ok = await testConnection(url);
+    if (id === current.current) {
       setIsConnected(ok);
-      return ok;
-    } catch {
-      setIsConnected(false);
-      return false;
-    } finally {
       setIsTesting(false);
     }
+    return ok;
   }, []);
 
   const reset = useCallback(() => {
+    current.current++;
+    setIsTesting(false);
     setIsConnected(null);
   }, []);
 

@@ -13,7 +13,7 @@ builds and serves only the panel.
 For a production build, open **Settings** and enter the complete browser-reachable
 origin, for example `https://api.example.com`. Omit the trailing slash and `/v3`.
 Test the connection, then save. The browser remembers the address for that panel
-origin. If you change servers, reload the page to discard cached results.
+origin. Saving a different server origin resets the panel's query cache.
 
 In a production browser, `localhost` refers to the viewer's machine. In development,
 the Vite proxy connects from the machine running Vite. Testing a URL in development
@@ -59,8 +59,8 @@ with an address reachable from the Nginx container. Rebuild the image.
 
 Set the full panel origin, such as `https://panel.example.com`, in Settings.
 The production client does not auto-detect a proxy. Confirm that `/health`
-returns a backend response. A misconfigured SPA fallback can return HTML with
-HTTP 200 and make the connection test appear successful. Check that the
+returns JSON with `{"status":"ok"}`. The connection test rejects an HTML
+fallback even if the HTTP status is 200. Check that the
 workspace list request also returns JSON.
 
 ## Cross-origin access

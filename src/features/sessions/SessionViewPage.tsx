@@ -1,3 +1,4 @@
+import { NotFoundError } from "@honcho-ai/sdk";
 import { Calendar, FileQuestion, MessageSquare, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
@@ -21,8 +22,8 @@ export function SessionViewPage() {
     return (
       <ErrorState
         icon={FileQuestion}
-        title={t("notFound")}
-        description={t("notFoundDesc")}
+        title={error instanceof NotFoundError ? t("notFound") : undefined}
+        description={error instanceof NotFoundError ? t("notFoundDesc") : undefined}
         error={error}
         onRetry={() => refetch()}
       />

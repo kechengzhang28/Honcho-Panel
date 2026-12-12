@@ -3,6 +3,7 @@
   "apiTitle": "Honcho API Configuration",
   "apiDesc": "Configure the connection to your self-hosted Honcho server.",
   "apiUrlLabel": "API URL",
+  "invalidApiUrl": "Enter an HTTP or HTTPS address with no path, such as http://localhost:8000.",
   "apiUrlPlaceholder": "http://localhost:8000",
   "testConnection": "Test Connection",
   "connected": "Connected to Honcho",
