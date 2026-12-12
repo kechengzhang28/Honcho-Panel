@@ -31,7 +31,14 @@
     "reasoningTimeout": "推理耗时较长",
     "reasoningTimeoutDesc": "Deriver 可能正在处理大量积压任务。",
     "user": "你",
-    "assistant": "助手"
+    "assistant": "助手",
+    "thinking": "正在结合记忆推理...",
+    "clear": "清空对话",
+    "reasoning": "推理深度",
+    "reasoningLow": "低",
+    "reasoningMedium": "中",
+    "reasoningHigh": "高",
+    "multilineHint": "Enter 发送，Shift+Enter 换行"
   },
   "id": "实体 ID",
   "notFound": "未找到实体",

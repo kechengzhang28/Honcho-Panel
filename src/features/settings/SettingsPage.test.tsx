@@ -56,3 +56,22 @@ it("allows undo after saving an unreachable origin without requiring a successfu
   screen.getByDisplayValue(defaultApiOrigin);
   expect(requests).toHaveLength(1);
 });
+
+it("disables Save when unchanged, shows HTTP failure details, and resets modified drafts", async () => {
+  server.use(http.get(`${origin}/health`, () => new HttpResponse(null, { status: 503 })));
+  render(<SettingsPage />, { wrapper: createQueryWrapper() });
+  const save = screen.getByRole("button", { name: "Save" });
+  expect(save.hasAttribute("disabled")).toBe(true);
+  expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+
+  editAddress(origin);
+  expect(save.hasAttribute("disabled")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Test Connection" }));
+  await screen.findByText(/Could not connect/);
+  screen.getByText(/HTTP 503/);
+
+  fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+  screen.getByDisplayValue(defaultApiOrigin);
+  expect(save.hasAttribute("disabled")).toBe(true);
+  expect(screen.queryByText(/HTTP 503/)).toBeNull();
+});

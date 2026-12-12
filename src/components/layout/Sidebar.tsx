@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -64,7 +64,14 @@ export function Sidebar() {
 
   return (
     <aside className="flex w-14 shrink-0 flex-col md:w-62 border-r border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
-      <div className="flex h-[60px] items-center justify-center md:justify-start gap-2.5 border-b border-[var(--color-border)] px-3 md:px-4">
+      <Link
+        to={
+          currentWorkspace
+            ? `/workspaces/${encodeURIComponent(currentWorkspace)}?tab=overview`
+            : "/"
+        }
+        className="flex h-[60px] items-center justify-center md:justify-start gap-2.5 border-b border-[var(--color-border)] px-3 md:px-4 transition-colors hover:bg-[var(--color-bg-hover)]/60"
+      >
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-white shadow-[0_1px_2px_rgba(79,70,229,0.3)]">
           <BrainCircuit className="h-[18px] w-[18px]" />
         </div>
@@ -79,7 +86,7 @@ export function Sidebar() {
             {apiHost}
           </div>
         </div>
-      </div>
+      </Link>
 
       <div className="p-1.5 md:p-3">
         <DropdownMenu>

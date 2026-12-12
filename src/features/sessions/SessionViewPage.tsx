@@ -1,31 +1,107 @@
 import { NotFoundError } from "@honcho-ai/sdk";
-import { ArrowLeft, ArrowRight, FileQuestion, MessageSquare, Sparkles } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  ChevronsRight,
+  FileQuestion,
+  MessageSquare,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { BackLink } from "@/components/shared/BackLink";
 import { ChatMessage } from "@/components/shared/ChatMessage";
+import { CopyButton } from "@/components/shared/CopyButton";
+import { DeleteButton } from "@/components/shared/DeleteButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { MessageSkeleton, TextSkeleton } from "@/components/shared/Skeletons";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
-import { useMessageList, useSessionSummaries } from "./hooks";
+import { cn } from "@/lib/utils";
+import { useDeleteSession, useMessageList, useSessionSummaries } from "./hooks";
 
 type SessionProps = { wid: string; sid: string };
 
+interface CachedSessionItem {
+  id: string;
+  createdAt?: string;
+  isActive?: boolean;
+}
+
+function useCachedSessionMeta(wid: string, sid: string): CachedSessionItem | undefined {
+  const queryClient = useQueryClient();
+  const entries = queryClient.getQueriesData<{ items?: CachedSessionItem[] }>({
+    queryKey: ["workspaces", wid, "sessions", {}],
+  });
+  for (const [, page] of entries) {
+    const match = page?.items?.find((item) => item.id === sid);
+    if (match) return match;
+  }
+  return undefined;
+}
+
 export function SessionViewPage() {
   const { wid = "default", sid = "" } = useParams();
-  const { t } = useTranslation("sessions");
+  const navigate = useNavigate();
+  const { t, i18n } = useTranslation("sessions");
+  const { t: tc } = useTranslation("common");
+  const deleteMutation = useDeleteSession(wid);
+  const cachedMeta = useCachedSessionMeta(wid, sid);
+
   return (
     <div className="space-y-5">
       <BackLink href={`/workspaces/${encodeURIComponent(wid)}?tab=sessions`}>
         {t("backToList")}
       </BackLink>
-      <h1 className="break-all font-mono text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
-        {sid}
-      </h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="break-all font-mono text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+              {sid}
+            </h1>
+            <CopyButton value={sid} />
+            {cachedMeta && (
+              <Badge variant={cachedMeta.isActive ? "success" : "secondary"}>
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    cachedMeta.isActive
+                      ? "bg-[var(--color-success)]"
+                      : "bg-[var(--color-text-subtle)]"
+                  }`}
+                />
+                {cachedMeta.isActive ? tc("status.active") : tc("status.inactive")}
+              </Badge>
+            )}
+          </div>
+          {cachedMeta?.createdAt && (
+            <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]">
+              <CalendarDays className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+              <span>{new Date(cachedMeta.createdAt).toLocaleString(i18n.language)}</span>
+            </div>
+          )}
+        </div>
+        <DeleteButton
+          title={t("deleteConfirmTitle")}
+          description={t("deleteConfirmDesc", { id: sid })}
+          disabled={deleteMutation.isPending}
+          loading={deleteMutation.isPending}
+          showLabel
+          onConfirm={() =>
+            deleteMutation.mutate(sid, {
+              onSuccess: () =>
+                navigate(`/workspaces/${encodeURIComponent(wid)}?tab=sessions`, { replace: true }),
+            })
+          }
+        />
+      </div>
       <History key={JSON.stringify([wid, sid])} wid={wid} sid={sid} />
     </div>
   );
@@ -75,10 +151,15 @@ function Summary({ wid, sid }: SessionProps) {
 
 function History({ wid, sid }: SessionProps) {
   const { t, i18n } = useTranslation("sessions");
+  const { t: tc } = useTranslation("common");
   const { page, setPage } = useBrowseParams();
   const link = useResourceLink();
   const top = useRef<HTMLDivElement>(null);
-  const { data, isLoading, blockingError, error, refetch } = useMessageList(wid, sid, page);
+  const { data, isLoading, isFetching, blockingError, error, refetch } = useMessageList(
+    wid,
+    sid,
+    page,
+  );
   usePageBounds(page, data?.pages);
   const missing = error instanceof NotFoundError;
   const changePage = (next: number) => {
@@ -101,28 +182,48 @@ function History({ wid, sid }: SessionProps) {
                   ? t("range", { start: end - messages.length + 1, end, total: data.total })
                   : t("info.messages", { count: data.total }))}
             </span>
-            {(page > 1 || data?.hasNextPage) && (
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!data?.hasNextPage}
-                  onClick={() => changePage(page + 1)}
-                >
-                  <ArrowLeft />
-                  {t("older")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={page === 1}
-                  onClick={() => changePage(page - 1)}
-                >
-                  {t("newer")}
-                  <ArrowRight />
-                </Button>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {(page > 1 || data?.hasNextPage) && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!data?.hasNextPage}
+                    onClick={() => changePage(page + 1)}
+                  >
+                    <ArrowLeft />
+                    {t("older")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={page === 1}
+                    onClick={() => changePage(page - 1)}
+                  >
+                    {t("newer")}
+                    <ArrowRight />
+                  </Button>
+                  {page > 1 && (
+                    <Button size="sm" variant="outline" onClick={() => changePage(1)}>
+                      {t("latest")}
+                      <ChevronsRight />
+                    </Button>
+                  )}
+                </>
+              )}
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label={tc("button.refresh")}
+                title={tc("button.refresh")}
+                disabled={isFetching}
+                onClick={() => void refetch()}
+                className="h-8 w-8 text-[var(--color-text-muted)]"
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
+              </Button>
+            </div>
           </div>
         )}
         {isLoading ? (

@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Lightbulb,
   MessageSquare,
+  RefreshCw,
   SearchX,
   Users,
 } from "lucide-react";
@@ -13,9 +14,11 @@ import { Link, useParams } from "react-router";
 import { DeleteButton } from "@/components/shared/DeleteButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { type FilterChip, FilterSummaryBar } from "@/components/shared/FilterSummaryBar";
 import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { useConclusionList, useDeleteConclusion } from "./hooks";
 
 export function ConclusionsPage() {
@@ -42,7 +46,11 @@ export function ConclusionsPage() {
   const { t } = useTranslation("conclusions");
   const { t: tc } = useTranslation("common");
 
-  const { data, isLoading, blockingError, error, refetch } = useConclusionList(wid, page, 50);
+  const { data, isLoading, isFetching, blockingError, error, refetch } = useConclusionList(
+    wid,
+    page,
+    50,
+  );
   const deleteMutation = useDeleteConclusion(wid);
 
   const conclusions = data?.items ?? [];
@@ -65,8 +73,21 @@ export function ConclusionsPage() {
 
   const observedPeers = useMemo(() => {
     const set = new Set(conclusions.map((c) => c.observedId).filter(Boolean));
+    if (observedFilter) set.add(observedFilter);
     return Array.from(set);
-  }, [conclusions]);
+  }, [conclusions, observedFilter]);
+
+  const filterChips: FilterChip[] = [];
+  if (search) {
+    filterChips.push({ key: "q", label: `"${search}"`, onRemove: () => setSearch("") });
+  }
+  if (observedFilter) {
+    filterChips.push({
+      key: "observed",
+      label: t("observed", { id: observedFilter }),
+      onRemove: () => setObservedFilter(""),
+    });
+  }
 
   return (
     <div className="space-y-5">
@@ -81,6 +102,7 @@ export function ConclusionsPage() {
         <SearchBox
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          onClear={() => setSearch("")}
           placeholder={t("searchPlaceholder")}
           className="sm:max-w-sm"
         />
@@ -151,8 +173,31 @@ export function ConclusionsPage() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={tc("button.refresh")}
+            title={tc("button.refresh")}
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className="h-9 w-9 shrink-0"
+          >
+            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+          </Button>
         </div>
       </div>
+
+      {!isLoading && !blockingError && conclusions.length > 0 && (
+        <FilterSummaryBar
+          shown={displayConclusions.length}
+          total={conclusions.length}
+          page={page}
+          chips={filterChips}
+          onClearAll={clearFilters}
+        />
+      )}
 
       {isLoading ? (
         <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
@@ -175,49 +220,56 @@ export function ConclusionsPage() {
         />
       ) : (
         <div className="space-y-3">
-          {displayConclusions.map((c) => (
-            <div
-              key={c.id}
-              className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)] transition-colors hover:border-[var(--color-border-strong)]"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0 flex-1 space-y-3">
-                  <p className="text-sm leading-relaxed text-[var(--color-text-primary)]">
-                    {c.content}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      className="inline-flex items-center rounded-full border border-[var(--color-primary-border)] bg-[var(--color-primary-light)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-primary)] break-all transition-colors hover:bg-indigo-100"
-                      {...link("peers", c.observerId)}
-                    >
-                      {t("observer", { id: c.observerId })}
-                    </Link>
-                    <Link
-                      className="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-text-secondary)] break-all transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
-                      {...link("peers", c.observedId)}
-                    >
-                      {t("observed", { id: c.observedId })}
-                    </Link>
-                    {c.sessionId && (
+          {displayConclusions.map((c) => {
+            const isDeleting = deleteMutation.isPending && deleteMutation.variables === c.id;
+            return (
+              <div
+                key={c.id}
+                className={cn(
+                  "rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)] transition-all hover:border-[var(--color-border-strong)]",
+                  isDeleting && "opacity-55",
+                )}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <p className="text-sm leading-relaxed text-[var(--color-text-primary)]">
+                      {c.content}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
                       <Link
-                        className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-canvas)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--color-text-secondary)] break-all transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-primary)]"
-                        {...link("sessions", c.sessionId)}
+                        className="inline-flex items-center rounded-full border border-[var(--color-primary-border)] bg-[var(--color-primary-light)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-primary)] break-all transition-colors hover:bg-indigo-100"
+                        {...link("peers", c.observerId)}
                       >
-                        <MessageSquare className="h-3 w-3 shrink-0 text-[var(--color-text-muted)]" />
-                        {t("session", { id: c.sessionId })}
+                        {t("observer", { id: c.observerId })}
                       </Link>
-                    )}
+                      <Link
+                        className="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-text-secondary)] break-all transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+                        {...link("peers", c.observedId)}
+                      >
+                        {t("observed", { id: c.observedId })}
+                      </Link>
+                      {c.sessionId && (
+                        <Link
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-canvas)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--color-text-secondary)] break-all transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-primary)]"
+                          {...link("sessions", c.sessionId)}
+                        >
+                          <MessageSquare className="h-3 w-3 shrink-0 text-[var(--color-text-muted)]" />
+                          {t("session", { id: c.sessionId })}
+                        </Link>
+                      )}
+                    </div>
                   </div>
+                  <DeleteButton
+                    title={t("deleteConfirmTitle")}
+                    description={t("deleteConfirmDesc")}
+                    onConfirm={() => deleteMutation.mutate(c.id)}
+                    disabled={deleteMutation.isPending}
+                    loading={isDeleting}
+                  />
                 </div>
-                <DeleteButton
-                  title={t("deleteConfirmTitle")}
-                  description={t("deleteConfirmDesc")}
-                  onConfirm={() => deleteMutation.mutate(c.id)}
-                  disabled={deleteMutation.isPending}
-                />
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
       <ListPagination page={page} pages={data?.pages} onChange={setPage} />

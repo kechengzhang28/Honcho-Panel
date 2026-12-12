@@ -16,6 +16,7 @@
   "summaryFailed": "摘要加载失败",
   "older": "更早的消息",
   "newer": "较新的消息",
+  "latest": "回到最新",
   "range": "第 {{start}}–{{end}} 条，共 {{total}} 条",
   "noMessages": "暂无消息",
   "noMessagesDesc": "此会话中还没有消息。",

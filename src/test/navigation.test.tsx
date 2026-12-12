@@ -162,3 +162,42 @@ it.each([
   expect(router.state.location.search).toBe(`?tab=${tab}&q=missing`);
   expect(new URL(requests[0].url).searchParams.get("page")).toBe("1");
 });
+
+it("shows page-local filter summary, supports Escape/Clear reset, and navigates on row click", async () => {
+  server.use(
+    http.post(`${api}/peers/list`, () =>
+      HttpResponse.json({
+        page: 1,
+        pages: 2,
+        size: 20,
+        total: 25,
+        items: [
+          { id: "alice", created_at: "2026-01-01T00:00:00Z" },
+          { id: "bob", created_at: "2026-01-02T00:00:00Z" },
+        ],
+      }),
+    ),
+    http.post(`${api}/peers/bob/representation`, () =>
+      HttpResponse.json({ representation: "Bob profile" }),
+    ),
+  );
+  open(`${workspace}?tab=peers`);
+  await screen.findByText("alice");
+  const input = screen.getByRole("textbox");
+  fireEvent.change(input, { target: { value: "bob" } });
+  screen.getByText("Showing 1 of 2 on page 1");
+  expect(screen.queryByText("alice")).toBeNull();
+
+  fireEvent.keyDown(input, { key: "Escape" });
+  screen.getByText("alice");
+  expect(screen.queryByText("Showing 1 of 2 on page 1")).toBeNull();
+
+  fireEvent.change(input, { target: { value: "bob" } });
+  fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+  screen.getByText("alice");
+
+  const bobRow = screen.getByText("bob").closest("tr");
+  expect(bobRow).not.toBeNull();
+  if (bobRow) fireEvent.click(bobRow);
+  await screen.findByText("Bob profile");
+});

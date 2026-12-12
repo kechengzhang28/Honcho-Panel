@@ -16,6 +16,7 @@
   "summaryFailed": "Could not load the summary",
   "older": "Older messages",
   "newer": "Newer messages",
+  "latest": "Latest",
   "range": "{{start}}–{{end}} of {{total}}",
   "noMessages": "No messages yet",
   "noMessagesDesc": "This session has no messages.",

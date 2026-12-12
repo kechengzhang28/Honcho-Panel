@@ -1,8 +1,10 @@
-import { ChevronRight, SearchX, Users } from "lucide-react";
+import { ChevronRight, RefreshCw, SearchX, Users } from "lucide-react";
+import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { FilterSummaryBar } from "@/components/shared/FilterSummaryBar";
 import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
@@ -16,16 +18,28 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { usePeerList } from "./hooks";
+
+function shouldIgnoreRowClick(event: MouseEvent<HTMLTableRowElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return true;
+  }
+  if (window.getSelection()?.toString()) return true;
+  return Boolean(
+    (event.target as HTMLElement | null)?.closest("a, button, input, [role='button']"),
+  );
+}
 
 export function PeerListPage() {
   const { wid = "default" } = useParams();
+  const navigate = useNavigate();
   const link = useResourceLink();
   const { page, setPage, search, setSearch } = useBrowseParams();
   const { t, i18n } = useTranslation("peers");
   const { t: tc } = useTranslation("common");
 
-  const { data, isLoading, blockingError, error, refetch } = usePeerList(wid, page);
+  const { data, isLoading, isFetching, blockingError, error, refetch } = usePeerList(wid, page);
 
   const peers = data?.items ?? [];
   usePageBounds(page, data?.pages);
@@ -33,6 +47,10 @@ export function PeerListPage() {
   const filtered = search
     ? peers.filter((p) => p.id.toLowerCase().includes(search.toLowerCase()))
     : peers;
+
+  const filterChips = search
+    ? [{ key: "q", label: `"${search}"`, onRemove: () => setSearch("") }]
+    : [];
 
   return (
     <div className="space-y-5">
@@ -46,13 +64,37 @@ export function PeerListPage() {
           </p>
         </div>
 
-        <SearchBox
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("search")}
-          className="sm:max-w-xs"
-        />
+        <div className="flex items-center gap-2">
+          <SearchBox
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onClear={() => setSearch("")}
+            placeholder={t("search")}
+            className="sm:w-72"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={tc("button.refresh")}
+            title={tc("button.refresh")}
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className="h-9 w-9 shrink-0"
+          >
+            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+          </Button>
+        </div>
       </div>
+
+      {!isLoading && !blockingError && peers.length > 0 && (
+        <FilterSummaryBar
+          shown={filtered.length}
+          total={peers.length}
+          page={page}
+          chips={filterChips}
+        />
+      )}
 
       {isLoading ? (
         <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
@@ -86,11 +128,20 @@ export function PeerListPage() {
                 .slice(0, 2)
                 .join("")
                 .toUpperCase();
+              const target = link("peers", peer.id);
               return (
-                <TableRow key={peer.id}>
+                <TableRow
+                  key={peer.id}
+                  onClick={(event) => {
+                    if (!shouldIgnoreRowClick(event)) {
+                      navigate(target.to, { state: target.state });
+                    }
+                  }}
+                  className="cursor-pointer"
+                >
                   <TableCell className="font-mono text-[13px] font-medium">
                     <Link
-                      {...link("peers", peer.id)}
+                      {...target}
                       className="inline-flex items-center gap-2.5 text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-primary)]"
                     >
                       <span
@@ -114,7 +165,7 @@ export function PeerListPage() {
                       className="text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)]"
                       asChild
                     >
-                      <Link {...link("peers", peer.id)}>
+                      <Link {...target}>
                         {tc("button.view")}
                         <ChevronRight className="h-3.5 w-3.5" />
                       </Link>

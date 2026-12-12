@@ -17,5 +17,12 @@
   "openGitHub": "Open on GitHub",
   "undo": "Undo",
   "saveFailed": "Could not save the server address. Check browser storage settings and try again.",
-  "saved": "Saved server address {{url}}"
+  "saved": "Saved server address {{url}}",
+  "openWorkspace": "Open workspace",
+  "errorDetail": {
+    "timeout": "Request timed out after 5 seconds.",
+    "http": "Server responded with HTTP {{status}}.",
+    "network": "Network error or blocked by CORS policy.",
+    "health": "Server responded, but /health did not return status \"ok\"."
+  }
 }
