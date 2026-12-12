@@ -4,6 +4,12 @@ This guide covers the v3 calls made by the panel. Check the installed
 `@honcho-ai/sdk` types and the running server's `/openapi.json` for complete
 schemas. For addresses and proxies see [deployment](DEPLOYMENT.md).
 
+Use the [official v3 API reference](https://honcho.dev/docs/v3/api-reference/introduction)
+for endpoint details and the [upstream SDK source](https://github.com/plastic-labs/honcho/tree/main/sdks/typescript)
+for client behavior. Upstream `main` can differ from the version in
+[package-lock.json](../package-lock.json). Run `npm ls @honcho-ai/sdk` to check the local version.
+For a second view of development data, see [CLI debugging](../CONTRIBUTING.md#optional-honcho-cli).
+
 ## Request paths
 
 [Client configuration](../src/lib/honcho.ts) supplies the base URL. Use an
