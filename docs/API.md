@@ -54,17 +54,24 @@ Changing the active origin replaces the [SDK client and query cache](../src/lib/
 Regular queries allow 3 seconds per HTTP request, including body consumption.
 Summaries and representation allow 30 seconds. TanStack Query retries once with
 a 10-second limit after a timeout, connection failure or HTTP 500, 502, 503 or
-504. Timeouts retry immediately. Other transient errors wait one second.
+504. Connection failures include recognized network interruptions while reading
+the response body. Malformed JSON and unrelated type errors do not retry.
+Timeouts retry immediately. Other transient errors wait one second.
 When a refresh still fails with a transient error, the panel keeps the cached
 result visible and offers to retry affected active queries. A non-transient
 error such as HTTP 403 or 404 clears the result for that query. A later
 network failure cannot restore it.
 
+Components sharing a query share one request. When the last observer leaves,
+TanStack Query cancels the read, including SDK pagination and response body
+consumption. Cancellation does not trigger a retry or error notice. Editing
+the candidate address or leaving Settings cancels a pending health check.
+
 Health checks (5 seconds), deletes and message sends (15 seconds), semantic
 search (30 seconds) and chat (60 seconds) never retry automatically. SDK
 retries are disabled. Check the server state before repeating a timed-out write.
-The SDK preserves
-structured error messages but may return only the HTTP status for plain text.
+The SDK preserves structured error messages but may return only the HTTP
+status for plain text.
 
 ## Conclusions
 

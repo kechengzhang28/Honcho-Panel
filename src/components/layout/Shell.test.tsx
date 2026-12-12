@@ -1,8 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
+import { StrictMode } from "react";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { expect, it, vi } from "vitest";
+import { useSessionList } from "@/features/sessions/hooks";
 import { SessionListPage } from "@/features/sessions/SessionListPage";
 import { defaultApiOrigin } from "@/lib/honcho";
 import "@/i18n";
@@ -42,6 +44,85 @@ function openSessions() {
     </HonchoProvider>,
   );
 }
+
+it("shares a read until the last observer leaves, including under StrictMode", async () => {
+  server.use(
+    http.post(url, async ({ request }) => {
+      await new Promise((resolve) => request.signal.addEventListener("abort", resolve));
+      return HttpResponse.error();
+    }),
+  );
+  function Subscriber() {
+    useSessionList("alpha", 1);
+    return null;
+  }
+  const tree = (both: boolean) => (
+    <StrictMode>
+      <HonchoProvider>
+        <Subscriber />
+        {both && <Subscriber />}
+      </HonchoProvider>
+    </StrictMode>
+  );
+  vi.useFakeTimers();
+  try {
+    const view = render(tree(true));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(requests).toHaveLength(1);
+    view.rerender(tree(false));
+    expect(requests[0].signal.aborted).toBe(false);
+    view.unmount();
+    expect(requests[0].signal.aborted).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(15000));
+    expect(requests).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("retries a connection lost while reading the response body", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"items":'));
+          controller.error(new TypeError("terminated"));
+        },
+      }),
+    ),
+  );
+  try {
+    server.use(http.post(url, () => sessions("recovered")));
+    openSessions();
+    await screen.findByText("recovered");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+it("does not retry malformed JSON or unrelated type errors", async () => {
+  const fetch = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(new Response("invalid JSON"))
+    .mockResolvedValueOnce(
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.error(new TypeError("invalid argument"));
+          },
+        }),
+      ),
+    );
+  try {
+    openSessions();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await screen.findByText("invalid argument");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  } finally {
+    fetch.mockRestore();
+  }
+});
 
 it("automatically recovers a stalled list after 3s with a longer second attempt", async () => {
   server.use(

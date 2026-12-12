@@ -1,6 +1,8 @@
 import {
   ConclusionsView,
+  ConnectionError,
   Honcho,
+  HonchoError,
   type PageResponse,
   Peer,
   type PeerResponse,
@@ -64,7 +66,18 @@ const limits = {
 };
 type Operation = keyof typeof limits;
 
-function createSdk(baseURL: string, operation: Operation) {
+// The SDK normalizes fetch failures, but response.text() can still reject
+// with a native transport error. Keep parsing and programming errors distinct.
+function isBodyDisconnect(error: unknown): error is TypeError {
+  return (
+    error instanceof TypeError &&
+    /^(terminated|failed to fetch|load failed|networkerror when attempting to fetch resource\.?|the network connection was lost\.?)$/i.test(
+      error.message,
+    )
+  );
+}
+
+function createSdk(baseURL: string, operation: Operation, scope?: AbortSignal) {
   const timeout = limits[operation];
   const client = new Honcho({ baseURL, timeout, maxRetries: 0 });
   // SDK 2.11 stops its timer at response headers. Keep an abort signal active
@@ -77,26 +90,35 @@ function createSdk(baseURL: string, operation: Operation) {
     options: Parameters<typeof request>[2] = {},
   ) => {
     const controller = new AbortController();
-    const signal = options.signal
-      ? AbortSignal.any([options.signal, controller.signal])
-      : controller.signal;
+    scope?.throwIfAborted();
+    options.signal?.throwIfAborted();
+    const cancel = () => controller.abort();
+    scope?.addEventListener("abort", cancel);
+    options.signal?.addEventListener("abort", cancel);
     const timer = setTimeout(() => controller.abort(), timeout);
     try {
-      return await request<T>(method, path, { ...options, signal });
+      return await request<T>(method, path, { ...options, signal: controller.signal });
     } catch (error) {
+      scope?.throwIfAborted();
+      options.signal?.throwIfAborted();
+      // A stalled error body must not turn a known 403/404 into a retryable timeout.
+      if (error instanceof HonchoError && error.status > 0) throw error;
       if (controller.signal.aborted) throw new TimeoutError();
+      if (isBodyDisconnect(error)) throw new ConnectionError(error.message);
       throw error;
     } finally {
       clearTimeout(timer);
+      scope?.removeEventListener("abort", cancel);
+      options.signal?.removeEventListener("abort", cancel);
     }
   };
   return client;
 }
 
-export async function testConnection(address: string): Promise<boolean> {
+export async function testConnection(address: string, signal?: AbortSignal): Promise<boolean> {
   if (!isApiOrigin(address)) return false;
   try {
-    const client = createSdk(new URL(address).origin, "health");
+    const client = createSdk(new URL(address).origin, "health", signal);
     const health = await client.http.get<{ status: string }>("/health");
     return health?.status === "ok";
   } catch {
@@ -111,13 +133,16 @@ function segment(id: string) {
 
 // Honcho's workspace-scoped convenience methods initialize missing resources.
 // Bind the public SDK resources to the transport directly for existing data.
-export function createPanelClient(baseURL: string, retry = false) {
+export function createPanelClient(
+  baseURL: string,
+  { retry, signal }: { retry?: boolean; signal?: AbortSignal } = {},
+) {
   // Defer validation until a request so a bad saved URL can be fixed in Settings.
   const clients: Partial<Record<Operation, Honcho>> = {};
   function sdk(operation: Operation = "read") {
     if (!isApiOrigin(baseURL)) throw new Error("Invalid API origin");
     const key = retry && (operation === "read" || operation === "compute") ? "retry" : operation;
-    clients[key] ??= createSdk(baseURL, key);
+    clients[key] ??= createSdk(baseURL, key, signal);
     return clients[key];
   }
   const path = (wid: string) => `/v3/workspaces/${segment(wid)}`;
