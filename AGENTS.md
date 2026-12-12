@@ -24,6 +24,15 @@ read-only unless changes are requested.
   [Vite proxy](vite.config.ts). Production reads the saved URL. See
   [deployment](docs/DEPLOYMENT.md) and the [API guide](docs/API.md).
 
+## Honcho resources
+
+- Use the [official docs index](https://honcho.dev/docs/llms.txt) to find relevant endpoints.
+  Compare [upstream TypeScript SDK](https://github.com/plastic-labs/honcho/tree/main/sdks/typescript)
+  examples with the installed SDK and the target server's API schema before changing requests.
+- For live debugging, use the optional [honcho-cli skill](https://github.com/plastic-labs/honcho/tree/main/skills/honcho-cli)
+  when available. Check the [target server](CONTRIBUTING.md#optional-honcho-cli) first.
+  Prefer read-only commands on a development instance. Keep automated tests on MSW.
+
 ## Features and fixes
 
 - Trace the affected page through its hooks. Check SDK types and the request
