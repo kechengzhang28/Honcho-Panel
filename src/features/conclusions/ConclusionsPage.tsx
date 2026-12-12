@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Lightbulb, SearchX, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -29,6 +29,14 @@ export function ConclusionsPage() {
 
   const conclusions = data?.items ?? [];
   const totalPages = data?.pages ?? 1;
+
+  useEffect(() => {
+    if (data && page > Math.max(1, totalPages)) {
+      setPage(Math.max(1, totalPages));
+      setSearch("");
+      setObservedFilter("");
+    }
+  }, [data, page, totalPages]);
 
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
 
@@ -159,6 +167,7 @@ export function ConclusionsPage() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      aria-label={tc("button.delete")}
                       className="hover:text-[var(--color-destructive)]"
                       disabled={deleteMutation.isPending}
                     >
