@@ -15,6 +15,7 @@ read-only unless changes are requested.
 
 ## Where to start
 
+- See [architecture](docs/ARCHITECTURE.md) for the runtime boundaries, SDK access paths and cache lifecycle.
 - [Routes](src/App.tsx) use `:wid`, `:pid` and `:sid`. The [workspace page](src/features/workspaces/WorkspacePage.tsx)
   selects overview, peers, sessions or conclusions via `?tab=`.
 - Each feature keeps pages and TanStack Query hooks together under `src/features/`.

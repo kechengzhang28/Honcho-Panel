@@ -2,7 +2,8 @@
 
 This guide covers the v3 calls made by the panel. Check the installed
 `@honcho-ai/sdk` types and the running server's `/openapi.json` for complete
-schemas. For addresses and proxies see [deployment](DEPLOYMENT.md).
+schemas. See [SDK data access](ARCHITECTURE.md#sdk-data-access) for how the panel
+selects SDK methods and [deployment](DEPLOYMENT.md) for addresses and proxies.
 
 Use the [official v3 API reference](https://honcho.dev/docs/v3/api-reference/introduction)
 for endpoint details and the [upstream SDK source](https://github.com/plastic-labs/honcho/tree/main/sdks/typescript)
@@ -13,7 +14,8 @@ For a second view of development data, see [CLI debugging](../CONTRIBUTING.md#op
 ## Request paths
 
 [Client configuration](../src/lib/honcho.ts) supplies the base URL. Use an
-absolute origin without a trailing slash or `/v3` in production Settings.
+HTTP or HTTPS origin in production Settings. Saving normalizes a trailing slash.
+Paths such as `/v3`, query parameters, fragments and embedded credentials are rejected.
 The client sends `GET /health` for a connection test. Saving and testing
 are separate actions. The test expects successful JSON with `status: "ok"`
 within five seconds. It does not verify resource permissions.
@@ -46,8 +48,9 @@ writes, [the client](../src/lib/honcho.ts) binds SDK resources directly to
 `client.http` and uses that transport for lists, queue status, health and
 conclusion deletion. [Request tests](../src/test/sdk.test.ts) check the sequence.
 
-Each active API origin has its own [SDK client and query cache](../src/lib/HonchoProvider.tsx).
-TanStack Query handles read retries. SDK retries are disabled. The SDK preserves
+Changing the active origin replaces the [SDK client and query cache](../src/lib/HonchoProvider.tsx).
+TanStack Query retries reads up to three times, skipping HTTP 4xx responses.
+SDK retries are disabled. The SDK preserves
 structured error messages but may return only the HTTP status for plain text.
 
 ## Conclusions

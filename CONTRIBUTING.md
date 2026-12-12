@@ -2,9 +2,11 @@
 
 Honcho-Panel is a React and TypeScript dashboard. We use `dev` for integration and `main` for stable releases.
 
+The [architecture diagrams](docs/ARCHITECTURE.md) show how the browser reaches Honcho and how the SDK and query cache fit together.
+
 ## Run locally
 
-Use Node.js 24. From the repository root, install the locked dependencies and start Vite.
+Use Node.js 24. Run Honcho separately for live data. From the repository root, install the locked dependencies and start Vite.
 
 ```bash
 npm ci

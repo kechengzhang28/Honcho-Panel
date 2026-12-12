@@ -22,14 +22,14 @@ docker compose up -d --build
 ```
 
 1. Open [Honcho-Panel](http://localhost:8080) and go to **Settings**.
-2. Enter the API address your browser can reach, such as `http://localhost:8000` for a local server. Leave off `/v3`.
+2. Enter the server's HTTP or HTTPS address, such as `http://localhost:8000` for a local server. Leave off paths such as `/v3`.
 3. Test the connection, save the address, and select a workspace in the sidebar.
 
 Hosting the panel and API on different machines? See the [deployment guide](docs/DEPLOYMENT.md) for cross-origin access, reverse proxies, and static hosting.
 
 ## Contributing
 
-See the [contributing guide](CONTRIBUTING.md) to get started.
+See the [contributing guide](CONTRIBUTING.md) to get started or view the [architecture diagrams](docs/ARCHITECTURE.md).
 
 ## License
 
