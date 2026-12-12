@@ -119,9 +119,10 @@ it.each([
   );
   const keys = [
     ["workspaces", "alpha", "sessions", "chat", "messages", { page: 1 }],
-    ["workspaces", "alpha", "sessions", "chat", "context", {}],
+    ["workspaces", "alpha", "sessions", "chat", "summaries"],
     ["workspaces", "alpha", "queue"],
     ["workspaces", "alpha", "sessions", "other", "messages"],
+    ["workspaces", "alpha", "sessions", "other", "summaries"],
     ["workspaces", "beta", "queue"],
   ];
   const { client, send } = result.current;
@@ -139,6 +140,7 @@ it.each([
     true,
     true,
     true,
+    false,
     false,
     false,
   ]);

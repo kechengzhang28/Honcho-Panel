@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 import { useConclusionSearch, useDeleteConclusion } from "@/features/conclusions/hooks";
 import { usePeerCard, usePeerChat, usePeerDetail, usePeerRepr } from "@/features/peers/hooks";
-import { useDeleteSession, useSessionContext } from "@/features/sessions/hooks";
+import { useDeleteSession, useSessionSummaries } from "@/features/sessions/hooks";
 import { useWorkspaceList } from "@/features/workspaces/hooks";
 import { HonchoProvider } from "@/lib/HonchoProvider";
 import { configureApiUrl, createPanelClient, defaultApiOrigin, testConnection } from "@/lib/honcho";
@@ -139,11 +139,11 @@ it("loads a representation and chats without initializing the peer", async () =>
 
 it("reads a missing session once and reports the SDK status", async () => {
   server.use(
-    http.get(`${root}/sessions/missing/context`, () =>
+    http.get(`${root}/sessions/missing/summaries`, () =>
       HttpResponse.json({ detail: "gone" }, { status: 404 }),
     ),
   );
-  const { result } = renderHook(() => useSessionContext("team", "missing"), { wrapper });
+  const { result } = renderHook(() => useSessionSummaries("team", "missing"), { wrapper });
   await waitFor(() => expect(result.current.isError).toBe(true));
   expect(getErrorMessage(result.current.error)).toContain("404");
   expect(requests.map((r) => r.method)).toEqual(["GET"]);

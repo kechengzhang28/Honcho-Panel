@@ -21,7 +21,9 @@ export function ChatMessage({ sender, outgoing, content, timestamp }: ChatMessag
             <span className="text-[11px] text-[var(--color-text-muted)]">{timestamp}</span>
           )}
         </div>
-        <p className="text-sm text-[var(--color-text-primary)] whitespace-pre-wrap">{content}</p>
+        <p className="text-sm text-[var(--color-text-primary)] whitespace-pre-wrap [overflow-wrap:anywhere]">
+          {content}
+        </p>
       </div>
     </div>
   );

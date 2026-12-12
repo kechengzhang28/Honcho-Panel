@@ -36,7 +36,8 @@ The paths below are relative to `/v3/workspaces/{wid}`.
 | Read a representation | `POST /peers/{pid}/representation` | Defaults to including frequent items and up to 20 conclusions. |
 | Chat | `POST /peers/{pid}/chat` | Defaults to low reasoning effort. Refreshes peer and queue queries on success. |
 | Browse sessions | `POST /sessions/list` | Also used for recent sessions on the overview. |
-| Open a session | `GET /sessions/{sid}/context` | The timeline reads messages from the returned context. |
+| Read messages | `POST /sessions/{sid}/messages/list` | Fetches 50 messages per page with `reverse=true`. Page 1 holds the latest messages. Each page displays in chronological order. |
+| Read summaries | `GET /sessions/{sid}/summaries` | Loads short and long summaries independently of message pagination. |
 | Delete a session | `DELETE /sessions/{sid}` | Refreshes session queries on success. |
 | Browse conclusions | `POST /conclusions/list` | Workspace-wide list with page and size in the query string. |
 | Delete a conclusion | `DELETE /conclusions/{id}` | Refreshes conclusion queries on success. |
@@ -51,7 +52,7 @@ conclusion deletion. [Request tests](../src/test/sdk.test.ts) check the sequence
 
 Changing the active origin replaces the [SDK client and query cache](../src/lib/HonchoProvider.tsx).
 Regular queries allow 3 seconds per HTTP request, including body consumption.
-Context and representation allow 30 seconds. TanStack Query retries once with
+Summaries and representation allow 30 seconds. TanStack Query retries once with
 a 10-second limit after a timeout, connection failure or HTTP 500, 502, 503 or
 504. Timeouts retry immediately. Other transient errors wait one second.
 When a refresh still fails with a transient error, the panel keeps the cached
@@ -92,5 +93,4 @@ the corresponding actions.
 | Hook | Request relative to the workspace | Details |
 | --- | --- | --- |
 | `useConclusionSearch` | `POST /conclusions/query` | Semantic query with `query`, `top_k` and both `filters.observer_id` and `filters.observed_id`. |
-| `useMessageList` | `POST /sessions/{sid}/messages/list` | Paginated in reverse order. |
-| `useSendMessage` | `POST /sessions/{sid}/messages` | Invalidates messages, context and workspace queue on settlement, including failure. |
+| `useSendMessage` | `POST /sessions/{sid}/messages` | Invalidates messages, summaries and workspace queue on settlement, including failure. |

@@ -6,7 +6,7 @@ Explore your self-hosted [Honcho](https://github.com/plastic-labs/honcho) server
 
 - **Workspaces** — Check the processing queue and jump into recent sessions.
 - **Peers** — View peer cards and representations, or ask a peer questions in chat.
-- **Sessions** — Read message timelines and delete sessions.
+- **Sessions** — Browse full message histories, read summaries and delete sessions.
 - **Conclusions** — Filter the current page by text or observed peer and delete individual conclusions.
 
 The interface is available in English and Simplified Chinese.

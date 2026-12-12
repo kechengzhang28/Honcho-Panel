@@ -140,6 +140,11 @@ export interface SessionsTranslations {
   };
   id: string;
   summary: string;
+  longSummary: string;
+  summaryFailed: string;
+  older: string;
+  newer: string;
+  range: string;
   noMessages: string;
   noMessagesDesc: string;
   notFound: string;
