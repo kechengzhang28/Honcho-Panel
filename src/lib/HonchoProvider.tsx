@@ -1,6 +1,7 @@
 import { ConnectionError, HonchoError, TimeoutError } from "@honcho-ai/sdk";
 import {
   type DefaultOptions,
+  QueryCache,
   QueryClient,
   QueryClientProvider,
   type UseQueryOptions,
@@ -63,6 +64,15 @@ function Connection({ url, children, queries }: Props & { url: string }) {
   const [cache] = useState(
     () =>
       new QueryClient({
+        queryCache: new QueryCache({
+          onError(error, query) {
+            // Keep the error for the UI, but never fall back to rejected data
+            // if the next refresh also fails (e.g. 403 followed by 503).
+            if (query.state.data !== undefined && !isTransient(error)) {
+              query.setState({ data: undefined, dataUpdatedAt: 0 });
+            }
+          },
+        }),
         defaultOptions: {
           queries: {
             staleTime: 30000,

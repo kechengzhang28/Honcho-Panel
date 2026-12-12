@@ -89,6 +89,28 @@ it("retains cached sessions on transient refresh errors, retries and respects a 
   expect(requests).toHaveLength(5);
 });
 
+it.each([
+  401, 403, 404,
+])("does not revive cached sessions after HTTP %i followed by 503", async (status) => {
+  server.use(http.post(url, () => sessions("previous")));
+  openSessions();
+  await screen.findByText("previous");
+  for (const code of [status, 503]) {
+    server.use(http.post(url, () => HttpResponse.json({ detail: "error" }, { status: code })));
+    fireEvent.click(screen.getByText("Refresh"));
+    await screen.findByText(new RegExp(`HTTP ${code}`));
+    expect(screen.queryByText("previous")).toBeNull();
+    expect(screen.queryByText(/Some data could not be refreshed/)).toBeNull();
+  }
+  server.use(http.post(url, () => sessions("restored")));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("restored");
+  server.use(http.post(url, () => HttpResponse.error()));
+  fireEvent.click(screen.getByText("Refresh"));
+  await screen.findByText(/Some data could not be refreshed/);
+  screen.getByText("restored");
+});
+
 it("clears the session filter when navigating between workspaces", async () => {
   server.use(
     http.post(`${defaultApiOrigin}/v3/workspaces/:wid/sessions/list`, ({ params }) =>

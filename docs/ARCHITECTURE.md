@@ -71,7 +71,7 @@ See [API usage](API.md) for request paths and response handling.
 | API origin | Saving a different origin remounts the connection with a fresh SDK client and query cache in all builds. Late responses stay in the old cache. |
 | Workspace | [React Router](../src/App.tsx) supplies `wid`. [Shell](../src/components/layout/Shell.tsx) remounts the outlet and [Sidebar](../src/components/layout/Sidebar.tsx) removes queries for the previous workspace. |
 | Page or filter | Server request parameters belong in the query key. The URL holds browsing state. Drafts stay in component state. |
-| Mutation | Feature hooks invalidate affected queries. For example, deleting a session refreshes sessions in that workspace. |
+| Mutation | After a confirmed [deletion](../src/lib/deletion.ts), the panel cancels stale list reads, clears the deleted item's details and updates cached pages in the same workspace. Delete controls stay disabled while active lists refresh. |
 
 [WorkspaceEntry](../src/features/workspaces/WorkspaceEntry.tsx) opens the last
 workspace for the current API origin if it still exists, otherwise the first

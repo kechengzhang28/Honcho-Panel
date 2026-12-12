@@ -56,8 +56,9 @@ Summaries and representation allow 30 seconds. TanStack Query retries once with
 a 10-second limit after a timeout, connection failure or HTTP 500, 502, 503 or
 504. Timeouts retry immediately. Other transient errors wait one second.
 When a refresh still fails with a transient error, the panel keeps the cached
-result visible and offers to retry affected active queries. HTTP 4xx errors
-are displayed directly.
+result visible and offers to retry affected active queries. A non-transient
+error such as HTTP 403 or 404 clears the result for that query. A later
+network failure cannot restore it.
 
 Health checks (5 seconds), deletes and message sends (15 seconds), semantic
 search (30 seconds) and chat (60 seconds) never retry automatically. SDK
