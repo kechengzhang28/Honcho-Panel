@@ -42,9 +42,10 @@ client supplied by [HonchoProvider](../src/lib/HonchoProvider.tsx).
 flowchart TD
     Page[React page] --> Hook[Feature hook]
     Hook --> Query[TanStack Query]
-    Query --> Client["Panel client via useHoncho()"]
+    Query -->|usePanelQuery reads| Client["Panel client"]
+    Query -->|useHoncho mutations| Client
     Client --> High["SDK method: workspaces()"]
-    Client --> Resource["SDK resources: Peer, Session, WorkspaceConclusions, ConclusionsView"]
+    Client --> Resource["SDK resources: Peer, Session, WorkspaceConclusions"]
     Client --> HTTP["Public SDK transport: client.http"]
     High --> HTTP
     Resource --> HTTP
@@ -61,7 +62,7 @@ transport for specific endpoints. Keep those choices in the client module.
 For example, the [Conclusions page](../src/features/conclusions/ConclusionsPage.tsx)
 uses [a workspace-wide list](../src/features/conclusions/hooks.ts). It loads one
 page across observers without creating a peer. Text filtering is local to that
-page. The separate semantic search hook requires an observer pair.
+page.
 See [API usage](API.md) for request paths and response handling.
 
 ## State boundaries

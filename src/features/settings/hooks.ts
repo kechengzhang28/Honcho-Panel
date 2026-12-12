@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { configureApiUrl, testConnection, useApiAddress } from "@/lib/honcho";
-
-export function useApiUrl() {
-  return { apiUrl: useApiAddress(), saveApiUrl: configureApiUrl };
-}
+import { testConnection } from "@/lib/honcho";
 
 export function useConnectionTest() {
   const current = useRef<AbortController | null>(null);

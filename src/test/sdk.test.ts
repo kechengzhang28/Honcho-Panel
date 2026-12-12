@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
-import { useConclusionSearch, useDeleteConclusion } from "@/features/conclusions/hooks";
+import { useDeleteConclusion } from "@/features/conclusions/hooks";
 import { usePeerCard, usePeerChat, usePeerDetail, usePeerRepr } from "@/features/peers/hooks";
 import { useDeleteSession, useSessionSummaries } from "@/features/sessions/hooks";
 import { useWorkspaceList } from "@/features/workspaces/hooks";
@@ -175,20 +175,6 @@ it("reads a missing session once and reports the SDK status", async () => {
   await waitFor(() => expect(result.current.isError).toBe(true));
   expect(getErrorMessage(result.current.error)).toContain("404");
   expect(requests.map((r) => r.method)).toEqual(["GET"]);
-});
-
-it("queries a specific observer pair without creating either peer", async () => {
-  server.use(http.post(`${root}/conclusions/query`, () => HttpResponse.json([])));
-  const { result } = renderHook(() => useConclusionSearch("team"), { wrapper });
-  await act(async () => {
-    await result.current.mutateAsync({ query: "test", observerId: "a", observedId: "b" });
-  });
-  expect(requests).toHaveLength(1);
-  expect(await requests[0].json()).toEqual({
-    query: "test",
-    top_k: 10,
-    filters: { observer_id: "a", observed_id: "b" },
-  });
 });
 
 it.each([

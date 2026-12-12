@@ -36,7 +36,7 @@ read-only unless changes are requested.
 
 ## Features and fixes
 
-- Use the official TypeScript SDK through `useHoncho()`. Keep SDK HTTP calls
+- Use the official TypeScript SDK through `usePanelQuery` for reads and `useHoncho` for mutations. Keep SDK HTTP calls
   in `src/lib/honcho.ts`. Verify that reads and deletes cannot initialize a
   workspace, peer or session. Keep conclusion listing workspace-wide.
 - Include workspace ID and all request options in scoped query keys.

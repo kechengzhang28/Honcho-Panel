@@ -1,9 +1,7 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, ChevronDown, ExternalLink, Globe, Link2, Loader2 } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,42 +11,35 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import i18n from "@/i18n";
-import { isApiOrigin } from "@/lib/honcho";
+import { configureApiUrl, isApiOrigin, useApiAddress } from "@/lib/honcho";
 import { cn } from "@/lib/utils";
-import { useApiUrl, useConnectionTest } from "./hooks";
-
-const apiUrlSchema = z.object({
-  url: z.string().trim().refine(isApiOrigin),
-});
-
-type ApiUrlForm = z.infer<typeof apiUrlSchema>;
+import { useConnectionTest } from "./hooks";
 
 export function SettingsPage() {
   const { t } = useTranslation("settings");
   const { t: tc } = useTranslation("common");
-  const { apiUrl, saveApiUrl } = useApiUrl();
+  const apiUrl = useApiAddress();
   const { isTesting, isConnected, test, reset } = useConnectionTest();
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    formState: { errors },
-  } = useForm<ApiUrlForm>({
-    resolver: zodResolver(apiUrlSchema),
-    defaultValues: { url: apiUrl },
-  });
+  const input = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState(apiUrl);
+  const [validated, setValidated] = useState(false);
+  const url = draft.trim();
+  const invalid = validated && !isApiOrigin(url);
 
-  const currentUrl = watch("url");
-
-  const onSave = (data: ApiUrlForm) => {
-    saveApiUrl(data.url);
-    toast.success(t("saved", { url: new URL(data.url).origin }));
-  };
-
-  const onTest = handleSubmit(async ({ url }) => {
-    await test(url);
-  });
+  function submit(action: "test" | "save") {
+    setValidated(true);
+    if (!isApiOrigin(url)) {
+      input.current?.focus();
+      return;
+    }
+    if (action === "test") {
+      void test(url);
+      return;
+    }
+    configureApiUrl(url);
+    toast.success(t("saved", { url: new URL(url).origin }));
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -62,7 +53,13 @@ export function SettingsPage() {
           <p className="text-sm text-[var(--color-text-secondary)]">{t("apiDesc")}</p>
         </div>
 
-        <form onSubmit={handleSubmit(onSave)} className="space-y-5">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit("save");
+          }}
+          className="space-y-5"
+        >
           <div className="space-y-1.5">
             <label
               htmlFor="api-url"
@@ -74,17 +71,24 @@ export function SettingsPage() {
               <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
               <Input
                 id="api-url"
-                {...register("url", { onChange: reset })}
+                ref={input}
+                name="url"
+                value={draft}
+                aria-invalid={invalid}
+                onChange={(event) => {
+                  reset();
+                  setDraft(event.target.value);
+                }}
                 placeholder={t("apiUrlPlaceholder")}
                 className="pl-10 font-mono text-sm"
               />
             </div>
-            {errors.url && (
+            {invalid && (
               <p className="text-sm text-[var(--color-destructive)]">{t("invalidApiUrl")}</p>
             )}
           </div>
 
-          {(isConnected === true || isConnected === false) && (
+          {isConnected !== null && (
             <div className="flex items-center gap-2">
               <span
                 className={cn(
@@ -93,13 +97,18 @@ export function SettingsPage() {
                 )}
               />
               <span className="text-sm text-[var(--color-text-secondary)]">
-                {isConnected ? t("connected") : t("disconnected", { url: currentUrl })}
+                {isConnected ? t("connected") : t("disconnected", { url })}
               </span>
             </div>
           )}
 
           <div className="flex items-center gap-3">
-            <Button type="button" variant="outline" onClick={onTest} disabled={isTesting}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => submit("test")}
+              disabled={isTesting}
+            >
               {isTesting && <Loader2 className="h-4 w-4 animate-spin" />}
               {tc("button.test")}
             </Button>
