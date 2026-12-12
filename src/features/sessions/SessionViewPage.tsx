@@ -1,5 +1,5 @@
 import { NotFoundError } from "@honcho-ai/sdk";
-import { Calendar, FileQuestion, MessageSquare, User } from "lucide-react";
+import { FileQuestion, MessageSquare } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { BackLink } from "@/components/shared/BackLink";
@@ -12,7 +12,7 @@ import { useSessionContext } from "./hooks";
 
 export function SessionViewPage() {
   const { wid = "default", sid = "" } = useParams();
-  const { t } = useTranslation("sessions");
+  const { t, i18n } = useTranslation("sessions");
 
   const { data: context, isLoading, isError, error, refetch } = useSessionContext(wid, sid);
 
@@ -32,9 +32,6 @@ export function SessionViewPage() {
 
   const messages = context?.messages ?? [];
   const msgCount = messages.length;
-  const peerId = messages[0]?.peerId;
-  const firstPeerId = peerId ?? "user";
-  const createdAt = messages[0]?.createdAt;
 
   return (
     <div className="space-y-4">
@@ -43,22 +40,10 @@ export function SessionViewPage() {
       <div>
         <h1 className="text-2xl font-semibold text-[var(--color-text-primary)]">{sid}</h1>
         <div className="mt-2 flex items-center gap-6 text-[13px] text-[var(--color-text-secondary)]">
-          {peerId && (
-            <span className="flex items-center gap-1.5">
-              <User className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-              {t("info.peer", { peer: peerId })}
-            </span>
-          )}
           <span className="flex items-center gap-1.5">
             <MessageSquare className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
             {t("info.messages", { count: msgCount })}
           </span>
-          {createdAt && (
-            <span className="flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-              {t("info.created", { date: new Date(createdAt).toLocaleString() })}
-            </span>
-          )}
         </div>
       </div>
 
@@ -81,11 +66,13 @@ export function SessionViewPage() {
             description={t("noMessagesDesc")}
           />
         ) : (
-          messages.map((msg, i) => (
+          messages.map((msg) => (
             <ChatMessage
-              // biome-ignore lint/suspicious/noArrayIndexKey: messages have no stable id
-              key={i}
-              role={msg.peerId === firstPeerId ? "user" : "assistant"}
+              key={msg.id}
+              sender={msg.peerId || t("info.unknownPeer")}
+              timestamp={
+                msg.createdAt ? new Date(msg.createdAt).toLocaleString(i18n.language) : undefined
+              }
               content={msg.content}
             />
           ))

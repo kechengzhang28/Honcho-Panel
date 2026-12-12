@@ -16,11 +16,32 @@ export function PeerDetailPage() {
   const { wid = "default", pid = "" } = useParams();
   const { t } = useTranslation("peers");
 
+  const { data: peer, isLoading, isError, error, refetch } = usePeerDetail(wid, pid);
+  const back = <BackLink href={`/workspaces/${wid}?tab=peers`}>{t("backToList")}</BackLink>;
+  if (isLoading) return <TextSkeleton lines={4} />;
+  if (isError)
+    return (
+      <>
+        {back}
+        <ErrorState error={error} onRetry={() => refetch()} />
+      </>
+    );
+  if (!peer)
+    return (
+      <>
+        {back}
+        <ErrorState
+          title={t("notFound")}
+          description={t("notFoundDesc", { id: pid })}
+          onRetry={() => refetch()}
+        />
+      </>
+    );
   return (
     <div className="space-y-4">
-      <BackLink href={`/workspaces/${wid}?tab=peers`}>{t("backToList")}</BackLink>
+      {back}
 
-      <PeerHeader workspaceId={wid} peerId={pid} />
+      <PeerHeader peerId={pid} createdAt={peer.createdAt} />
 
       <Tabs key={JSON.stringify([wid, pid])} defaultValue="representation">
         <TabsList>
@@ -52,15 +73,8 @@ export function PeerDetailPage() {
   );
 }
 
-function PeerHeader({ workspaceId, peerId }: { workspaceId: string; peerId: string }) {
-  const { data: peer, isLoading } = usePeerDetail(workspaceId, peerId);
-  const { t } = useTranslation("peers");
-
-  if (isLoading)
-    return (
-      <div className="h-20 rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg-secondary)] animate-pulse" />
-    );
-
+function PeerHeader({ peerId, createdAt }: { peerId: string; createdAt?: string }) {
+  const { t, i18n } = useTranslation("peers");
   const initials = (peerId || "?").slice(0, 2).toUpperCase();
 
   return (
@@ -71,10 +85,10 @@ function PeerHeader({ workspaceId, peerId }: { workspaceId: string; peerId: stri
       <div>
         <h1 className="text-xl font-semibold text-[var(--color-text-primary)]">{peerId}</h1>
         <div className="mt-1 flex items-center gap-3 text-[13px] text-[var(--color-text-secondary)]">
-          {peer?.createdAt && (
+          {createdAt && (
             <span className="flex items-center gap-1">
               <CalendarDays className="h-3 w-3 text-[var(--color-text-muted)]" />
-              {t("header.created", { date: new Date(peer.createdAt).toLocaleDateString() })}
+              {t("header.created", { date: new Date(createdAt).toLocaleDateString(i18n.language) })}
             </span>
           )}
         </div>
@@ -168,8 +182,13 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
       ) : (
         <div className="space-y-3">
           {messages.map((msg, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: messages have no stable id
-            <ChatMessage key={i} role={msg.role} content={msg.content} />
+            <ChatMessage
+              // biome-ignore lint/suspicious/noArrayIndexKey: local chat only appends messages
+              key={i}
+              sender={msg.role === "user" ? t("chat.user") : t("chat.assistant")}
+              outgoing={msg.role === "user"}
+              content={msg.content}
+            />
           ))}
         </div>
       )}
@@ -188,7 +207,12 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSend()}
+          onKeyDown={(e) =>
+            e.key === "Enter" &&
+            !e.nativeEvent.isComposing &&
+            e.nativeEvent.keyCode !== 229 &&
+            handleSend()
+          }
           placeholder={t("chat.placeholder")}
           disabled={chatMutation.isPending}
         />

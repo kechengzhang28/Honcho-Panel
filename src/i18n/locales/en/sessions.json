@@ -8,17 +8,18 @@
   "view": "Session View",
   "backToList": "Back to Sessions",
   "info": {
-    "peer": "Peer: {{peer}}",
-    "messages": "{{count}} Messages",
-    "created": "Created: {{date}}"
+    "messages": "Messages in context: {{count}}",
+    "unknownPeer": "Unknown peer"
   },
   "summary": "Summary",
   "noMessages": "No messages yet",
-  "noMessagesDesc": "Send a message to start the conversation.",
+  "noMessagesDesc": "The current context contains no messages.",
   "notFound": "Session not found",
   "notFoundDesc": "It may have been deleted.",
   "sendFailed": "Failed to send message",
   "messagePlaceholder": "Type a message...",
   "deleteConfirmTitle": "Delete Session",
-  "deleteConfirmDesc": "Delete \"{{id}}\"? This action cannot be undone."
+  "deleteConfirmDesc": "Delete \"{{id}}\"? This action cannot be undone.",
+  "id": "Session ID",
+  "deleted": "Session deleted"
 }

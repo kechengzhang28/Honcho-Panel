@@ -17,5 +17,6 @@
     "oldest": "Oldest"
   },
   "deleteConfirmTitle": "Delete Conclusion",
-  "deleteConfirmDesc": "Delete this conclusion? This action cannot be undone."
+  "deleteConfirmDesc": "Delete this conclusion? This action cannot be undone.",
+  "deleted": "Conclusion deleted"
 }

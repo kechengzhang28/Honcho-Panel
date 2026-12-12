@@ -27,23 +27,28 @@ it("renders the session summary and messages from one read-only context request"
     http.get(url, () =>
       HttpResponse.json({
         summary: { content: "Travel plans" },
-        messages: ["alice", "bob"].map((peer_id, index) => ({
+        messages: ["alice", "bob", "carol"].map((peer_id, index) => ({
           id: String(index),
           peer_id,
           session_id: "chat",
           workspace_id: "team",
           created_at: "2026-01-01T00:00:00Z",
-          content: index ? "Sydney" : "Where?",
+          content: ["Where?", "Sydney", "When?"][index],
         })),
       }),
     ),
   );
   renderSession();
   await screen.findByText("Travel plans");
-  screen.getByText("Peer: alice");
+  screen.getByText("Messages in context: 3");
+  screen.getByText("alice");
+  screen.getByText("bob");
+  screen.getByText("carol");
+  const timestamp = new Date("2026-01-01T00:00:00Z").toLocaleString("en");
+  expect(screen.getAllByText(timestamp)).toHaveLength(3);
   screen.getByText("Where?");
   screen.getByText("Sydney");
-  screen.getByText("Assistant");
+  expect(screen.queryByText("Assistant")).toBeNull();
   expect(requests.map((r) => [r.method, new URL(r.url).pathname])).toEqual([["GET", path]]);
 });
 

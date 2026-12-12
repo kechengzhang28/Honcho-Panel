@@ -2,7 +2,7 @@
   "sidebar": {
     "brand": "Honcho Panel",
     "overview": "Overview",
-    "peers": "Entities",
+    "peers": "Peers",
     "sessions": "Sessions",
     "conclusions": "Conclusions",
     "settings": "Settings"
@@ -19,7 +19,9 @@
     "next": "Next",
     "clear": "Clear",
     "search": "Search",
-    "retry": "Try again"
+    "retry": "Try again",
+    "reload": "Reload page",
+    "close": "Close"
   },
   "table": {
     "column": {
@@ -42,7 +44,10 @@
   "error": {
     "somethingWentWrong": "Something went wrong",
     "unexpectedError": "An unexpected error occurred. Please try again.",
-    "cannotReach": "Cannot reach Honcho server. Check the API URL in Settings."
+    "cannotReach": "Cannot reach Honcho server. Check the API URL in Settings.",
+    "workspaces": "Could not load workspaces",
+    "pageNotFound": "Page not found",
+    "invalidLink": "Check the address or choose a page in the sidebar."
   },
   "pagination": {
     "pageOf": "Page {{page}} of {{total}}"

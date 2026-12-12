@@ -24,7 +24,7 @@ export function SessionListPage() {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const { t } = useTranslation("sessions");
+  const { t, i18n } = useTranslation("sessions");
   const { t: tc } = useTranslation("common");
 
   const { data, isLoading, isError, error, refetch } = useSessionList(wid, page);
@@ -78,7 +78,7 @@ export function SessionListPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead>Session ID</TableHead>
+                <TableHead>{t("id")}</TableHead>
                 <TableHead className="w-36">{tc("table.column.created")}</TableHead>
                 <TableHead className="w-24 text-center">{tc("table.column.status")}</TableHead>
                 <TableHead className="w-24 text-center">{tc("table.column.actions")}</TableHead>
@@ -96,7 +96,7 @@ export function SessionListPage() {
                     </Link>
                   </TableCell>
                   <TableCell className="w-36 text-sm text-[var(--color-text-secondary)]">
-                    {new Date(s.createdAt ?? "").toLocaleDateString()}
+                    {s.createdAt ? new Date(s.createdAt).toLocaleDateString(i18n.language) : "—"}
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant={(s.isActive ?? false) ? "success" : "secondary"}>

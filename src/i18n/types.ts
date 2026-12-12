@@ -20,6 +20,8 @@ export interface CommonTranslations {
     clear: string;
     search: string;
     retry: string;
+    reload: string;
+    close: string;
   };
   table: {
     column: {
@@ -43,6 +45,9 @@ export interface CommonTranslations {
     somethingWentWrong: string;
     unexpectedError: string;
     cannotReach: string;
+    workspaces: string;
+    pageNotFound: string;
+    invalidLink: string;
   };
   pagination: {
     pageOf: string;
@@ -57,8 +62,8 @@ export interface OverviewTranslations {
     sessionsDesc: string;
     peers: string;
     peersDesc: string;
-    messages: string;
-    messagesDesc: string;
+    workUnits: string;
+    workUnitsDesc: string;
     queueLength: string;
     queueLengthDesc: string;
   };
@@ -84,6 +89,9 @@ export interface PeersTranslations {
   noSearchResults: string;
   noSearchResultsDesc: string;
   detail: string;
+  id: string;
+  notFound: string;
+  notFoundDesc: string;
   backToList: string;
   header: {
     sessions: string;
@@ -103,6 +111,8 @@ export interface PeersTranslations {
     noCardDesc: string;
   };
   chat: {
+    user: string;
+    assistant: string;
     placeholder: string;
     emptyTitle: string;
     emptyDesc: string;
@@ -121,10 +131,10 @@ export interface SessionsTranslations {
   view: string;
   backToList: string;
   info: {
-    peer: string;
     messages: string;
-    created: string;
+    unknownPeer: string;
   };
+  id: string;
   summary: string;
   noMessages: string;
   noMessagesDesc: string;
@@ -132,6 +142,7 @@ export interface SessionsTranslations {
   notFoundDesc: string;
   sendFailed: string;
   messagePlaceholder: string;
+  deleted: string;
   deleteConfirmTitle: string;
   deleteConfirmDesc: string;
 }
@@ -154,6 +165,7 @@ export interface ConclusionsTranslations {
     newest: string;
     oldest: string;
   };
+  deleted: string;
   deleteConfirmTitle: string;
   deleteConfirmDesc: string;
 }

@@ -7,7 +7,7 @@
   "noSearchResults": "未找到匹配 \"{{query}}\" 的实体",
   "noSearchResultsDesc": "请尝试其他搜索词。",
   "detail": "实体详情",
-  "backToList": "返回 Peer 列表",
+  "backToList": "返回实体列表",
   "header": {
     "sessions": "{{count}} 个会话",
     "created": "创建于 {{date}}"
@@ -22,14 +22,19 @@
     "noRepresentationDesc": "Deriver 正在后台处理消息。"
   },
   "card": {
-    "noCard": "暂无 Peer 名片",
-    "noCardDesc": "Peer 名片由 Deriver 自动生成。"
+    "noCard": "暂无实体名片",
+    "noCardDesc": "实体名片由 Deriver 自动生成。"
   },
   "chat": {
-    "placeholder": "询问关于此 Peer 的问题...",
-    "emptyTitle": "询问关于此 Peer 的问题",
+    "placeholder": "询问关于此实体的问题...",
+    "emptyTitle": "询问关于此实体的问题",
     "emptyDesc": "Honcho 将搜索其记忆并提供推理。",
     "reasoningTimeout": "推理耗时较长",
-    "reasoningTimeoutDesc": "Deriver 可能正在处理大量积压任务。"
-  }
+    "reasoningTimeoutDesc": "Deriver 可能正在处理大量积压任务。",
+    "user": "你",
+    "assistant": "助手"
+  },
+  "id": "实体 ID",
+  "notFound": "未找到实体",
+  "notFoundDesc": "当前工作区中找不到实体 {{id}}。"
 }

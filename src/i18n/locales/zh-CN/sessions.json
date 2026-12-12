@@ -3,22 +3,23 @@
   "workspace": "工作区: {{wid}}",
   "searchPlaceholder": "搜索会话...",
   "noSessions": "暂无会话",
-  "noSessionsDesc": "Peers 交互时会自动创建会话。",
+  "noSessionsDesc": "实体交互时会自动创建会话。",
   "noSearchResults": "未找到匹配 \"{{query}}\" 的会话",
   "view": "会话详情",
   "backToList": "返回会话列表",
   "info": {
-    "peer": "Peer: {{peer}}",
-    "messages": "{{count}} 条消息",
-    "created": "创建于: {{date}}"
+    "messages": "上下文消息数：{{count}}",
+    "unknownPeer": "未知实体"
   },
   "summary": "摘要",
   "noMessages": "暂无消息",
-  "noMessagesDesc": "发送一条消息开始对话。",
+  "noMessagesDesc": "当前上下文中没有消息。",
   "notFound": "未找到会话",
   "notFoundDesc": "该会话可能已被删除。",
   "sendFailed": "发送消息失败",
   "messagePlaceholder": "输入消息...",
   "deleteConfirmTitle": "删除会话",
-  "deleteConfirmDesc": "删除 \"{{id}}\"？此操作无法撤消。"
+  "deleteConfirmDesc": "删除 \"{{id}}\"？此操作无法撤消。",
+  "id": "会话 ID",
+  "deleted": "会话已删除"
 }

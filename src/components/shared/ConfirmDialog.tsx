@@ -1,5 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,12 +24,13 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   title,
   description,
-  confirmLabel = "Delete",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   variant = "destructive",
   onConfirm,
   children,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
 
   const handleConfirm = () => {
@@ -53,10 +55,10 @@ export function ConfirmDialog({
         </DialogHeader>
         <div className="flex justify-end gap-3 mt-2">
           <Button variant="outline" onClick={() => setOpen(false)}>
-            {cancelLabel}
+            {cancelLabel ?? t("button.cancel")}
           </Button>
           <Button variant={variant} onClick={handleConfirm}>
-            {confirmLabel}
+            {confirmLabel ?? t("button.delete")}
           </Button>
         </div>
       </DialogContent>

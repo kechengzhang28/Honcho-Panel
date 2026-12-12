@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import i18n from "@/i18n";
 import { useHoncho } from "@/lib/HonchoProvider";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -40,7 +41,7 @@ export function useDeleteConclusion(workspaceId: string) {
     mutationFn: (conclusionId: string) => client.deleteConclusion(workspaceId, conclusionId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId, "conclusions"] });
-      toast.success("Conclusion deleted");
+      toast.success(i18n.t("conclusions:deleted"));
     },
     onError: (error) => {
       toast.error(getErrorMessage(error));

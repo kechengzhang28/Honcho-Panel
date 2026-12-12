@@ -76,7 +76,7 @@ export function ConclusionsPage() {
       <div className="flex items-center justify-between">
         <DropdownMenu>
           <DropdownMenuTrigger className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-3 py-2 text-sm text-[var(--color-text-primary)]">
-            {observedFilter ? `Observed: ${observedFilter}` : t("filter.allPeers")}
+            {observedFilter ? t("observed", { id: observedFilter }) : t("filter.allPeers")}
             <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
