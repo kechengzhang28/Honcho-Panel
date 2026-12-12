@@ -146,3 +146,19 @@ it("opens a bookmarked peer card directly with a safe list fallback", async () =
   );
   expect(requests).toHaveLength(2);
 });
+
+it.each([
+  ["peers", "No peers found"],
+  ["sessions", "No sessions yet"],
+  ["conclusions", "No conclusions yet"],
+])("shows an empty %s page even with a bookmarked search", async (tab, title) => {
+  server.use(
+    http.post(`${api}/${tab}/list`, () =>
+      HttpResponse.json({ items: [], total: 0, page: 1, size: 20, pages: 0 }),
+    ),
+  );
+  const router = open(`${workspace}?tab=${tab}&q=missing&page=9007199254740992`);
+  await screen.findByText(title);
+  expect(router.state.location.search).toBe(`?tab=${tab}&q=missing`);
+  expect(new URL(requests[0].url).searchParams.get("page")).toBe("1");
+});

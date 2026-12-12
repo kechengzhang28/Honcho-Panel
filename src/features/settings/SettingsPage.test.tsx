@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
+import { Toaster } from "sonner";
 import { expect, it } from "vitest";
 import i18n from "@/i18n";
+import { defaultApiOrigin, getApiAddress } from "@/lib/honcho";
 import { createQueryWrapper } from "@/test/query";
 import { requests, server } from "@/test/setup";
 import { SettingsPage } from "./SettingsPage";
@@ -37,4 +39,20 @@ it("tests the draft, clears stale feedback on edit and saves only the submitted 
   fireEvent.click(screen.getByRole("button", { name: i18n.t("common:button.save") }));
   expect(localStorage.getItem("honcho_api_url")).toBe("https://saved.example.test");
   expect(requests.map((request) => request.url)).toEqual([`${origin}/health`]);
+});
+
+it("allows undo after saving an unreachable origin without requiring a successful probe", async () => {
+  server.use(http.get(`${origin}/health`, () => HttpResponse.error()));
+  render(<Toaster />);
+  render(<SettingsPage />, { wrapper: createQueryWrapper() });
+  editAddress(origin);
+  fireEvent.click(screen.getByRole("button", { name: "Test Connection" }));
+  await screen.findByText(/Could not connect/);
+  expect(getApiAddress()).toBe(defaultApiOrigin);
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(getApiAddress()).toBe(origin);
+  fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+  expect(getApiAddress()).toBe(defaultApiOrigin);
+  screen.getByDisplayValue(defaultApiOrigin);
+  expect(requests).toHaveLength(1);
 });

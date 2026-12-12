@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { StrictMode } from "react";
-import { Link, MemoryRouter, Route, Routes } from "react-router";
+import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { expect, it, vi } from "vitest";
 import { useSessionList } from "@/features/sessions/hooks";
 import { SessionListPage } from "@/features/sessions/SessionListPage";
@@ -222,3 +222,45 @@ it("clears the session filter when navigating between workspaces", async () => {
   expect(screen.queryByDisplayValue("alpha")).toBeNull();
   expect(screen.queryByText("alpha-session")).toBeNull();
 });
+
+it("starts each detail at the top and restores each history entry on Back", () => {
+  render(
+    <MemoryRouter initialEntries={["/workspaces/alpha?tab=conclusions&page=2"]}>
+      <Routes>
+        <Route element={<Shell />}>
+          <Route
+            path="/workspaces/:wid"
+            element={<Link to="/workspaces/alpha/sessions/chat">Chat</Link>}
+          />
+          <Route
+            path="/workspaces/:wid/sessions/:sid"
+            element={<Link to="/workspaces/alpha/peers/alice">Alice</Link>}
+          />
+          <Route path="/workspaces/:wid/peers/:pid" element={<p>Profile</p>} />
+        </Route>
+      </Routes>
+      <Back />
+    </MemoryRouter>,
+    { wrapper: createQueryWrapper() },
+  );
+  const main = screen.getByRole("main");
+  fireEvent.scroll(main, { target: { scrollTop: 700 } });
+  fireEvent.click(screen.getByText("Chat"));
+  expect(main.scrollTop).toBe(0);
+  fireEvent.scroll(main, { target: { scrollTop: 320 } });
+  fireEvent.click(screen.getByText("Alice"));
+  expect(main.scrollTop).toBe(0);
+  fireEvent.click(screen.getByText("Back"));
+  expect(main.scrollTop).toBe(320);
+  fireEvent.click(screen.getByText("Back"));
+  expect(main.scrollTop).toBe(700);
+});
+
+function Back() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Back
+    </button>
+  );
+}

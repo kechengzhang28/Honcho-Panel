@@ -29,7 +29,7 @@ export function SearchBox({
         onChange={onChange}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
-        className="flex-1 border-none bg-transparent text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-muted)]"
+        className="min-w-0 flex-1 border-none bg-transparent text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-muted)]"
       />
     </div>
   );

@@ -13,7 +13,7 @@ export function ListPagination({
   const { t } = useTranslation("common");
   if (!pages || pages <= 1) return null;
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex flex-wrap gap-2 items-center justify-between">
       <p className="text-sm text-[var(--color-text-secondary)]">
         {t("pagination.pageOf", { page, total: pages })}
       </p>

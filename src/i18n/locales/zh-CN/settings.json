@@ -15,5 +15,7 @@
   "licenseLabel": "许可证",
   "repositoryLabel": "仓库",
   "openGitHub": "在 GitHub 上查看",
+  "undo": "撤销",
+  "saveFailed": "无法保存服务器地址，请检查浏览器存储设置后重试。",
   "saved": "已保存服务器地址 {{url}}"
 }

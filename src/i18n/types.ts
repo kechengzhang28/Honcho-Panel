@@ -180,6 +180,8 @@ export interface ConclusionsTranslations {
 export interface SettingsTranslations {
   title: string;
   saved: string;
+  undo: string;
+  saveFailed: string;
   apiTitle: string;
   apiDesc: string;
   apiUrlLabel: string;

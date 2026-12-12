@@ -54,7 +54,7 @@ export function PeerListPage() {
       ) : blockingError ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
-        search ? (
+        peers.length > 0 ? (
           <EmptyState
             icon={SearchX}
             title={t("noSearchResults", { query: search })}
@@ -81,7 +81,7 @@ export function PeerListPage() {
                     {peer.id}
                   </Link>
                 </TableCell>
-                <TableCell className="w-36 text-sm text-[var(--color-text-secondary)]">
+                <TableCell className="sm:w-36 whitespace-nowrap text-sm text-[var(--color-text-secondary)]">
                   {peer.createdAt
                     ? new Date(peer.createdAt).toLocaleDateString(i18n.language)
                     : "—"}

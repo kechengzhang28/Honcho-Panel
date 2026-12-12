@@ -64,7 +64,7 @@ export function PeerDetailPage() {
           setParams(next, { replace: true, state });
         }}
       >
-        <TabsList>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="representation">
             <FileText className="h-4 w-4 mr-2" />
             {t("tabs.representation")}
@@ -95,11 +95,14 @@ export function PeerDetailPage() {
 
 function PeerHeader({ peerId, createdAt }: { peerId: string; createdAt?: string }) {
   const { t, i18n } = useTranslation("peers");
-  const initials = (peerId || "?").slice(0, 2).toUpperCase();
+  const initials = Array.from(peerId || "?")
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   return (
     <div className="flex items-center gap-4 rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-5">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-base font-semibold text-[var(--color-primary)]">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-base font-semibold text-[var(--color-primary)]">
         {initials}
       </div>
       <div>
@@ -184,6 +187,10 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
     chatMutation.mutate(
       { query },
       {
+        onError() {
+          setInput(input);
+          setMessages((prev) => prev.slice(0, -1));
+        },
         onSuccess(result) {
           if (result) setMessages((prev) => [...prev, { role: "assistant", content: result }]);
         },
@@ -193,7 +200,7 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
 
   return (
     <div className="space-y-4">
-      {messages.length === 0 ? (
+      {messages.length === 0 && !chatMutation.isError ? (
         <EmptyState
           icon={MessageCircle}
           title={t("chat.emptyTitle")}
@@ -225,6 +232,7 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
 
       <div className="flex gap-2">
         <Input
+          className="min-w-0"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) =>
