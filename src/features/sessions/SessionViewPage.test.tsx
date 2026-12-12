@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { defaultApiOrigin } from "@/lib/honcho";
 import "@/i18n";
 import { HonchoProvider } from "@/lib/HonchoProvider";
@@ -53,9 +53,39 @@ it("renders the session summary and messages from one read-only context request"
   expect(requests.map((r) => [r.method, new URL(r.url).pathname])).toEqual([["GET", path]]);
 });
 
+it("allows 30 seconds for context, retries once for 10 seconds and allows manual recovery", async () => {
+  server.use(
+    http.get(url, async ({ request }) => {
+      await new Promise((resolve) => request.signal.addEventListener("abort", resolve));
+      return HttpResponse.error();
+    }),
+  );
+  vi.useFakeTimers();
+  try {
+    renderSession();
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    screen.getByText(/Still waiting for Honcho/);
+    await act(() => vi.advanceTimersByTimeAsync(25990));
+    expect(requests).toHaveLength(1);
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    expect(requests).toHaveLength(2);
+    expect(screen.queryByText(/The request timed out/)).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(10000));
+    screen.getByText(/The request timed out/);
+    expect(screen.queryByText(/Still waiting for Honcho/)).toBeNull();
+    expect(requests).toHaveLength(2);
+  } finally {
+    vi.useRealTimers();
+  }
+  server.use(http.get(url, () => HttpResponse.json({ messages: [] })));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("No messages yet");
+  expect(requests).toHaveLength(3);
+});
+
 it.each([
   [404, 1],
-  [503, 4],
+  [503, 2],
 ])("makes the expected number of requests on HTTP %i and recovers on manual retry", async (status, attempts) => {
   server.use(http.get(url, () => HttpResponse.json({ detail: "unavailable" }, { status })));
   renderSession();

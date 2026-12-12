@@ -14,11 +14,11 @@ export function SessionViewPage() {
   const { wid = "default", sid = "" } = useParams();
   const { t, i18n } = useTranslation("sessions");
 
-  const { data: context, isLoading, isError, error, refetch } = useSessionContext(wid, sid);
+  const { data: context, isLoading, blockingError, error, refetch } = useSessionContext(wid, sid);
 
   if (isLoading) return <MessageSkeleton count={5} />;
 
-  if (isError) {
+  if (blockingError) {
     return (
       <ErrorState
         icon={FileQuestion}

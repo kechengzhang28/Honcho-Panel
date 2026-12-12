@@ -36,16 +36,19 @@
     "disconnected": "连接已断开",
     "active": "活跃",
     "inactive": "不活跃",
-    "loading": "加载中..."
+    "loading": "加载中...",
+    "slow": "仍在等待 Honcho 响应。你可以先查看其他页面。"
   },
   "empty": {
     "noWorkspaces": "暂无工作区",
     "workspaceHint": "请先通过 Honcho SDK 创建工作区，然后重试。也可以在设置中切换服务器。"
   },
   "error": {
+    "refreshFailed": "部分数据刷新失败，正在显示上次加载的内容。",
     "somethingWentWrong": "出了点问题",
     "unexpectedError": "发生了意外错误。请重试。",
     "cannotReach": "无法连接到 Honcho 服务器。请在设置中检查 API URL。",
+    "timeout": "请求超时，请检查与 Honcho 的连接。如果刚才修改了数据，请先确认是否已生效再重试。",
     "workspaces": "无法加载工作区列表",
     "pageNotFound": "找不到该页面",
     "invalidLink": "请检查地址或从侧边栏选择页面。"

@@ -25,7 +25,7 @@ export function PeerListPage() {
   const { t, i18n } = useTranslation("peers");
   const { t: tc } = useTranslation("common");
 
-  const { data, isLoading, isError, error, refetch } = usePeerList(wid, page);
+  const { data, isLoading, blockingError, error, refetch } = usePeerList(wid, page);
 
   const peers = data?.items ?? [];
   const totalPages = data?.pages ?? 1;
@@ -51,7 +51,7 @@ export function PeerListPage() {
         <div className="space-y-3">
           <TableRowSkeleton rows={6} />
         </div>
-      ) : isError ? (
+      ) : blockingError ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
         search ? (

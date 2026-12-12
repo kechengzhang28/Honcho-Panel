@@ -50,8 +50,18 @@ writes, [the client](../src/lib/honcho.ts) binds SDK resources directly to
 conclusion deletion. [Request tests](../src/test/sdk.test.ts) check the sequence.
 
 Changing the active origin replaces the [SDK client and query cache](../src/lib/HonchoProvider.tsx).
-TanStack Query retries reads up to three times, skipping HTTP 4xx responses.
-SDK retries are disabled. The SDK preserves
+Regular queries allow 3 seconds per HTTP request, including body consumption.
+Context and representation allow 30 seconds. TanStack Query retries once with
+a 10-second limit after a timeout, connection failure or HTTP 500, 502, 503 or
+504. Timeouts retry immediately. Other transient errors wait one second.
+When a refresh still fails with a transient error, the panel keeps the cached
+result visible and offers to retry affected active queries. HTTP 4xx errors
+are displayed directly.
+
+Health checks (5 seconds), deletes and message sends (15 seconds), semantic
+search (30 seconds) and chat (60 seconds) never retry automatically. SDK
+retries are disabled. Check the server state before repeating a timed-out write.
+The SDK preserves
 structured error messages but may return only the HTTP status for plain text.
 
 ## Conclusions

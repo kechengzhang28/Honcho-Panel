@@ -16,10 +16,10 @@ export function PeerDetailPage() {
   const { wid = "default", pid = "" } = useParams();
   const { t } = useTranslation("peers");
 
-  const { data: peer, isLoading, isError, error, refetch } = usePeerDetail(wid, pid);
+  const { data: peer, isLoading, blockingError, error, refetch } = usePeerDetail(wid, pid);
   const back = <BackLink href={`/workspaces/${wid}?tab=peers`}>{t("backToList")}</BackLink>;
   if (isLoading) return <TextSkeleton lines={4} />;
-  if (isError)
+  if (blockingError)
     return (
       <>
         {back}
@@ -98,11 +98,11 @@ function PeerHeader({ peerId, createdAt }: { peerId: string; createdAt?: string 
 }
 
 function RepresentationTab({ workspaceId, peerId }: { workspaceId: string; peerId: string }) {
-  const { data: repr, isLoading, isError, error, refetch } = usePeerRepr(workspaceId, peerId);
+  const { data: repr, isLoading, blockingError, error, refetch } = usePeerRepr(workspaceId, peerId);
   const { t } = useTranslation("peers");
 
   if (isLoading) return <TextSkeleton lines={6} />;
-  if (isError) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (blockingError) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (!repr) {
     return (
       <EmptyState
@@ -123,11 +123,11 @@ function RepresentationTab({ workspaceId, peerId }: { workspaceId: string; peerI
 }
 
 function CardTab({ workspaceId, peerId }: { workspaceId: string; peerId: string }) {
-  const { data: card, isLoading, isError, error, refetch } = usePeerCard(workspaceId, peerId);
+  const { data: card, isLoading, blockingError, error, refetch } = usePeerCard(workspaceId, peerId);
   const { t } = useTranslation("peers");
 
   if (isLoading) return <TextSkeleton lines={5} />;
-  if (isError) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (blockingError) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (!card || card.length === 0) {
     return <EmptyState icon={IdCard} title={t("card.noCard")} description={t("card.noCardDesc")} />;
   }

@@ -1,14 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import i18n from "@/i18n";
-import { useHoncho } from "@/lib/HonchoProvider";
+import { useHoncho, usePanelQuery } from "@/lib/HonchoProvider";
 import { getErrorMessage } from "@/lib/utils";
 
 export function useConclusionList(workspaceId: string, page: number, size = 20) {
-  const client = useHoncho();
-  return useQuery({
+  return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "conclusions", { page, size }],
-    queryFn: () => client.conclusions(workspaceId).list({ page, size, filters: {} }),
+    queryFn: (client) => client.conclusions(workspaceId).list({ page, size, filters: {} }),
     enabled: !!workspaceId,
   });
 }

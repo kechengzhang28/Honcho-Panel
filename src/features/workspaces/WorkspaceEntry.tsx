@@ -14,7 +14,7 @@ export function WorkspaceEntry() {
 
   return (
     <div className="text-center">
-      {query.isError ? (
+      {query.blockingError ? (
         <ErrorState
           title={t("error.workspaces")}
           error={query.error}

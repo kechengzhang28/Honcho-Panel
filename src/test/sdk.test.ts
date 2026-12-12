@@ -7,7 +7,8 @@ import { useConclusionSearch, useDeleteConclusion } from "@/features/conclusions
 import { usePeerCard, usePeerChat, usePeerDetail, usePeerRepr } from "@/features/peers/hooks";
 import { useDeleteSession, useSessionContext } from "@/features/sessions/hooks";
 import { useWorkspaceList } from "@/features/workspaces/hooks";
-import { configureApiUrl, defaultApiOrigin, testConnection } from "@/lib/honcho";
+import { HonchoProvider } from "@/lib/HonchoProvider";
+import { configureApiUrl, createPanelClient, defaultApiOrigin, testConnection } from "@/lib/honcho";
 import { getErrorMessage } from "@/lib/utils";
 import { createQueryWrapper } from "./query";
 import { requests, server } from "./setup";
@@ -16,6 +17,79 @@ const root = `${defaultApiOrigin}/v3/workspaces/team`;
 const wrapper = createQueryWrapper();
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+it("aborts a stalled peer list body even after headers arrive", async () => {
+  // Model the browser propagating abort to an already-open response stream.
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementationOnce(async (_, init) => {
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          init?.signal?.addEventListener("abort", () => controller.error(init.signal?.reason));
+        },
+      }),
+    );
+  });
+  vi.useFakeTimers();
+  try {
+    const pending = createPanelClient(defaultApiOrigin).peers("team", 1, 20);
+    const failure = expect(pending).rejects.toMatchObject({ name: "TimeoutError" });
+    await vi.advanceTimersByTimeAsync(3000);
+    await failure;
+    expect(fetch).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("does not replay a timed-out delete under the production retry policy", async () => {
+  server.use(
+    http.delete(`${root}/sessions/item`, async ({ request }) => {
+      await new Promise((resolve) => request.signal.addEventListener("abort", resolve));
+      return HttpResponse.error();
+    }),
+  );
+  vi.useFakeTimers();
+  try {
+    const { result } = renderHook(() => useDeleteSession("team"), { wrapper: HonchoProvider });
+    act(() => result.current.mutate("item"));
+    await act(() => vi.advanceTimersByTimeAsync(20000));
+    expect(result.current.error).toMatchObject({ name: "TimeoutError" });
+    expect(requests.map((r) => r.method)).toEqual(["DELETE"]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("keeps the new peer visible when the previous lookup times out", async () => {
+  server.use(
+    http.post(`${root}/peers/list`, async ({ request }) => {
+      const { filters } = (await request.json()) as { filters: { id: string } };
+      if (filters.id === "alice") {
+        await new Promise((resolve) => request.signal.addEventListener("abort", resolve));
+        return HttpResponse.error();
+      }
+      return HttpResponse.json({ items: [{ id: filters.id }] });
+    }),
+  );
+  vi.useFakeTimers();
+  try {
+    const { result, rerender } = renderHook((id) => usePeerDetail("team", id), {
+      initialProps: "alice",
+      wrapper: createQueryWrapper(),
+    });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(result.current.isLoading).toBe(true);
+    rerender("bob");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(result.current.data?.id).toBe("bob");
+    await act(() => vi.advanceTimersByTimeAsync(10000));
+    expect(result.current.data?.id).toBe("bob");
+    expect(result.current.error).toBeNull();
+    expect(requests).toHaveLength(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("reads the selected peer and card without get-or-create", async () => {

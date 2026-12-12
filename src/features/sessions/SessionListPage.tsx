@@ -27,7 +27,7 @@ export function SessionListPage() {
   const { t, i18n } = useTranslation("sessions");
   const { t: tc } = useTranslation("common");
 
-  const { data, isLoading, isError, error, refetch } = useSessionList(wid, page);
+  const { data, isLoading, blockingError, error, refetch } = useSessionList(wid, page);
   const deleteMutation = useDeleteSession(wid);
 
   const sessions = data?.items ?? [];
@@ -61,7 +61,7 @@ export function SessionListPage() {
         <div className="space-y-3">
           <TableRowSkeleton rows={6} />
         </div>
-      ) : isError ? (
+      ) : blockingError ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
         search ? (

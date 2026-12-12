@@ -47,7 +47,7 @@ export function Sidebar() {
   const isWorkspaceRoute = location.pathname.startsWith("/workspaces");
 
   const { query, selected: currentWorkspace } = useWorkspaceNavigation();
-  const { data: workspaces, isLoading: loadingWorkspaces, isError, refetch } = query;
+  const { data: workspaces, isLoading: loadingWorkspaces, blockingError, refetch } = query;
 
   useEffect(() => {
     if (prevWid.current && prevWid.current !== wid) {
@@ -78,7 +78,7 @@ export function Sidebar() {
                 {currentWorkspace ??
                   (loadingWorkspaces
                     ? t("status.loading")
-                    : isError
+                    : blockingError
                       ? t("error.workspaces")
                       : t("empty.noWorkspaces"))}
               </span>
@@ -93,7 +93,7 @@ export function Sidebar() {
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="h-4 w-4 animate-spin text-[var(--color-text-muted)]" />
               </div>
-            ) : isError ? (
+            ) : blockingError ? (
               <DropdownMenuItem onClick={() => refetch()}>
                 {t("error.workspaces")} · {t("button.retry")}
               </DropdownMenuItem>
