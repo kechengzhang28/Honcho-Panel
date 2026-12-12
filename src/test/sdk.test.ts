@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { isCancelledError, useQueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { toast } from "sonner";
@@ -42,6 +42,31 @@ it("aborts a stalled peer list body even after headers arrive", async () => {
   }
 });
 
+it("preserves an HTTP denial when its error body stalls", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementationOnce(
+    async (_, init) =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            init?.signal?.addEventListener("abort", () => controller.error(init.signal?.reason));
+          },
+        }),
+        { status: 403 },
+      ),
+  );
+  vi.useFakeTimers();
+  try {
+    const { result } = renderHook(() => usePeerDetail("team", "alice"), {
+      wrapper: HonchoProvider,
+    });
+    await act(() => vi.advanceTimersByTimeAsync(3100));
+    expect(result.current.error).toMatchObject({ status: 403 });
+    expect(fetch).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("does not replay a timed-out delete under the production retry policy", async () => {
   server.use(
     http.delete(`${root}/sessions/item`, async ({ request }) => {
@@ -61,11 +86,13 @@ it("does not replay a timed-out delete under the production retry policy", async
   }
 });
 
-it("keeps the new peer visible when the previous lookup times out", async () => {
+it("cancels only the abandoned lookup when switching peers", async () => {
+  let previous: AbortSignal | undefined;
   server.use(
     http.post(`${root}/peers/list`, async ({ request }) => {
       const { filters } = (await request.json()) as { filters: { id: string } };
       if (filters.id === "alice") {
+        previous = request.signal;
         await new Promise((resolve) => request.signal.addEventListener("abort", resolve));
         return HttpResponse.error();
       }
@@ -83,6 +110,7 @@ it("keeps the new peer visible when the previous lookup times out", async () => 
     rerender("bob");
     await act(() => vi.advanceTimersByTimeAsync(100));
     expect(result.current.data?.id).toBe("bob");
+    expect(previous?.aborted).toBe(true);
     await act(() => vi.advanceTimersByTimeAsync(10000));
     expect(result.current.data?.id).toBe("bob");
     expect(result.current.error).toBeNull();
@@ -277,7 +305,9 @@ it("isolates the same query across servers, including late responses", async () 
   } finally {
     release();
   }
-  await expect(oldRequest).resolves.toEqual(["old"]);
+  expect(isCancelledError(await oldRequest?.catch((error) => error))).toBe(true);
+  expect(requests[0].signal.aborted).toBe(true);
+  expect(old.getQueryData(["workspace-list"])).toBeUndefined();
   expect(result.current.cache.getQueryData(["workspace-list"])).toEqual(["new"]);
   expect(result.current.cache).not.toBe(old);
   expect(requests.map((r) => new URL(r.url).origin)).toEqual([first, second]);

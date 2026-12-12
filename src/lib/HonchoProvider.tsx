@@ -11,16 +11,16 @@ import { createContext, type PropsWithChildren, useContext, useState } from "rea
 import { createPanelClient, useApiAddress } from "./honcho";
 
 type PanelClient = ReturnType<typeof createPanelClient>;
-const Context = createContext<{ initial: PanelClient; retry: PanelClient } | null>(null);
+const Context = createContext<{ url: string; client: PanelClient } | null>(null);
 
-function useClients() {
-  const client = useContext(Context);
-  if (!client) throw new Error("HonchoProvider is missing");
-  return client;
+function useConnection() {
+  const connection = useContext(Context);
+  if (!connection) throw new Error("HonchoProvider is missing");
+  return connection;
 }
 
 export function useHoncho() {
-  return useClients().initial;
+  return useConnection().client;
 }
 
 export function isTransient(error: unknown) {
@@ -35,13 +35,16 @@ export function usePanelQuery<T>({
   queryFn,
   ...options
 }: Omit<UseQueryOptions<T>, "queryFn"> & { queryFn: (client: PanelClient) => Promise<T> }) {
-  const clients = useClients();
+  const { url } = useConnection();
   const query = useQuery({
     ...options,
-    queryFn: ({ client, queryKey }) => {
+    queryFn: async ({ client, queryKey, signal }) => {
+      // Let an immediate StrictMode unmount cancel before dispatching HTTP.
+      await Promise.resolve();
+      signal.throwIfAborted();
       // TanStack resets this per fetch, including manual and background refreshes.
       const retry = client.getQueryState(queryKey)?.fetchFailureCount;
-      return queryFn(retry ? clients.retry : clients.initial);
+      return queryFn(createPanelClient(url, { retry: !!retry, signal }));
     },
   });
   const blockingError = query.isError && !(query.isRefetchError && isTransient(query.error));
@@ -52,15 +55,12 @@ type Props = PropsWithChildren<{ queries?: DefaultOptions["queries"] }>;
 
 export function HonchoProvider(props: Props) {
   const url = useApiAddress();
-  // Remount local UI state and both clients together. Late responses stay in the old cache.
+  // Remount the UI and cache together. Late responses stay in the old cache.
   return <Connection key={url} url={url} {...props} />;
 }
 
 function Connection({ url, children, queries }: Props & { url: string }) {
-  const [client] = useState(() => ({
-    initial: createPanelClient(url),
-    retry: createPanelClient(url, true),
-  }));
+  const [connection] = useState(() => ({ url, client: createPanelClient(url) }));
   const [cache] = useState(
     () =>
       new QueryClient({
@@ -89,7 +89,7 @@ function Connection({ url, children, queries }: Props & { url: string }) {
       }),
   );
   return (
-    <Context.Provider value={client}>
+    <Context.Provider value={connection}>
       <QueryClientProvider client={cache}>{children}</QueryClientProvider>
     </Context.Provider>
   );

@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { expect, it } from "vitest";
 import { requests, server } from "@/test/setup";
@@ -26,6 +26,29 @@ it("rejects invalid origins before making a request or changing storage", async 
   }
   expect(localStorage.getItem("honcho_api_url")).toBeNull();
   expect(requests).toHaveLength(0);
+});
+
+it("aborts a superseded health check and keeps the new result", async () => {
+  server.use(
+    http.get("https://old.example.test/health", async ({ request }) => {
+      await new Promise((resolve) => request.signal.addEventListener("abort", resolve));
+      return HttpResponse.error();
+    }),
+    http.get("https://new.example.test/health", () => HttpResponse.json({ status: "ok" })),
+  );
+  const { result } = renderHook(useConnectionTest);
+  let first!: Promise<boolean>;
+  act(() => {
+    first = result.current.test("https://old.example.test");
+  });
+  await waitFor(() => expect(requests).toHaveLength(1));
+  await act(async () => {
+    await result.current.test("https://new.example.test");
+    expect(requests[0].signal.aborted).toBe(true);
+    expect(await first).toBe(false);
+  });
+  expect(result.current.isConnected).toBe(true);
+  expect(result.current.isTesting).toBe(false);
 });
 
 it.each([
