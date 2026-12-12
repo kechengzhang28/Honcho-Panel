@@ -18,11 +18,72 @@ export function useDeleteResource(workspaceId: string, resource: Resource) {
       }
     },
     onSuccess: async (_, id) => {
-      await syncDeletion(cache, workspaceId, resource, id);
+      await syncDeletions(cache, workspaceId, resource, [id]);
       toast.success(i18n.t(resource === "sessions" ? "sessions:deleted" : "conclusions:deleted"));
     },
     onError: (error) => {
       toast.error(getErrorMessage(error));
+    },
+  });
+}
+
+export interface BatchDeleteResult {
+  deleted: string[];
+  failed: string[];
+}
+
+export function useBatchDeleteResources(workspaceId: string, resource: Resource) {
+  const cache = useQueryClient();
+  const client = useHoncho();
+  return useMutation({
+    mutationFn: async (ids: string[]): Promise<BatchDeleteResult> => {
+      const uniqueIds = Array.from(new Set(ids));
+      const results = await Promise.allSettled(
+        uniqueIds.map(async (id) => {
+          if (resource === "sessions") {
+            await client.session(workspaceId, id, "write").delete();
+          } else {
+            await client.deleteConclusion(workspaceId, id);
+          }
+          return id;
+        }),
+      );
+      const deleted: string[] = [];
+      const failed: string[] = [];
+      let firstError: unknown = null;
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          deleted.push(result.value);
+        } else {
+          failed.push(uniqueIds[index]);
+          if (firstError === null) firstError = result.reason;
+        }
+      });
+
+      if (deleted.length > 0) {
+        await syncDeletions(cache, workspaceId, resource, deleted);
+      }
+
+      if (failed.length === 0 && deleted.length > 0) {
+        toast.success(
+          i18n.t(resource === "sessions" ? "sessions:batchDeleted" : "conclusions:batchDeleted", {
+            count: deleted.length,
+          }),
+        );
+      } else if (deleted.length > 0 && failed.length > 0) {
+        toast.warning(
+          i18n.t(
+            resource === "sessions"
+              ? "sessions:batchDeletePartial"
+              : "conclusions:batchDeletePartial",
+            { deleted: deleted.length, failed: failed.length },
+          ),
+        );
+      } else if (firstError !== null) {
+        toast.error(getErrorMessage(firstError));
+      }
+
+      return { deleted, failed };
     },
   });
 }
@@ -34,26 +95,30 @@ interface ListPage {
   pages: number;
 }
 
-async function syncDeletion(
+async function syncDeletions(
   cache: QueryClient,
   workspaceId: string,
   resource: Resource,
-  id: string,
+  ids: string[],
 ) {
+  const idSet = new Set(ids);
   const root = ["workspaces", workspaceId, resource];
   // List keys end in { page, size }; session detail keys use a string ID instead.
   const lists = { queryKey: [...root, {}] };
-  const detail = { queryKey: [...root, id] };
   // A read started before DELETE must not overwrite the confirmed change.
   await cache.cancelQueries(lists);
-  cache.removeQueries({ ...detail, type: "inactive" });
-  const reset = cache.resetQueries(detail);
+  const resets = ids.map((id) => {
+    const detail = { queryKey: [...root, id] };
+    cache.removeQueries({ ...detail, type: "inactive" });
+    return cache.resetQueries(detail);
+  });
 
   cache.setQueriesData<ListPage>(lists, (page) => {
     if (!page) return;
-    const items = page.items.filter((row) => row.id !== id);
-    const total = Math.max(items.length, page.total - 1);
+    const items = page.items.filter((row) => !idSet.has(row.id));
+    const removed = page.items.length - items.length;
+    const total = Math.max(items.length, page.total - Math.max(removed, 1));
     return { ...page, items, total, pages: Math.ceil(total / page.size) };
   });
-  await Promise.all([reset, cache.invalidateQueries(lists)]);
+  await Promise.all([...resets, cache.invalidateQueries(lists)]);
 }

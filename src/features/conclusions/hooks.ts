@@ -1,4 +1,4 @@
-import { useDeleteResource } from "@/lib/deletion";
+import { useBatchDeleteResources, useDeleteResource } from "@/lib/deletion";
 import { usePanelQuery } from "@/lib/HonchoProvider";
 
 export function useConclusionList(workspaceId: string, page: number, size = 20) {
@@ -21,4 +21,8 @@ export function useConclusionList(workspaceId: string, page: number, size = 20) 
 
 export function useDeleteConclusion(workspaceId: string) {
   return useDeleteResource(workspaceId, "conclusions");
+}
+
+export function useBatchDeleteConclusions(workspaceId: string) {
+  return useBatchDeleteResources(workspaceId, "conclusions");
 }

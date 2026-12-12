@@ -17,5 +17,9 @@
   },
   "deleteConfirmTitle": "Delete Conclusion",
   "deleteConfirmDesc": "Delete this conclusion? This action cannot be undone.",
-  "deleted": "Conclusion deleted"
+  "deleted": "Conclusion deleted",
+  "batchDeleteTitle": "Delete {{count}} Conclusions",
+  "batchDeleteDesc": "Permanently delete {{count}} selected conclusions? This action cannot be undone.",
+  "batchDeleted": "Deleted {{count}} conclusions",
+  "batchDeletePartial": "Deleted {{deleted}} conclusions, {{failed}} failed"
 }

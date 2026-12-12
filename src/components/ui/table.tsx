@@ -77,7 +77,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "px-4 py-3.5 max-sm:p-1 max-sm:first:basis-full max-sm:last:ml-auto align-middle [&:has([role=checkbox])]:pr-0",
+      "px-4 py-3.5 max-sm:p-1.5 max-sm:last:ml-auto align-middle [&:has(input[type=checkbox])]:pr-0",
       className,
     )}
     {...props}

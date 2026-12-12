@@ -1,4 +1,4 @@
-import { useDeleteResource } from "@/lib/deletion";
+import { useBatchDeleteResources, useDeleteResource } from "@/lib/deletion";
 import { usePanelQuery } from "@/lib/HonchoProvider";
 
 export function useSessionList(workspaceId: string, page: number, size = 20) {
@@ -11,6 +11,10 @@ export function useSessionList(workspaceId: string, page: number, size = 20) {
 
 export function useDeleteSession(workspaceId: string) {
   return useDeleteResource(workspaceId, "sessions");
+}
+
+export function useBatchDeleteSessions(workspaceId: string) {
+  return useBatchDeleteResources(workspaceId, "sessions");
 }
 
 export function useSessionSummaries(workspaceId: string, sessionId: string) {

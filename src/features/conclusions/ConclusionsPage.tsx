@@ -2,23 +2,29 @@ import {
   ArrowUpDown,
   Check,
   ChevronDown,
+  Copy,
+  Hash,
   Lightbulb,
   MessageSquare,
   RefreshCw,
   SearchX,
+  Trash2,
   Users,
 } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
-import { DeleteButton } from "@/components/shared/DeleteButton";
+import { toast } from "sonner";
+import { BulkActionBar } from "@/components/shared/BulkActionBar";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { type FilterChip, FilterSummaryBar } from "@/components/shared/FilterSummaryBar";
+import { ItemActionsMenu } from "@/components/shared/ItemActionsMenu";
 import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,8 +32,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
+import { usePageSelection } from "@/lib/selection";
 import { cn } from "@/lib/utils";
-import { useConclusionList, useDeleteConclusion } from "./hooks";
+import { useBatchDeleteConclusions, useConclusionList, useDeleteConclusion } from "./hooks";
+
+async function copyText(text: string, successLabel: string) {
+  try {
+    await navigator.clipboard?.writeText(text);
+    toast.success(successLabel);
+  } catch {
+    // Ignore clipboard unavailability.
+  }
+}
 
 export function ConclusionsPage() {
   const { wid = "default" } = useParams();
@@ -52,6 +68,8 @@ export function ConclusionsPage() {
     50,
   );
   const deleteMutation = useDeleteConclusion(wid);
+  const batchDeleteMutation = useBatchDeleteConclusions(wid);
+  const isMutating = deleteMutation.isPending || batchDeleteMutation.isPending;
 
   const conclusions = data?.items ?? [];
   usePageBounds(page, data?.pages);
@@ -71,6 +89,13 @@ export function ConclusionsPage() {
     });
   }, [conclusions, search, observedFilter, sortOrder]);
 
+  const visibleIds = useMemo(() => displayConclusions.map((c) => c.id), [displayConclusions]);
+  const selection = usePageSelection(visibleIds);
+  const batchDeletingSet = useMemo(
+    () => new Set(batchDeleteMutation.isPending ? (batchDeleteMutation.variables ?? []) : []),
+    [batchDeleteMutation.isPending, batchDeleteMutation.variables],
+  );
+
   const observedPeers = useMemo(() => {
     const set = new Set(conclusions.map((c) => c.observedId).filter(Boolean));
     if (observedFilter) set.add(observedFilter);
@@ -89,6 +114,16 @@ export function ConclusionsPage() {
     });
   }
 
+  const copySelectedContent = () => {
+    const selectedSet = new Set(selection.selectedIds);
+    const text = displayConclusions
+      .filter((c) => selectedSet.has(c.id))
+      .map((c) => c.content)
+      .filter(Boolean)
+      .join("\n\n");
+    return copyText(text, tc("button.copied"));
+  };
+
   return (
     <div className="space-y-5">
       <div>
@@ -99,13 +134,35 @@ export function ConclusionsPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchBox
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onClear={() => setSearch("")}
-          placeholder={t("searchPlaceholder")}
-          className="sm:max-w-sm"
-        />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          {displayConclusions.length > 0 && (
+            <div className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-control)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-canvas)]">
+              <Checkbox
+                checked={
+                  selection.allSelected ? true : selection.someSelected ? "indeterminate" : false
+                }
+                onCheckedChange={selection.toggleAll}
+                aria-label={tc("selection.selectAll")}
+                disabled={isMutating}
+              />
+              <button
+                type="button"
+                disabled={isMutating}
+                onClick={selection.toggleAll}
+                className="text-[13px] font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+              >
+                {tc("selection.selectAll")}
+              </button>
+            </div>
+          )}
+          <SearchBox
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onClear={() => setSearch("")}
+            placeholder={t("searchPlaceholder")}
+            className="sm:max-w-sm"
+          />
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <DropdownMenu>
@@ -199,6 +256,26 @@ export function ConclusionsPage() {
         />
       )}
 
+      <BulkActionBar
+        count={selection.selectedCount}
+        onClear={selection.clear}
+        copyLabel={tc("selection.copyContent")}
+        onCopy={copySelectedContent}
+        deleteAction={{
+          title: t("batchDeleteTitle", { count: selection.selectedCount }),
+          description: t("batchDeleteDesc", { count: selection.selectedCount }),
+          pending: isMutating,
+          onConfirm: () => {
+            const ids = [...selection.selectedIds];
+            batchDeleteMutation.mutate(ids, {
+              onSuccess: (result) => {
+                if (result.deleted.length > 0) selection.remove(result.deleted);
+              },
+            });
+          },
+        }}
+      />
+
       {isLoading ? (
         <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
           <TableRowSkeleton rows={6} />
@@ -221,16 +298,30 @@ export function ConclusionsPage() {
       ) : (
         <div className="space-y-3">
           {displayConclusions.map((c) => {
-            const isDeleting = deleteMutation.isPending && deleteMutation.variables === c.id;
+            const isDeleting =
+              (deleteMutation.isPending && deleteMutation.variables === c.id) ||
+              batchDeletingSet.has(c.id);
+            const selected = selection.isSelected(c.id);
             return (
               <div
                 key={c.id}
+                data-state={selected ? "selected" : undefined}
                 className={cn(
-                  "rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)] transition-all hover:border-[var(--color-border-strong)]",
+                  "rounded-[var(--radius-md)] border bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)] transition-all",
+                  selected
+                    ? "border-[var(--color-primary-border)] bg-[var(--color-primary-light)]/45"
+                    : "border-[var(--color-border)] hover:border-[var(--color-border-strong)]",
                   isDeleting && "opacity-55",
                 )}
               >
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3.5">
+                  <Checkbox
+                    checked={selected}
+                    onCheckedChange={() => selection.toggle(c.id)}
+                    aria-label={tc("selection.selectItem", { id: c.id })}
+                    disabled={isMutating}
+                    className="mt-0.5"
+                  />
                   <div className="min-w-0 flex-1 space-y-3">
                     <p className="text-sm leading-relaxed text-[var(--color-text-primary)]">
                       {c.content}
@@ -259,12 +350,39 @@ export function ConclusionsPage() {
                       )}
                     </div>
                   </div>
-                  <DeleteButton
-                    title={t("deleteConfirmTitle")}
-                    description={t("deleteConfirmDesc")}
-                    onConfirm={() => deleteMutation.mutate(c.id)}
-                    disabled={deleteMutation.isPending}
+                  <ItemActionsMenu
+                    disabled={isMutating}
                     loading={isDeleting}
+                    items={[
+                      {
+                        key: "copy-content",
+                        label: tc("actions.copyContent"),
+                        icon: Copy,
+                        onSelect: () => void copyText(c.content ?? "", tc("button.copied")),
+                      },
+                      {
+                        key: "copy-id",
+                        label: tc("actions.copyId"),
+                        icon: Hash,
+                        onSelect: () => void copyText(c.id, tc("button.copied")),
+                      },
+                      { kind: "separator", key: "sep-1" },
+                      {
+                        key: "delete",
+                        label: tc("button.delete"),
+                        icon: Trash2,
+                        destructive: true,
+                        disabled: isMutating,
+                        confirm: {
+                          title: t("deleteConfirmTitle"),
+                          description: t("deleteConfirmDesc"),
+                          onConfirm: () =>
+                            deleteMutation.mutate(c.id, {
+                              onSuccess: () => selection.remove([c.id]),
+                            }),
+                        },
+                      },
+                    ]}
                   />
                 </div>
               </div>

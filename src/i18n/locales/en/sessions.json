@@ -25,5 +25,9 @@
   "deleteConfirmTitle": "Delete Session",
   "deleteConfirmDesc": "Delete \"{{id}}\"? This action cannot be undone.",
   "id": "Session ID",
-  "deleted": "Session deleted"
+  "deleted": "Session deleted",
+  "batchDeleteTitle": "Delete {{count}} Sessions",
+  "batchDeleteDesc": "Permanently delete {{count}} selected sessions? This action cannot be undone.",
+  "batchDeleted": "Deleted {{count}} sessions",
+  "batchDeletePartial": "Deleted {{deleted}} sessions, {{failed}} failed"
 }
