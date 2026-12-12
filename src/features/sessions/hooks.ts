@@ -31,21 +31,10 @@ export function useDeleteSession(workspaceId: string) {
   });
 }
 
-export function useSessionContext(
-  workspaceId: string,
-  sessionId: string,
-  options?: { tokens?: number; summary?: boolean; limitToSession?: boolean },
-) {
+export function useSessionSummaries(workspaceId: string, sessionId: string) {
   return usePanelQuery({
-    queryKey: ["workspaces", workspaceId, "sessions", sessionId, "context", options],
-    queryFn: async (client) => {
-      const session = client.session(workspaceId, sessionId, "compute");
-      return session.context({
-        tokens: options?.tokens ?? 100000,
-        summary: options?.summary ?? true,
-        limitToSession: options?.limitToSession ?? false,
-      });
-    },
+    queryKey: ["workspaces", workspaceId, "sessions", sessionId, "summaries"],
+    queryFn: (client) => client.session(workspaceId, sessionId, "compute").summaries(),
     enabled: !!workspaceId && !!sessionId,
   });
 }
@@ -75,7 +64,7 @@ export function useSendMessage(workspaceId: string, sessionId: string) {
         queryKey: ["workspaces", workspaceId, "sessions", sessionId, "messages"],
       });
       queryClient.invalidateQueries({
-        queryKey: ["workspaces", workspaceId, "sessions", sessionId, "context"],
+        queryKey: ["workspaces", workspaceId, "sessions", sessionId, "summaries"],
       });
       queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId, "queue"] });
     },
