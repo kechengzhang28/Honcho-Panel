@@ -181,7 +181,12 @@ it.each([
     ["workspaces", "other", resource, { page: 1, size: 20 }],
     ["workspaces", "team", "peers", { page: 1, size: 20 }],
   ];
-  for (const key of keys) cache.setQueryData(key, []);
+  for (const key of keys)
+    cache.setQueryData(key, { items: [{ id: "item" }], total: 1, size: 20, pages: 1 });
+  const messages = ["workspaces", "team", "sessions", "item", "messages", { page: 1 }];
+  const summaries = ["workspaces", "team", "sessions", "item", "summaries"];
+  const other = ["workspaces", "team", "sessions", "other", "summaries"];
+  for (const key of [messages, summaries, other]) cache.setQueryData(key, "original");
   const invalidated = () => keys.map((key) => cache.getQueryState(key)?.isInvalidated);
   const url = `${root}/${resource}/item`;
   server.use(http.delete(url, () => HttpResponse.text("unavailable", { status: 503 })));
@@ -190,6 +195,7 @@ it.each([
   });
   expect(success).not.toHaveBeenCalled();
   expect(invalidated()).toEqual([false, false, false, false]);
+  expect(cache.getQueryData(messages)).toBe("original");
   expect(error).toHaveBeenCalledWith("HTTP 503");
   server.use(http.delete(url, () => new HttpResponse(null, { status: 204 })));
   await act(async () => {
@@ -197,7 +203,49 @@ it.each([
   });
   expect(success).toHaveBeenCalledOnce();
   expect(invalidated()).toEqual([true, true, false, false]);
+  expect(cache.getQueryData(keys[0])).toMatchObject({ items: [], total: 0, pages: 0 });
+  expect(cache.getQueryData(keys[2])).toMatchObject({ items: [{ id: "item" }], total: 1 });
+  for (const key of [messages, summaries]) {
+    expect(cache.getQueryData(key)).toBe(resource === "sessions" ? undefined : "original");
+  }
+  expect(cache.getQueryData(other)).toBe("original");
+  expect(cache.getQueryState(other)?.isInvalidated).toBe(false);
   expect(requests.map((r) => r.method)).toEqual(["DELETE", "DELETE"]);
+});
+
+it("ignores a late pre-delete read and updates the overview without touching the queue", async () => {
+  const { result } = renderHook(
+    () => ({ remove: useDeleteSession("team"), cache: useQueryClient() }),
+    { wrapper: createQueryWrapper() },
+  );
+  const { cache } = result.current;
+  cache.setQueryDefaults(["workspaces"], { gcTime: Infinity });
+  const key = ["workspaces", "team", "sessions", { page: 1, size: 5 }];
+  const queue = ["workspaces", "team", "queue"];
+  const page = { items: [{ id: "gone" }, { id: "keep" }], total: 6, size: 5, pages: 2 };
+  cache.setQueryData(key, page);
+  cache.setQueryData(queue, { pendingWorkUnits: 1 });
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const old = cache.prefetchQuery({
+    queryKey: key,
+    staleTime: 0,
+    queryFn: async () => {
+      await pending;
+      return page;
+    },
+  });
+  expect(cache.getQueryState(key)?.fetchStatus).toBe("fetching");
+  server.use(http.delete(`${root}/sessions/gone`, () => new HttpResponse(null, { status: 204 })));
+  await act(async () => {
+    await result.current.remove.mutateAsync("gone");
+    release();
+    await old;
+  });
+  expect(cache.getQueryData(key)).toMatchObject({ items: [{ id: "keep" }], total: 5, pages: 1 });
+  expect(cache.getQueryState(queue)?.isInvalidated).toBe(false);
 });
 
 it("isolates the same query across servers, including late responses", async () => {

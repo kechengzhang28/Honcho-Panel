@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import i18n from "@/i18n";
+import { syncDeletion } from "@/lib/deletion";
 import { useHoncho, usePanelQuery } from "@/lib/HonchoProvider";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -21,8 +22,8 @@ export function useDeleteSession(workspaceId: string) {
       const session = client.session(workspaceId, sessionId, "write");
       return session.delete();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId, "sessions"] });
+    onSuccess: async (_, sessionId) => {
+      await syncDeletion(queryClient, workspaceId, "sessions", sessionId);
       toast.success(i18n.t("sessions:deleted"));
     },
     onError: (error) => {
