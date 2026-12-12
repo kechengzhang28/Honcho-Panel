@@ -1,55 +1,28 @@
-# From task to review
+# Working with an AI assistant
 
-1. Start with a user request or a [task form](../.github/ISSUE_TEMPLATE). Extract the expected outcome, affected routes, exclusions and evidence needed. Clarify decisions that affect data or public behavior.
-2. Inspect the current branch, working tree and relevant docs. Use `dev` for integration. When syncing from `main`, fetch first and merge into `dev` to preserve both histories. For separate tasks, use a task branch based on `dev` unless the user selects a branch.
-3. Select the relevant repository skill below. Keep the diff focused on one outcome. A failing regression test is useful evidence for a bug.
-4. Run the focused tests and `npm run verify`. For UI changes, exercise the affected route manually with synthetic data. Record checks that could not run.
-5. Review the diff against the task. Include evidence per criterion, unresolved risks and rollback notes in the [PR template](../.github/pull_request_template.md). When authorized, open a draft against `dev`. Review the integrated changes before promoting `dev` to `main`.
+Describe the outcome in your own words. A route, example, constraint or existing issue link can help. The assistant should look up context already in the repository. A GitHub issue and a formal plan are optional.
 
-| Task | Guide |
-| --- | --- |
-| Feature | [develop-feature](../.agents/skills/develop-feature/SKILL.md) |
-| Regression | [fix-bug](../.agents/skills/fix-bug/SKILL.md) |
-| Test coverage | [write-tests](../.agents/skills/write-tests/SKILL.md) |
-| Review | [review-code](../.agents/skills/review-code/SKILL.md) |
+> When I switch workspaces on the Sessions tab, I briefly see the previous workspace's sessions. Find the cause and suggest a fix before changing code.
 
-## Local Codex commands
+For this request, trace the tab and the session query, check whether the old result can be reproduced with one QueryClient, and report the evidence and proposed fix. Wait for the developer to request implementation.
 
-Use Node 24 and run `npm ci` once. Install and sign in to the Codex CLI and GitHub CLI
-(`gh`) for live tasks. The runner uses the current repository and the CLI's default
-authentication with `--ignore-user-config`. Each model call starts a separate ephemeral
-session and can consume account usage. Tests use simulated commands.
+## Choose the scope
 
-| Command | Input and result |
-| --- | --- |
-| `npm run ai -- plan 42` | Read open issue 42 and print a JSON plan with acceptance criteria, affected files, tests, questions and manual checks. |
-| `npm run ai -- develop 42` | Replan the issue, stop on open questions, implement a ready plan, verify, repair failures and review. |
-| `npm run ai -- review` | Independently inspect staged, unstaged and new files against HEAD without editing. |
-| `npm run ai -- repair 123456` | Check a GitHub Actions run ID, reproduce verification locally, repair and review. |
+| Developer request | Relevant context | Expected result |
+| --- | --- | --- |
+| Explain or plan | Find the route in [App](../src/App.tsx) or [WorkspacePage](../src/features/workspaces/WorkspacePage.tsx), then inspect the feature hooks and API contract. | Explain current behavior, uncertainty and tradeoffs. Leave files unchanged. |
+| Add a feature | [develop-feature](../.agents/skills/develop-feature/SKILL.md), [UI patterns](UI_PATTERNS.md), [translations](I18N.md) | Implement the requested behavior and cover its important states. |
+| Fix a bug | [fix-bug](../.agents/skills/fix-bug/SKILL.md), [API client](../src/lib/honcho.ts), [query defaults](../src/main.tsx) | Reproduce the symptom where practical, address the cause and add regression coverage. |
+| Add tests | [write-tests](../.agents/skills/write-tests/SKILL.md), [testing guide](TESTING.md) | Exercise realistic behavior using synthetic fixtures. Report unexpected behavior separately. |
+| Review changes | [review-code](../.agents/skills/review-code/SKILL.md) | Inspect the requested diff and report findings with locations, impact and missing evidence. Leave fixes to a separate request. |
+| Diagnose CI | [CI workflow](../.github/workflows/ci.yml), [package scripts](../package.json) | Identify the failing step and commit. Compare the log with a focused local check. Distinguish environment problems from code failures. |
 
-Replace the sample numbers with an issue number or run ID. Read the issue before
-starting development. Only run write commands in a trusted checkout with a clean
-`dev` branch. Keep it dedicated to one task until the command exits. The plan is
-recomputed when development starts. Use the read-only commands for exploratory work.
+Use the relevant guidance for the task at hand. Ask for clarification when competing interpretations would change the outcome or risk user data.
 
-The repair command accepts a failed `CI` run for HEAD with a failed `Run npm run verify`
-step. It uses run metadata and local verification output. Compare the local failure
-with the original CI log when diagnosing platform differences. An installation failure
-or a passing local run stops the process. Repairs use up to three attempts, each
-followed by another `npm run verify`. A fresh read-only reviewer receives the original
-task and inspects the resulting files. Findings require human disposition.
+## Repository conventions
 
-The runner checks Git-visible changes after writes and stops on staged files,
-branch or commit changes, or paths outside `src/` and `docs/`. These are post-write
-checks. They do not roll changes back or restrict filesystem access to those paths.
-Verification runs repository code locally. Use reviewed inputs and keep credentials
-and production data out of fixtures and logs. On interruption, inspect `git status`,
-`git diff HEAD` and any untracked files before continuing.
-
-For UI changes, include the route, actions, expected result and outstanding manual
-checks in the PR. A human reviews layout and usability. No automated visual approval
-is inferred from passing tests.
-
-## Automation boundaries
-
-CI runs on pushes and PRs targeting `dev` and `main`. The tag workflow verifies the tagged commit before creating a draft release. Required status checks are configured separately in GitHub repository settings. Issue assignment, PR publication, merging and production deployment remain manual unless separately authorized.
+- Check the current branch and local edits before implementation. Respect the selected branch. `dev` is the integration branch. Sync from `main` only when requested.
+- For API issues, distinguish the [Vite proxy](../vite.config.ts) from the production URL. Check [SDK request examples](../src/test/workspace.test.ts) for workspace initialization and [conclusion tests](../src/features/conclusions/hooks.test.ts) for reads that must avoid creating peers.
+- For code changes, run focused checks while iterating and `npm run verify` before handoff. For documentation, check the affected links and commands. State any checks skipped and why.
+- For UI work, provide a short manual checklist with the route, action and expected result. The developer assesses appearance and usability.
+- Summarize changes and outstanding decisions. Commit, push, open a PR or publish only as requested. When preparing a PR, use the [template](../.github/pull_request_template.md).

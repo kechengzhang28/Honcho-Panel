@@ -27,5 +27,4 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Run npm run verify
-        run: npm run verify
+      - run: npm run verify
