@@ -1,9 +1,11 @@
-import { Calendar, SearchX } from "lucide-react";
+import { Calendar, RefreshCw, SearchX } from "lucide-react";
+import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { DeleteButton } from "@/components/shared/DeleteButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { FilterSummaryBar } from "@/components/shared/FilterSummaryBar";
 import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
@@ -18,16 +20,28 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { useDeleteSession, useSessionList } from "./hooks";
+
+function shouldIgnoreRowClick(event: MouseEvent<HTMLTableRowElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return true;
+  }
+  if (window.getSelection()?.toString()) return true;
+  return Boolean(
+    (event.target as HTMLElement | null)?.closest("a, button, input, [role='button']"),
+  );
+}
 
 export function SessionListPage() {
   const { wid = "default" } = useParams();
+  const navigate = useNavigate();
   const link = useResourceLink();
   const { page, setPage, search, setSearch } = useBrowseParams();
   const { t, i18n } = useTranslation("sessions");
   const { t: tc } = useTranslation("common");
 
-  const { data, isLoading, blockingError, error, refetch } = useSessionList(wid, page);
+  const { data, isLoading, isFetching, blockingError, error, refetch } = useSessionList(wid, page);
   const deleteMutation = useDeleteSession(wid);
 
   const sessions = data?.items ?? [];
@@ -36,6 +50,10 @@ export function SessionListPage() {
   const filtered = search
     ? sessions.filter((s) => s.id.toLowerCase().includes(search.toLowerCase()))
     : sessions;
+
+  const filterChips = search
+    ? [{ key: "q", label: `"${search}"`, onRemove: () => setSearch("") }]
+    : [];
 
   return (
     <div className="space-y-5">
@@ -49,13 +67,37 @@ export function SessionListPage() {
           </p>
         </div>
 
-        <SearchBox
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("searchPlaceholder")}
-          className="sm:max-w-xs"
-        />
+        <div className="flex items-center gap-2">
+          <SearchBox
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onClear={() => setSearch("")}
+            placeholder={t("searchPlaceholder")}
+            className="sm:w-72"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={tc("button.refresh")}
+            title={tc("button.refresh")}
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className="h-9 w-9 shrink-0"
+          >
+            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+          </Button>
+        </div>
       </div>
+
+      {!isLoading && !blockingError && sessions.length > 0 && (
+        <FilterSummaryBar
+          shown={filtered.length}
+          total={sessions.length}
+          page={page}
+          chips={filterChips}
+        />
+      )}
 
       {isLoading ? (
         <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
@@ -87,11 +129,21 @@ export function SessionListPage() {
           <TableBody>
             {filtered.map((s) => {
               const active = s.isActive ?? false;
+              const isDeleting = deleteMutation.isPending && deleteMutation.variables === s.id;
+              const target = link("sessions", s.id);
               return (
-                <TableRow key={s.id}>
+                <TableRow
+                  key={s.id}
+                  onClick={(event) => {
+                    if (!isDeleting && !shouldIgnoreRowClick(event)) {
+                      navigate(target.to, { state: target.state });
+                    }
+                  }}
+                  className={cn("cursor-pointer", isDeleting && "opacity-55")}
+                >
                   <TableCell className="font-mono text-[13px] font-medium">
                     <Link
-                      {...link("sessions", s.id)}
+                      {...target}
                       className="text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-primary)]"
                     >
                       {s.id}
@@ -119,13 +171,14 @@ export function SessionListPage() {
                         className="text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)]"
                         asChild
                       >
-                        <Link {...link("sessions", s.id)}>{tc("button.view")}</Link>
+                        <Link {...target}>{tc("button.view")}</Link>
                       </Button>
                       <DeleteButton
                         title={t("deleteConfirmTitle")}
                         description={t("deleteConfirmDesc", { id: s.id })}
                         onConfirm={() => deleteMutation.mutate(s.id)}
                         disabled={deleteMutation.isPending}
+                        loading={isDeleting}
                       />
                     </div>
                   </TableCell>

@@ -17,5 +17,12 @@
   "openGitHub": "在 GitHub 上查看",
   "undo": "撤销",
   "saveFailed": "无法保存服务器地址，请检查浏览器存储设置后重试。",
-  "saved": "已保存服务器地址 {{url}}"
+  "saved": "已保存服务器地址 {{url}}",
+  "openWorkspace": "前往工作区",
+  "errorDetail": {
+    "timeout": "请求超过 5 秒未响应。",
+    "http": "服务器返回了 HTTP {{status}}。",
+    "network": "网络连接失败，或被服务器 CORS 策略拦截。",
+    "health": "服务器已响应，但 /health 未返回 status \"ok\"。"
+  }
 }

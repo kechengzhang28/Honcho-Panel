@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { testConnection } from "@/lib/honcho";
+import { type ConnectionProbeResult, probeConnection } from "@/lib/honcho";
+
+export type ConnectionFailure = Exclude<ConnectionProbeResult, { ok: true }>;
 
 export function useConnectionTest() {
   const current = useRef<AbortController | null>(null);
   useEffect(() => () => current.current?.abort(), []);
   const [isTesting, setIsTesting] = useState(false);
   const [isConnected, setIsConnected] = useState<boolean | null>(null);
+  const [failure, setFailure] = useState<ConnectionFailure | null>(null);
 
   const test = useCallback(async (url: string): Promise<boolean> => {
     current.current?.abort();
@@ -13,13 +16,15 @@ export function useConnectionTest() {
     current.current = controller;
     setIsTesting(true);
     setIsConnected(null);
-    const ok = await testConnection(url, controller.signal);
+    setFailure(null);
+    const result = await probeConnection(url, controller.signal);
     if (!controller.signal.aborted) {
       current.current = null;
-      setIsConnected(ok);
+      setIsConnected(result.ok);
+      setFailure(result.ok ? null : result);
       setIsTesting(false);
     }
-    return ok;
+    return result.ok;
   }, []);
 
   const reset = useCallback(() => {
@@ -27,7 +32,8 @@ export function useConnectionTest() {
     current.current = null;
     setIsTesting(false);
     setIsConnected(null);
+    setFailure(null);
   }, []);
 
-  return { isTesting, isConnected, test, reset };
+  return { isTesting, isConnected, failure, test, reset };
 }

@@ -22,7 +22,12 @@
     "search": "Search",
     "retry": "Try again",
     "reload": "Reload page",
-    "close": "Close"
+    "close": "Close",
+    "refresh": "Refresh",
+    "copy": "Copy",
+    "copied": "Copied",
+    "reset": "Reset",
+    "viewAll": "View all"
   },
   "table": {
     "column": {
@@ -57,5 +62,9 @@
   },
   "pagination": {
     "pageOf": "Page {{page}} of {{total}}"
+  },
+  "filter": {
+    "showingPage": "Showing {{shown}} of {{total}} on page {{page}}",
+    "pageScope": "Current page only"
   }
 }

@@ -1,6 +1,16 @@
-import { Check, ChevronDown, ExternalLink, Globe, Link2, Loader2 } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ExternalLink,
+  Globe,
+  Link2,
+  Loader2,
+  RotateCcw,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link, useInRouterContext } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,19 +23,42 @@ import { Input } from "@/components/ui/input";
 import i18n from "@/i18n";
 import { configureApiUrl, getApiAddress, isApiOrigin, useApiAddress } from "@/lib/honcho";
 import { cn } from "@/lib/utils";
-import { useConnectionTest } from "./hooks";
+import { type ConnectionFailure, useConnectionTest } from "./hooks";
+
+function getFailureDetail(
+  failure: ConnectionFailure | null,
+  t: ReturnType<typeof useTranslation<"settings">>["t"],
+) {
+  if (!failure) return null;
+  switch (failure.reason) {
+    case "timeout":
+      return t("errorDetail.timeout");
+    case "http":
+      return t("errorDetail.http", { status: failure.status ?? 0 });
+    case "network":
+      return t("errorDetail.network");
+    case "health":
+      return t("errorDetail.health");
+    case "invalid":
+      return null;
+  }
+}
 
 export function SettingsPage() {
   const { t } = useTranslation("settings");
   const { t: tc } = useTranslation("common");
+  const inRouter = useInRouterContext();
   const apiUrl = useApiAddress();
-  const { isTesting, isConnected, test, reset } = useConnectionTest();
+  const { isTesting, isConnected, failure, test, reset } = useConnectionTest();
 
   const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(apiUrl);
   const [validated, setValidated] = useState(() => !isApiOrigin(apiUrl));
   const url = draft.trim();
   const invalid = validated && !isApiOrigin(url);
+  const normalizedDraft = isApiOrigin(url) ? new URL(url).origin : url;
+  const isDirty = normalizedDraft !== apiUrl;
+  const failureDetail = getFailureDetail(failure, t);
 
   function submit(action: "test" | "save") {
     setValidated(true);
@@ -66,9 +99,19 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
-        {t("title")}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+          {t("title")}
+        </h1>
+        {inRouter && (
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/">
+              {t("openWorkspace")}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </Button>
+        )}
+      </div>
 
       <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-card)] space-y-5">
         <div className="space-y-1">
@@ -124,7 +167,7 @@ export function SettingsPage() {
             <div
               role="status"
               className={cn(
-                "flex items-center gap-2.5 rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-[13px] font-medium",
+                "flex items-start gap-2.5 rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-[13px]",
                 isConnected
                   ? "border-[var(--color-success-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]"
                   : "border-[var(--color-destructive-border)] bg-[var(--color-destructive-soft)] text-[var(--color-destructive)]",
@@ -132,11 +175,18 @@ export function SettingsPage() {
             >
               <span
                 className={cn(
-                  "inline-block h-2 w-2 shrink-0 rounded-full",
+                  "mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full",
                   isConnected ? "bg-[var(--color-success)]" : "bg-[var(--color-destructive)]",
                 )}
               />
-              <span>{isConnected ? t("connected") : t("disconnected", { url })}</span>
+              <div className="space-y-0.5">
+                <p className="font-medium">
+                  {isConnected ? t("connected") : t("disconnected", { url })}
+                </p>
+                {!isConnected && failureDetail && (
+                  <p className="text-xs opacity-90">{failureDetail}</p>
+                )}
+              </div>
             </div>
           )}
 
@@ -150,7 +200,23 @@ export function SettingsPage() {
               {isTesting && <Loader2 className="h-4 w-4 animate-spin" />}
               {tc("button.test")}
             </Button>
-            <Button type="submit">{tc("button.save")}</Button>
+            <Button type="submit" disabled={!isDirty && isApiOrigin(apiUrl)}>
+              {tc("button.save")}
+            </Button>
+            {isDirty && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  reset();
+                  setDraft(apiUrl);
+                  setValidated(!isApiOrigin(apiUrl));
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {tc("button.reset")}
+              </Button>
+            )}
           </div>
         </form>
       </div>

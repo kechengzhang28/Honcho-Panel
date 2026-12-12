@@ -118,15 +118,31 @@ function createSdk(baseURL: string, operation: Operation, scope?: AbortSignal) {
   return client;
 }
 
-export async function testConnection(address: string, signal?: AbortSignal): Promise<boolean> {
-  if (!isApiOrigin(address)) return false;
+export type ConnectionProbeResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid" | "timeout" | "http" | "network" | "health"; status?: number };
+
+export async function probeConnection(
+  address: string,
+  signal?: AbortSignal,
+): Promise<ConnectionProbeResult> {
+  if (!isApiOrigin(address)) return { ok: false, reason: "invalid" };
   try {
     const client = createSdk(new URL(address).origin, "health", signal);
     const health = await client.http.get<{ status: string }>("/health");
-    return health?.status === "ok";
-  } catch {
-    return false;
+    return health?.status === "ok" ? { ok: true } : { ok: false, reason: "health" };
+  } catch (error) {
+    if (error instanceof TimeoutError) return { ok: false, reason: "timeout" };
+    if (error instanceof HonchoError && error.status > 0) {
+      return { ok: false, reason: "http", status: error.status };
+    }
+    return { ok: false, reason: "network" };
   }
+}
+
+export async function testConnection(address: string, signal?: AbortSignal): Promise<boolean> {
+  const result = await probeConnection(address, signal);
+  return result.ok;
 }
 
 function segment(id: string) {

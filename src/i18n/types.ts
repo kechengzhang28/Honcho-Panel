@@ -23,6 +23,11 @@ export interface CommonTranslations {
     retry: string;
     reload: string;
     close: string;
+    refresh: string;
+    copy: string;
+    copied: string;
+    reset: string;
+    viewAll: string;
   };
   table: {
     column: {
@@ -57,6 +62,10 @@ export interface CommonTranslations {
   };
   pagination: {
     pageOf: string;
+  };
+  filter: {
+    showingPage: string;
+    pageScope: string;
   };
 }
 
@@ -123,6 +132,13 @@ export interface PeersTranslations {
     emptyDesc: string;
     reasoningTimeout: string;
     reasoningTimeoutDesc: string;
+    thinking: string;
+    clear: string;
+    reasoning: string;
+    reasoningLow: string;
+    reasoningMedium: string;
+    reasoningHigh: string;
+    multilineHint: string;
   };
 }
 
@@ -145,6 +161,7 @@ export interface SessionsTranslations {
   summaryFailed: string;
   older: string;
   newer: string;
+  latest: string;
   range: string;
   noMessages: string;
   noMessagesDesc: string;
@@ -197,4 +214,11 @@ export interface SettingsTranslations {
   licenseLabel: string;
   repositoryLabel: string;
   openGitHub: string;
+  openWorkspace: string;
+  errorDetail: {
+    timeout: string;
+    http: string;
+    network: string;
+    health: string;
+  };
 }

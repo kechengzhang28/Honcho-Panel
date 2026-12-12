@@ -1,13 +1,15 @@
-import { Calendar, ChevronRight, Clock, Layers, Users } from "lucide-react";
+import { Calendar, ChevronRight, Clock, Layers, RefreshCw, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { StatCardSkeleton, TableRowSkeleton } from "@/components/shared/Skeletons";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePeerList } from "@/features/peers/hooks";
 import { useSessionList } from "@/features/sessions/hooks";
 import { useResourceLink } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { useQueueStatus } from "./hooks";
 
 const recentSessionCount = 5;
@@ -15,22 +17,50 @@ const recentSessionCount = 5;
 export function OverviewPage() {
   const { wid = "default" } = useParams();
   const { t } = useTranslation("overview");
+  const { t: tc } = useTranslation("common");
 
   const sessions = useSessionList(wid, 1, recentSessionCount);
+  const peers = usePeerList(wid, 1, 1);
   const queue = useQueueStatus(wid);
+
+  const isRefreshing = sessions.isFetching || peers.isFetching || queue.isFetching;
+  const refreshAll = () => {
+    void sessions.refetch();
+    void peers.refetch();
+    void queue.refetch();
+  };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
-          {t("title")}
-        </h1>
-        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t("workspace", { wid })}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+            {t("title")}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+            {t("workspace", { wid })}
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={refreshAll}
+          disabled={isRefreshing}
+        >
+          <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
+          {tc("button.refresh")}
+        </Button>
       </div>
 
-      <WorkspaceStats workspaceId={wid} sessionCount={sessions.data?.total} queue={queue.data} />
+      <WorkspaceStats
+        workspaceId={wid}
+        sessionCount={sessions.data?.total}
+        peersQuery={peers}
+        queue={queue.data}
+      />
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-5 items-start">
-        <RecentSessions query={sessions} />
+        <RecentSessions workspaceId={wid} query={sessions} />
         <QueueDetailPanel query={queue} />
       </div>
     </div>
@@ -40,14 +70,17 @@ export function OverviewPage() {
 function WorkspaceStats({
   workspaceId,
   sessionCount,
+  peersQuery,
   queue,
 }: {
   workspaceId: string;
   sessionCount: number | undefined;
+  peersQuery: ReturnType<typeof usePeerList>;
   queue: ReturnType<typeof useQueueStatus>["data"];
 }) {
-  const { data: peers, blockingError, error, refetch } = usePeerList(workspaceId, 1, 1);
+  const { data: peers, blockingError, error, refetch } = peersQuery;
   const { t } = useTranslation("overview");
+  const base = `/workspaces/${encodeURIComponent(workspaceId)}`;
 
   const stats = [
     {
@@ -56,6 +89,7 @@ function WorkspaceStats({
       desc: t("stats.sessionsDesc"),
       icon: Calendar,
       well: "bg-[var(--color-primary-light)] text-[var(--color-primary)]",
+      to: `${base}?tab=sessions`,
     },
     {
       label: t("stats.peers"),
@@ -63,6 +97,7 @@ function WorkspaceStats({
       desc: t("stats.peersDesc"),
       icon: Users,
       well: "bg-[var(--color-success-soft)] text-[var(--color-success)]",
+      to: `${base}?tab=peers`,
     },
     {
       label: t("stats.workUnits"),
@@ -88,33 +123,66 @@ function WorkspaceStats({
         </div>
       )}
       {stats.map((stat) => (
-        <Card
-          key={stat.label}
-          className="transition-colors hover:border-[var(--color-border-strong)]"
-        >
-          <CardContent className="p-4 sm:p-5">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">
-                  {stat.label}
-                </span>
-                <div
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] ${stat.well}`}
-                >
-                  <stat.icon className="h-4 w-4" />
-                </div>
-              </div>
-              <div>
-                <div className="text-[28px] font-semibold leading-tight tracking-[-0.03em] tabular-nums text-[var(--color-text-primary)]">
-                  {stat.value}
-                </div>
-                <div className="mt-1 text-xs text-[var(--color-text-muted)]">{stat.desc}</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <WorkspaceStatCard key={stat.label} stat={stat} />
       ))}
     </div>
+  );
+}
+
+function WorkspaceStatCard({
+  stat,
+}: {
+  stat: {
+    label: string;
+    value: string | number;
+    desc: string;
+    icon: typeof Calendar;
+    well: string;
+    to?: string;
+  };
+}) {
+  const card = (
+    <Card
+      className={cn(
+        "h-full transition-colors",
+        stat.to
+          ? "group-hover:border-[var(--color-primary-border)]"
+          : "hover:border-[var(--color-border-strong)]",
+      )}
+    >
+      <CardContent className="p-4 sm:p-5">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">
+              {stat.label}
+            </span>
+            <div
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] ${stat.well}`}
+            >
+              <stat.icon className="h-4 w-4" />
+            </div>
+          </div>
+          <div>
+            <div className="text-[28px] font-semibold leading-tight tracking-[-0.03em] tabular-nums text-[var(--color-text-primary)]">
+              {stat.value}
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-1 text-xs text-[var(--color-text-muted)]">
+              <span>{stat.desc}</span>
+              {stat.to && (
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-subtle)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)]" />
+              )}
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+  return stat.to ? (
+    <Link to={stat.to} className="group block rounded-[var(--radius-md)]">
+      {card}
+    </Link>
+  ) : (
+    card
   );
 }
 
@@ -220,17 +288,31 @@ function QueueDetailPanel({ query }: { query: ReturnType<typeof useQueueStatus> 
   );
 }
 
-function RecentSessions({ query }: { query: ReturnType<typeof useSessionList> }) {
+function RecentSessions({
+  workspaceId,
+  query,
+}: {
+  workspaceId: string;
+  query: ReturnType<typeof useSessionList>;
+}) {
   const { data, isLoading, blockingError, error, refetch } = query;
   const { t, i18n } = useTranslation("overview");
+  const { t: tc } = useTranslation("common");
 
   const link = useResourceLink();
   const sessions = data?.items?.slice(0, 5) ?? [];
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader className="border-b border-[var(--color-border-light)] py-4">
+      <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[var(--color-border-light)] py-4">
         <CardTitle>{t("recentSessions")}</CardTitle>
+        <Link
+          to={`/workspaces/${encodeURIComponent(workspaceId)}?tab=sessions`}
+          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-primary)] hover:underline"
+        >
+          {tc("button.viewAll")}
+          <ChevronRight className="h-3.5 w-3.5" />
+        </Link>
       </CardHeader>
       <CardContent className="p-0">
         {isLoading ? (
