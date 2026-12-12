@@ -5,6 +5,8 @@ Use Node 24 from `.nvmrc` and install the lockfile with `npm ci`. Tests run in j
 | Command | Purpose |
 | --- | --- |
 | `npm test -- src/features/conclusions` | Run the workspace listing regression |
+| `npm test -- src/test/workspace` | Exercise SDK requests, pagination, workspace isolation and message cache invalidation |
+| `npm test -- scripts/` | Exercise task orchestration and command routing without credentials or external calls |
 | `npm run test:watch` | Iterate on tests |
 | `npm run check:i18n` | Compare English and Simplified Chinese keys and interpolation variables |
 | `npm run verify` | Check formatting, lint, types, translations, tests and production build |
