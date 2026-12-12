@@ -1,7 +1,8 @@
 # Deployment and API configuration
 
 The panel is a static SPA. Run Honcho separately. The included Compose file
-builds and serves only the panel.
+builds and serves only the panel. See the [system overview](ARCHITECTURE.md#system-overview)
+for the boundary between the browser, static host and Honcho server.
 
 ## Which URL does the panel use?
 
@@ -11,7 +12,8 @@ builds and serves only the panel.
 | Docker, static build or `npm run preview` | [The client](../src/lib/honcho.ts) reads `honcho_api_url` from browser local storage and falls back to `http://localhost:8000`. |
 
 For a production build, open **Settings** and enter the complete browser-reachable
-origin, for example `https://api.example.com`. Omit the trailing slash and `/v3`.
+origin, for example `https://api.example.com`. Use HTTP or HTTPS and omit paths
+such as `/v3`. A trailing slash is optional.
 Test the connection, then save. The browser remembers the address for that panel
 origin. Saving a different server origin resets the panel's query cache.
 

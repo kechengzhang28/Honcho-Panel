@@ -8,8 +8,9 @@ Follow the affected route through the hook and SDK. Focus on risks touched by th
 
 - For navigation or API changes, compare the same ID across workspaces and
   servers. Look for retained filters, stale cache entries and late responses.
-- For reads and deletes, check the complete SDK request sequence. Opening a
-  missing peer or session can create it. Keep conclusion lists free of peer writes.
+- For reads and deletes, check the full SDK request sequence. Flag any regression
+  that initializes a missing workspace, peer or session. Keep conclusion lists
+  workspace-wide and free of peer writes.
 - For mutations, inspect cancellation, error feedback, confirmation and which
   queries refresh on success or failure. Check page boundaries after deleting the last row.
 - For UI changes, check both locales and distinguish page-local filtering from
