@@ -22,7 +22,7 @@ export function PeerDetailPage() {
 
       <PeerHeader workspaceId={wid} peerId={pid} />
 
-      <Tabs defaultValue="representation">
+      <Tabs key={JSON.stringify([wid, pid])} defaultValue="representation">
         <TabsList>
           <TabsTrigger value="representation">
             <FileText className="h-4 w-4 mr-2" />
@@ -141,16 +141,20 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
 
   const chatMutation = usePeerChat(workspaceId, peerId);
 
-  const handleSend = async () => {
+  const handleSend = () => {
     if (!input.trim() || chatMutation.isPending) return;
     const query = input.trim();
     setInput("");
     setMessages((prev) => [...prev, { role: "user", content: query }]);
 
-    const result = await chatMutation.mutateAsync({ query });
-    if (result) {
-      setMessages((prev) => [...prev, { role: "assistant", content: result }]);
-    }
+    chatMutation.mutate(
+      { query },
+      {
+        onSuccess(result) {
+          if (result) setMessages((prev) => [...prev, { role: "assistant", content: result }]);
+        },
+      },
+    );
   };
 
   return (
@@ -175,9 +179,8 @@ function ChatTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
       {chatMutation.isError && (
         <ErrorState
           icon={Clock}
-          title={t("chat.reasoningTimeout")}
+          title={tc("error.somethingWentWrong")}
           error={chatMutation.error}
-          description={t("chat.reasoningTimeoutDesc")}
         />
       )}
 

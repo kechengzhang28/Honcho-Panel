@@ -12,6 +12,7 @@ it("lists all observers with one paginated request and no peer creation", async 
   const items: ConclusionResponse[] = ["alice", "bob"].map((id) => ({
     id,
     content: "test",
+    level: "explicit",
     observer_id: id,
     observed_id: "carol",
     session_id: null,
@@ -45,9 +46,13 @@ it("keeps the list idle until a workspace is selected", () => {
 });
 
 it("surfaces the HTTP status and server detail on failure", async () => {
-  server.use(http.post(endpoint, () => HttpResponse.text("unavailable", { status: 503 })));
+  server.use(
+    http.post(endpoint, () => HttpResponse.json({ detail: "unavailable" }, { status: 503 })),
+  );
   const { result } = renderHook(() => useConclusionList("team", 1), {
     wrapper: createQueryWrapper(),
   });
-  await waitFor(() => expect(result.current.error?.message).toContain("(503): unavailable"));
+  await waitFor(() =>
+    expect(result.current.error).toMatchObject({ status: 503, message: "unavailable" }),
+  );
 });

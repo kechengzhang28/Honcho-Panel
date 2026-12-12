@@ -3,6 +3,7 @@
   "apiTitle": "Honcho API 配置",
   "apiDesc": "配置自托管 Honcho 服务器的连接。",
   "apiUrlLabel": "API URL",
+  "invalidApiUrl": "请输入不含路径的 HTTP 或 HTTPS 地址，例如 http://localhost:8000。",
   "apiUrlPlaceholder": "http://localhost:8000",
   "testConnection": "测试连接",
   "connected": "已连接到 Honcho",

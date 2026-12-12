@@ -15,7 +15,8 @@ For a second view of development data, see [CLI debugging](../CONTRIBUTING.md#op
 [Client configuration](../src/lib/honcho.ts) supplies the base URL. Use an
 absolute origin without a trailing slash or `/v3` in production Settings.
 The client sends `GET /health` for a connection test. Saving and testing
-are separate actions. A successful test checks the HTTP status only.
+are separate actions. The test expects successful JSON with `status: "ok"`
+within five seconds. It does not verify resource permissions.
 
 [Workspace hooks](../src/features/workspaces/hooks.ts) call
 `POST /v3/workspaces/list?size=100`. The SDK maps workspace objects to IDs
@@ -25,10 +26,10 @@ The paths below are relative to `/v3/workspaces/{wid}`.
 
 | UI action | Method and path | Behavior |
 | --- | --- | --- |
-| View queue | `GET /queue/status` | Refreshes every 15 seconds while active. SDK converts work-unit counters to camelCase. |
+| View queue | `GET /queue/status` | Refreshes every 15 seconds while active. The panel maps work-unit counters to camelCase. |
 | Browse peers | `POST /peers/list` | Paginated by page and size. |
-| View a peer | `POST /peers` | Looks up or creates the peer by ID. |
-| Read a card | `GET /peers/{pid}/card` | Uses the peer returned by the SDK. |
+| View a peer | `POST /peers/list` | Filter by `peer_id` and check the returned ID. |
+| Read a card | `GET /peers/{pid}/card` | Reads the selected peer's card directly. |
 | Read a representation | `POST /peers/{pid}/representation` | Defaults to including frequent items and up to 20 conclusions. |
 | Chat | `POST /peers/{pid}/chat` | Defaults to low reasoning effort. Refreshes peer and queue queries on success. |
 | Browse sessions | `POST /sessions/list` | Also used for recent sessions on the overview. |
@@ -37,24 +38,22 @@ The paths below are relative to `/v3/workspaces/{wid}`.
 | Browse conclusions | `POST /conclusions/list` | Workspace-wide list with page and size in the query string. |
 | Delete a conclusion | `DELETE /conclusions/{id}` | Refreshes conclusion queries on success. |
 
-## SDK side effects
+## SDK access and side effects
 
-The SDK initializes a workspace with `POST /v3/workspaces` on the first
-workspace-scoped operation for a client. Changing workspace rebuilds the client.
-Include this request in [mocked SDK tests](../src/test/workspace.test.ts).
+The panel uses the public API of `@honcho-ai/sdk` 2.11.0. Its convenience
+methods can initialize missing workspaces, peers and sessions. To avoid these
+writes, [the client](../src/lib/honcho.ts) binds SDK resources directly to
+`client.http` and uses that transport for lists, queue status, health and
+conclusion deletion. [Request tests](../src/test/sdk.test.ts) check the sequence.
 
-[Peer hooks](../src/features/peers/hooks.ts) call `honcho.peer(id)` before
-reading cards or representations and before chatting. [Session hooks](../src/features/sessions/hooks.ts)
-call `honcho.session(id)` before reading context or deleting a session.
-The latter sends `POST /sessions` with an ID. Both SDK lookups use get-or-create
-semantics, so a missing ID can cause a write. Verify the full request sequence
-when implementing read-only behavior.
+Each active API origin has its own [SDK client and query cache](../src/lib/HonchoProvider.tsx).
+TanStack Query handles read retries. SDK retries are disabled. The SDK preserves
+structured error messages but may return only the HTTP status for plain text.
 
 ## Conclusions
 
-The [conclusion hooks](../src/features/conclusions/hooks.ts) use direct HTTP.
-The SDK's scoped list requires an observer pair. A hard-coded observer can
-hide valid results and initializing that peer can create an unwanted record.
+The [conclusion hooks](../src/features/conclusions/hooks.ts) use `WorkspaceConclusions`
+to list all observers. Only semantic search uses a scoped `ConclusionsView`.
 
 The page requests 50 items at a time. For example, the first request is
 
@@ -66,7 +65,7 @@ Content-Type: application/json
 ```
 
 The response contains `items`, `total`, `page`, `size` and `pages`.
-Convert items with `Conclusion.fromApiResponse`. The page filters text and
+The SDK converts items to `Conclusion` objects. The page filters text and
 observed peers and sorts results within the loaded page. The
 [regression test](../src/features/conclusions/hooks.test.ts) checks pagination,
 multiple observers and the absence of extra requests.

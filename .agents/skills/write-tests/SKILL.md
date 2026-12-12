@@ -13,9 +13,9 @@ beside their hook or component. See src/test/workspace.test.ts for cross-feature
 - Register MSW handlers with server.use from src/test/setup.ts. Setup blocks unhandled
   requests, records requests and resets handlers and storage. Match window.location.origin
   in development. A proxy-mode test does not cover production URL selection.
-- Exercise real SDK conversion with snake_case fixtures. For SDK timeout signals
-  use the native AbortController setup in src/test/workspace.test.ts when needed.
-  Reset the client for tests that depend on workspace initialization.
+- Exercise real SDK conversion with snake_case fixtures. The shared
+  setup supplies native timeout signals. Assert that reads and deletes skip
+  workspace, peer and session initialization. See src/test/sdk.test.ts.
 - Check request sequence, method and payload when a read might write. See
   src/features/conclusions/hooks.test.ts for a workspace-wide list with no peer creation.
   Distinguish empty results from errors and check unaffected cache entries after writes.

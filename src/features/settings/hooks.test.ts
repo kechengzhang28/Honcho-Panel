@@ -11,11 +11,28 @@ it("trims and persists a saved API address across mounts", () => {
   expect(renderHook(useApiUrl).result.current.apiUrl).toBe("https://api.example.test");
 });
 
+it("rejects invalid origins before making a request or changing storage", async () => {
+  const { result } = renderHook(() => ({ ...useApiUrl(), ...useConnectionTest() }));
+  for (const address of [
+    "invalid",
+    "https://api.example.test/v3",
+    "file:///",
+    "https://user@example.test",
+  ]) {
+    expect(() => result.current.saveApiUrl(address)).toThrow();
+    await act(async () => {
+      expect(await result.current.test(address)).toBe(false);
+    });
+  }
+  expect(localStorage.getItem("honcho_api_url")).toBeNull();
+  expect(requests).toHaveLength(0);
+});
+
 it.each([
   200, 503,
 ])("reports a %i health response through the development proxy", async (status) => {
   const url = `${window.location.origin}/health`;
-  server.use(http.get(url, () => new HttpResponse(null, { status })));
+  server.use(http.get(url, () => HttpResponse.json({ status: "ok" }, { status })));
   const { result } = renderHook(useConnectionTest);
   await act(async () => {
     await result.current.test("https://api.example.test");
