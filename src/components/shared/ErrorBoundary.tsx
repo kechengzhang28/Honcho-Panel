@@ -21,17 +21,19 @@ export class ErrorBoundary extends Component<{ children: React.ReactNode }, Erro
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg-secondary)]">
-          <div className="flex flex-col items-center gap-4 text-center max-w-md">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
-              <AlertTriangle className="h-6 w-6 text-[var(--color-destructive)]" />
+        <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg-canvas)] p-6">
+          <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-8 text-center shadow-[var(--shadow-card)]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--color-destructive-border)] bg-[var(--color-destructive-soft)]">
+              <AlertTriangle className="h-5 w-5 text-[var(--color-destructive)]" />
             </div>
-            <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
-              {i18n.t("error.somethingWentWrong")}
-            </h2>
-            <p className="text-sm text-[var(--color-text-secondary)]">
-              {this.state.error?.message ?? i18n.t("error.unexpectedError")}
-            </p>
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
+                {i18n.t("error.somethingWentWrong")}
+              </h2>
+              <p className="text-sm leading-relaxed text-[var(--color-text-secondary)]">
+                {this.state.error?.message ?? i18n.t("error.unexpectedError")}
+              </p>
+            </div>
             <Button
               variant="default"
               size="sm"

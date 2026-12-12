@@ -38,20 +38,27 @@ export function SessionListPage() {
     : sessions;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--color-text-primary)]">{t("title")}</h1>
-        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t("workspace", { wid })}</p>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+            {t("title")}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+            {t("workspace", { wid })}
+          </p>
+        </div>
+
+        <SearchBox
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t("searchPlaceholder")}
+          className="sm:max-w-xs"
+        />
       </div>
 
-      <SearchBox
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t("searchPlaceholder")}
-      />
-
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
           <TableRowSkeleton rows={6} />
         </div>
       ) : blockingError ? (
@@ -72,47 +79,59 @@ export function SessionListPage() {
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead>{t("id")}</TableHead>
-              <TableHead className="w-36">{tc("table.column.created")}</TableHead>
-              <TableHead className="w-24 text-center">{tc("table.column.status")}</TableHead>
-              <TableHead className="w-24 text-center">{tc("table.column.actions")}</TableHead>
+              <TableHead className="w-40">{tc("table.column.created")}</TableHead>
+              <TableHead className="w-28">{tc("table.column.status")}</TableHead>
+              <TableHead className="w-28 text-right">{tc("table.column.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell className="font-mono text-sm">
-                  <Link {...link("sessions", s.id)} className="hover:text-[var(--color-primary)]">
-                    {s.id}
-                  </Link>
-                </TableCell>
-                <TableCell className="sm:w-36 whitespace-nowrap text-sm text-[var(--color-text-secondary)]">
-                  {s.createdAt ? new Date(s.createdAt).toLocaleDateString(i18n.language) : "—"}
-                </TableCell>
-                <TableCell className="text-center">
-                  <Badge variant={(s.isActive ?? false) ? "success" : "secondary"}>
-                    {(s.isActive ?? false) ? tc("status.active") : tc("status.inactive")}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-center">
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="hover:text-[var(--color-primary)]"
-                      asChild
+            {filtered.map((s) => {
+              const active = s.isActive ?? false;
+              return (
+                <TableRow key={s.id}>
+                  <TableCell className="font-mono text-[13px] font-medium">
+                    <Link
+                      {...link("sessions", s.id)}
+                      className="text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-primary)]"
                     >
-                      <Link {...link("sessions", s.id)}>{tc("button.view")}</Link>
-                    </Button>
-                    <DeleteButton
-                      title={t("deleteConfirmTitle")}
-                      description={t("deleteConfirmDesc", { id: s.id })}
-                      onConfirm={() => deleteMutation.mutate(s.id)}
-                      disabled={deleteMutation.isPending}
-                    />
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
+                      {s.id}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="sm:w-40 whitespace-nowrap text-[13px] tabular-nums text-[var(--color-text-secondary)]">
+                    {s.createdAt ? new Date(s.createdAt).toLocaleDateString(i18n.language) : "—"}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={active ? "success" : "secondary"}>
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          active ? "bg-[var(--color-success)]" : "bg-[var(--color-text-subtle)]"
+                        }`}
+                      />
+                      {active ? tc("status.active") : tc("status.inactive")}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="inline-flex items-center justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)]"
+                        asChild
+                      >
+                        <Link {...link("sessions", s.id)}>{tc("button.view")}</Link>
+                      </Button>
+                      <DeleteButton
+                        title={t("deleteConfirmTitle")}
+                        description={t("deleteConfirmDesc", { id: s.id })}
+                        onConfirm={() => deleteMutation.mutate(s.id)}
+                        disabled={deleteMutation.isPending}
+                      />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       )}

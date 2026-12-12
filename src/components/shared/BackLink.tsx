@@ -29,7 +29,7 @@ export function BackLink({ href, children }: BackLinkProps) {
         event.preventDefault();
         navigate(-1);
       }}
-      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-primary)] hover:underline"
+      className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
     >
       <ArrowLeft className="h-4 w-4" />
       {internal && !from.startsWith(href) ? t("button.back") : children}

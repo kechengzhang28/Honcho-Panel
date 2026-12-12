@@ -31,7 +31,7 @@ export function DeleteButton({ title, description, disabled, onConfirm }: Delete
         aria-label={t("button.delete")}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="hover:text-[var(--color-destructive)]"
+        className="text-[var(--color-text-muted)] hover:bg-[var(--color-destructive-soft)] hover:text-[var(--color-destructive)]"
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
@@ -46,17 +46,19 @@ export function DeleteButton({ title, description, disabled, onConfirm }: Delete
             }}
           >
             <DialogHeader>
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg-muted)]">
-                  <AlertTriangle className="h-5 w-5 text-[var(--color-destructive)]" />
+              <div className="flex items-start gap-3.5 text-left">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--color-destructive-border)] bg-[var(--color-destructive-soft)]">
+                  <AlertTriangle className="h-[18px] w-[18px] text-[var(--color-destructive)]" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <DialogTitle>{title}</DialogTitle>
-                  <DialogDescription className="mt-1">{description}</DialogDescription>
+                  <DialogDescription className="mt-1.5 leading-relaxed">
+                    {description}
+                  </DialogDescription>
                 </div>
               </div>
             </DialogHeader>
-            <div className="flex justify-end gap-3 mt-2">
+            <div className="flex justify-end gap-2.5">
               <Button variant="outline" onClick={() => setOpen(false)}>
                 {t("button.cancel")}
               </Button>

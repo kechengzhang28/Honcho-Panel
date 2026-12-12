@@ -65,15 +65,17 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-[28px] font-bold text-[var(--color-text-primary)]">{t("title")}</h1>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+        {t("title")}
+      </h1>
 
-      <div className="rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-6 space-y-5">
-        <div>
-          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+      <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-card)] space-y-5">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--color-text-primary)]">
             {t("apiTitle")}
           </h2>
-          <p className="text-sm text-[var(--color-text-secondary)]">{t("apiDesc")}</p>
+          <p className="text-[13px] text-[var(--color-text-secondary)]">{t("apiDesc")}</p>
         </div>
 
         <form
@@ -81,17 +83,17 @@ export function SettingsPage() {
             event.preventDefault();
             submit("save");
           }}
-          className="space-y-5"
+          className="space-y-4"
         >
           <div className="space-y-1.5">
             <label
               htmlFor="api-url"
-              className="text-sm font-medium text-[var(--color-text-primary)]"
+              className="text-[13px] font-medium text-[var(--color-text-primary)]"
             >
               {t("apiUrlLabel")}
             </label>
             <div className="relative">
-              <Link2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
+              <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
               <Input
                 id="api-url"
                 ref={input}
@@ -104,14 +106,14 @@ export function SettingsPage() {
                   setDraft(event.target.value);
                 }}
                 placeholder={t("apiUrlPlaceholder")}
-                className="pl-10 font-mono text-sm"
+                className="h-10 pl-9.5 font-mono text-[13px]"
               />
             </div>
             {invalid && (
               <p
                 id="address-error"
                 role="alert"
-                className="text-sm text-[var(--color-destructive)]"
+                className="text-[13px] text-[var(--color-destructive)]"
               >
                 {t("invalidApiUrl")}
               </p>
@@ -119,20 +121,26 @@ export function SettingsPage() {
           </div>
 
           {isConnected !== null && (
-            <div role="status" className="flex items-center gap-2">
+            <div
+              role="status"
+              className={cn(
+                "flex items-center gap-2.5 rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-[13px] font-medium",
+                isConnected
+                  ? "border-[var(--color-success-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]"
+                  : "border-[var(--color-destructive-border)] bg-[var(--color-destructive-soft)] text-[var(--color-destructive)]",
+              )}
+            >
               <span
                 className={cn(
-                  "inline-block h-2.5 w-2.5 rounded-full",
+                  "inline-block h-2 w-2 shrink-0 rounded-full",
                   isConnected ? "bg-[var(--color-success)]" : "bg-[var(--color-destructive)]",
                 )}
               />
-              <span className="text-sm text-[var(--color-text-secondary)]">
-                {isConnected ? t("connected") : t("disconnected", { url })}
-              </span>
+              <span>{isConnected ? t("connected") : t("disconnected", { url })}</span>
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <Button
               type="button"
               variant="outline"
@@ -147,39 +155,49 @@ export function SettingsPage() {
         </form>
       </div>
 
-      <div className="rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-6 space-y-5">
-        <div>
-          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+      <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-card)] space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--color-text-primary)]">
             {t("languageTitle")}
           </h2>
-          <p className="text-sm text-[var(--color-text-secondary)]">{t("languageDesc")}</p>
+          <p className="text-[13px] text-[var(--color-text-secondary)]">{t("languageDesc")}</p>
         </div>
         <LanguageSwitcher />
       </div>
 
-      <div className="rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-6 space-y-3">
-        <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+      <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-card)] space-y-1">
+        <h2 className="pb-2 text-base font-semibold tracking-[-0.01em] text-[var(--color-text-primary)]">
           {t("aboutTitle")}
         </h2>
-        <div className="flex flex-wrap gap-2 items-center justify-between">
-          <span className="text-sm text-[var(--color-text-secondary)]">{t("versionLabel")}</span>
-          <span className="text-sm text-[var(--color-text-primary)]">{__APP_VERSION__}</span>
-        </div>
-        <div className="flex flex-wrap gap-2 items-center justify-between">
-          <span className="text-sm text-[var(--color-text-secondary)]">{t("licenseLabel")}</span>
-          <span className="text-sm text-[var(--color-text-primary)]">MIT</span>
-        </div>
-        <div className="flex flex-wrap gap-2 items-center justify-between">
-          <span className="text-sm text-[var(--color-text-secondary)]">{t("repositoryLabel")}</span>
-          <a
-            href="https://github.com/kechengzhang28/Honcho-Panel"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-sm text-[var(--color-primary)] hover:underline"
-          >
-            {t("openGitHub")}
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+        <div className="divide-y divide-[var(--color-border-light)]">
+          <div className="flex flex-wrap gap-2 items-center justify-between py-2.5">
+            <span className="text-[13px] text-[var(--color-text-secondary)]">
+              {t("versionLabel")}
+            </span>
+            <span className="font-mono text-[13px] text-[var(--color-text-primary)]">
+              {__APP_VERSION__}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2 items-center justify-between py-2.5">
+            <span className="text-[13px] text-[var(--color-text-secondary)]">
+              {t("licenseLabel")}
+            </span>
+            <span className="text-[13px] text-[var(--color-text-primary)]">MIT</span>
+          </div>
+          <div className="flex flex-wrap gap-2 items-center justify-between pt-2.5">
+            <span className="text-[13px] text-[var(--color-text-secondary)]">
+              {t("repositoryLabel")}
+            </span>
+            <a
+              href="https://github.com/kechengzhang28/Honcho-Panel"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-primary)] hover:underline"
+            >
+              {t("openGitHub")}
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -203,8 +221,8 @@ function LanguageSwitcher() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-56 max-w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-3 py-2 text-sm text-[var(--color-text-primary)] hover:bg-zinc-200 transition-colors">
-        <div className="flex items-center gap-2.5">
+      <DropdownMenuTrigger className="flex h-9 w-56 max-w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-control)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-canvas)]">
+        <div className="flex items-center gap-2">
           <Globe className="h-4 w-4 text-[var(--color-text-muted)]" />
           <span>{activeLang.label}</span>
         </div>
