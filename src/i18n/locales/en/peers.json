@@ -1,5 +1,22 @@
 {
   "title": "Peers",
+  "scope": {
+    "show": "Show scopes",
+    "label": "Scope",
+    "observer": "Scope · {{name}}",
+    "description": "This scope groups sessions to limit memory recall. It observes its member sessions without sending messages.",
+    "metadata": "Metadata",
+    "members": "Member sessions",
+    "backfill": "Backfill status",
+    "empty": "No member sessions",
+    "loadFailed": "Could not load scope data",
+    "statusFailed": "Could not load backfill status",
+    "noJob": "No backfill record",
+    "pending": "Pending",
+    "completed": "Completed",
+    "failed": "Failed",
+    "copied": " · Documents copied: {{total}}"
+  },
   "workspace": "Workspace: {{wid}}",
   "search": "Search peers...",
   "noPeers": "No peers found",

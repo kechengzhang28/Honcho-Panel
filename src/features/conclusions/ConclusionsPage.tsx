@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Folder,
   Hash,
   Lightbulb,
   MessageSquare,
@@ -31,7 +32,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
+import { scopeName, useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
 import { usePageSelection } from "@/lib/selection";
 import { cn } from "@/lib/utils";
 import { useBatchDeleteConclusions, useConclusionList, useDeleteConclusion } from "./hooks";
@@ -60,6 +61,7 @@ export function ConclusionsPage() {
     clearFilters,
   } = useBrowseParams();
   const { t } = useTranslation("conclusions");
+  const { t: tp } = useTranslation("peers");
   const { t: tc } = useTranslation("common");
 
   const { data, isLoading, isFetching, blockingError, error, refetch } = useConclusionList(
@@ -331,7 +333,16 @@ export function ConclusionsPage() {
                         className="inline-flex items-center rounded-full border border-[var(--color-primary-border)] bg-[var(--color-primary-light)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-primary)] break-all transition-colors hover:bg-indigo-100"
                         {...link("peers", c.observerId)}
                       >
-                        {t("observer", { id: c.observerId })}
+                        {scopeName(c.observerId) ? (
+                          <>
+                            <Folder aria-hidden className="mr-1 h-3 w-3 shrink-0" />
+                            {t("observer", {
+                              id: tp("scope.observer", { name: scopeName(c.observerId) }),
+                            })}
+                          </>
+                        ) : (
+                          t("observer", { id: c.observerId })
+                        )}
                       </Link>
                       <Link
                         className="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-text-secondary)] break-all transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"

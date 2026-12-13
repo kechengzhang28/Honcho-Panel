@@ -120,5 +120,8 @@ async function syncDeletions(
     const total = Math.max(items.length, page.total - Math.max(removed, 1));
     return { ...page, items, total, pages: Math.ceil(total / page.size) };
   });
+  if (resource === "sessions") {
+    resets.push(cache.invalidateQueries({ queryKey: ["workspaces", workspaceId, "scopes"] }));
+  }
   await Promise.all([...resets, cache.invalidateQueries(lists)]);
 }

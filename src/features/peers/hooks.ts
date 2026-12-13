@@ -1,6 +1,32 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useHoncho, usePanelQuery } from "@/lib/HonchoProvider";
 
+export function useScopeList(wid: string, page: number, enabled: boolean, size = 20) {
+  return usePanelQuery({
+    queryKey: ["workspaces", wid, "scopes", { page, size }],
+    queryFn: (client) => client.scopes(wid, page, size),
+    enabled: !!wid && enabled,
+  });
+}
+export function useScope(wid: string, name: string) {
+  return usePanelQuery({
+    queryKey: ["workspaces", wid, "scopes", name],
+    queryFn: (client) => client.scope(wid, name),
+  });
+}
+export function useScopeSessions(wid: string, name: string, page: number, size = 20) {
+  return usePanelQuery({
+    queryKey: ["workspaces", wid, "scopes", name, "sessions", { page, size }],
+    queryFn: (client) => client.scopeSessions(wid, name, page, size),
+  });
+}
+export function useScopeStatus(wid: string, name: string) {
+  return usePanelQuery({
+    queryKey: ["workspaces", wid, "scopes", name, "status"],
+    queryFn: (client) => client.scopeStatus(wid, name),
+  });
+}
+
 export function usePeerList(workspaceId: string, page: number, size = 20) {
   return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "peers", { page, size }],

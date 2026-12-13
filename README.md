@@ -9,7 +9,7 @@ A lightweight, browser-based dashboard for inspecting and managing your self-hos
 ## Features
 
 - **Workspaces & queue monitoring** — Switch between workspaces from the sidebar, view session and peer totals, jump into recent sessions, and track processing queue progress in real time.
-- **Peers** — Inspect peer representations and profile cards, or query a peer directly in the built-in chat view.
+- **Peers** — Inspect peer representations and profile cards, or query a peer in chat. Enable **Show scopes** to browse scope metadata, member sessions and backfill status.
 - **Sessions** — Read short and detailed summaries, browse paginated message histories in chronological order, and delete sessions with confirmation.
 - **Conclusions** — Review workspace-wide conclusions across all observers, filter the loaded page by text or observed peer, sort by age, and remove individual conclusions.
 - **Bilingual & zero-backend** — Runs entirely in the browser with English and Simplified Chinese interfaces. Reads and deletes never auto-create missing workspaces, peers, or sessions.
