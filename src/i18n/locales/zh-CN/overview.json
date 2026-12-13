@@ -17,7 +17,10 @@
     "total": "总计",
     "completed": "已完成",
     "processing": "处理中",
-    "pending": "待处理"
+    "pending": "待处理",
+    "failed": "已失败",
+    "unclassified": "未分类",
+    "failureHint": "失败的工作单元不会自动重试。请查看 Honcho Deriver 日志。"
   },
   "recentSessions": "最近会话",
   "noSessions": "暂无会话",

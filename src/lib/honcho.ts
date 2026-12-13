@@ -181,10 +181,14 @@ export function createPanelClient(
       return ids;
     },
     async queueStatus(wid: string) {
-      const status = await sdk().http.get<QueueStatusResponse>(`${path(wid)}/queue/status`);
+      // SDK 2.11 omits the failure counter returned by newer servers.
+      const status = await sdk().http.get<QueueStatusResponse & { failed_work_units?: number }>(
+        `${path(wid)}/queue/status`,
+      );
       return {
         totalWorkUnits: status.total_work_units,
         completedWorkUnits: status.completed_work_units,
+        failedWorkUnits: status.failed_work_units,
         inProgressWorkUnits: status.in_progress_work_units,
         pendingWorkUnits: status.pending_work_units,
       };

@@ -17,7 +17,10 @@
     "total": "Total",
     "completed": "Completed",
     "processing": "Processing",
-    "pending": "Pending"
+    "pending": "Pending",
+    "failed": "Failed",
+    "unclassified": "Unclassified",
+    "failureHint": "Failed work units will not be retried automatically. Check the Honcho Deriver logs."
   },
   "recentSessions": "Recent Sessions",
   "noSessions": "No sessions yet",

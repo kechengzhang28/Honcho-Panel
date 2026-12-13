@@ -7,6 +7,41 @@ import { createQueryWrapper } from "@/test/query";
 import { requests, server } from "@/test/setup";
 import { OverviewPage } from "./OverviewPage";
 
+it.each([
+  [32, 29, 3, 0],
+  [32, 29, undefined, 3],
+  [32, 29, 1, 2],
+  [12, 12, 0, 0],
+  [0, 0, undefined, 0],
+] as const)("shows total %i, completed %i, failed %s and unclassified %i", async (total, completed, failed, unknown) => {
+  const root = `${defaultApiOrigin}/v3/workspaces/default`;
+  server.use(
+    http.post(`${root}/sessions/list`, () => HttpResponse.json({ items: [], total: 0 })),
+    http.post(`${root}/peers/list`, () => HttpResponse.json({ items: [], total: 0 })),
+    http.get(`${root}/queue/status`, () =>
+      HttpResponse.json({
+        total_work_units: total,
+        completed_work_units: completed,
+        failed_work_units: failed,
+        in_progress_work_units: 0,
+        pending_work_units: 0,
+      }),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <OverviewPage />
+    </MemoryRouter>,
+    { wrapper: createQueryWrapper() },
+  );
+  await screen.findByText("Completed");
+  const count = (label: string) =>
+    screen.queryByText(label)?.parentElement?.nextElementSibling?.textContent;
+  expect(count("Failed")).toBe(failed === undefined ? undefined : String(failed));
+  expect(count("Unclassified")).toBe(unknown ? String(unknown) : undefined);
+  expect(Boolean(screen.queryByText(/will not be retried/i))).toBe(Boolean(failed));
+});
+
 it("shows peer and queue totals and reuses the recent sessions page for the session count", async () => {
   const root = `${defaultApiOrigin}/v3/workspaces/default`;
   server.use(

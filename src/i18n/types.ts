@@ -104,6 +104,9 @@ export interface OverviewTranslations {
     completed: string;
     processing: string;
     pending: string;
+    failed: string;
+    unclassified: string;
+    failureHint: string;
   };
   recentSessions: string;
   noSessions: string;
