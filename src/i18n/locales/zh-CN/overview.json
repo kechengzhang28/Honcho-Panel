@@ -24,5 +24,14 @@
   },
   "recentSessions": "最近会话",
   "noSessions": "暂无会话",
-  "noSessionsDesc": "实体开始交互后，会话将显示在这里。"
+  "noSessionsDesc": "实体开始交互后，会话将显示在这里。",
+  "errors": {
+    "title": "错误记录",
+    "empty": "当前保留的队列记录中没有失败任务。",
+    "unavailable": "服务端未提供失败任务统计。",
+    "unlinked": "有 {{total}} 个失败任务缺少会话明细。",
+    "failed": "失败 {{total}} 项",
+    "retry": "会话名称加载失败，点击重试",
+    "more": "继续查找会话名称"
+  }
 }

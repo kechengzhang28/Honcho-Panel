@@ -1,11 +1,11 @@
 import { useBatchDeleteResources, useDeleteResource } from "@/lib/deletion";
 import { usePanelQuery } from "@/lib/HonchoProvider";
 
-export function useSessionList(workspaceId: string, page: number, size = 20) {
+export function useSessionList(workspaceId: string, page: number, size = 20, enabled = true) {
   return usePanelQuery({
     queryKey: ["workspaces", workspaceId, "sessions", { page, size }],
     queryFn: (client) => client.sessions(workspaceId, page, size),
-    enabled: !!workspaceId,
+    enabled: !!workspaceId && enabled,
   });
 }
 

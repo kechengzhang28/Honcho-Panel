@@ -10,6 +10,7 @@ import { usePeerList } from "@/features/peers/hooks";
 import { useSessionList } from "@/features/sessions/hooks";
 import { useResourceLink } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { ErrorRecords } from "./ErrorRecords";
 import { useQueueStatus } from "./hooks";
 
 const recentSessionCount = 5;
@@ -60,7 +61,12 @@ export function OverviewPage() {
         queue={queue.data}
       />
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-5 items-start">
-        <RecentSessions workspaceId={wid} query={sessions} />
+        <div className="min-w-0 space-y-5">
+          <RecentSessions workspaceId={wid} query={sessions} />
+          {queue.data && (
+            <ErrorRecords key={wid} wid={wid} queue={queue.data} recent={sessions.data} />
+          )}
+        </div>
         <QueueDetailPanel query={queue} />
       </div>
     </div>
@@ -290,9 +296,6 @@ function QueueDetailPanel({ query }: { query: ReturnType<typeof useQueueStatus> 
             </div>
           ))}
         </div>
-        {(queue.failedWorkUnits ?? 0) > 0 && (
-          <p className="text-sm text-[var(--color-destructive)]">{t("queue.failureHint")}</p>
-        )}
       </CardContent>
     </Card>
   );

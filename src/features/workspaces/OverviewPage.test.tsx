@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
@@ -6,6 +6,103 @@ import { defaultApiOrigin } from "@/lib/honcho";
 import { createQueryWrapper } from "@/test/query";
 import { requests, server } from "@/test/setup";
 import { OverviewPage } from "./OverviewPage";
+
+it("shows only sessions with failures and links by public ID after a batch lookup", async () => {
+  const root = `${defaultApiOrigin}/v3/workspaces/default`;
+  const sessions = Array.from({ length: 7 }, (_, i) => ({ id: `chat #${i}`, uid: `uid-${i}` }));
+  const counts = sessions.map(({ uid }, i) => [
+    uid,
+    {
+      session_id: uid,
+      total_work_units: 4,
+      completed_work_units: [4, 3, 3, 3, 3, 1, 2][i],
+      failed_work_units: i === 6 ? 2 : i === 0 ? 0 : 1,
+      pending_work_units: i === 5 ? 1 : 0,
+      in_progress_work_units: i === 5 ? 1 : 0,
+    },
+  ]);
+  server.use(
+    http.post(`${root}/sessions/list`, ({ request }) => {
+      const size = Number(new URL(request.url).searchParams.get("size"));
+      return HttpResponse.json({
+        items: sessions.slice(0, size),
+        total: 7,
+        page: 1,
+        size,
+        pages: Math.ceil(7 / size),
+      });
+    }),
+    http.post(`${root}/peers/list`, () => HttpResponse.json({ items: [], total: 0 })),
+    http.get(`${root}/queue/status`, () =>
+      HttpResponse.json({
+        total_work_units: 28,
+        completed_work_units: 19,
+        in_progress_work_units: 1,
+        pending_work_units: 1,
+        failed_work_units: 7,
+        sessions: Object.fromEntries(counts),
+      }),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <OverviewPage />
+    </MemoryRouter>,
+    { wrapper: createQueryWrapper() },
+  );
+  const records = within(await screen.findByRole("region", { name: "Error Records" }));
+  const first = await records.findByRole("link", { name: "chat #6" });
+  expect(first.getAttribute("href")).toBe("/workspaces/default/sessions/chat%20%236");
+  expect(records.getAllByRole("link").map((a) => a.textContent)).toEqual([
+    "chat #6",
+    "chat #1",
+    "chat #2",
+    "chat #3",
+    "chat #4",
+  ]);
+  records.getByText("Failed tasks: 2");
+  fireEvent.click(records.getByRole("button", { name: "Next" }));
+  expect(records.getAllByRole("link").map((a) => a.textContent)).toEqual(["chat #5"]);
+  records.getByText("Failed tasks: 1");
+  expect(requests.filter((r) => r.url.includes("/sessions/list"))).toHaveLength(2);
+  expect(requests.filter((r) => r.url.includes("/queue/status"))).toHaveLength(1);
+});
+
+it("keeps legacy counts visible without guessing a session link or failure", async () => {
+  const root = `${defaultApiOrigin}/v3/workspaces/default`;
+  server.use(
+    http.post(`${root}/sessions/list`, () =>
+      HttpResponse.json({ items: [{ id: "other" }], total: 1 }),
+    ),
+    http.post(`${root}/peers/list`, () => HttpResponse.json({ items: [], total: 0 })),
+    http.get(`${root}/queue/status`, () =>
+      HttpResponse.json({
+        total_work_units: 2,
+        completed_work_units: 1,
+        in_progress_work_units: 0,
+        pending_work_units: 0,
+        sessions: {
+          unknown: {
+            total_work_units: 2,
+            completed_work_units: 1,
+            in_progress_work_units: 0,
+            pending_work_units: 0,
+          },
+        },
+      }),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <OverviewPage />
+    </MemoryRouter>,
+    { wrapper: createQueryWrapper() },
+  );
+  const records = within(await screen.findByRole("region", { name: "Error Records" }));
+  records.getByText("The server did not report failure counts.");
+  expect(records.queryByRole("link")).toBeNull();
+  expect(records.queryByText(/unknown/)).toBeNull();
+});
 
 it.each([
   [32, 29, 3, 0],
@@ -39,7 +136,22 @@ it.each([
     screen.queryByText(label)?.parentElement?.nextElementSibling?.textContent;
   expect(count("Failed")).toBe(failed === undefined ? undefined : String(failed));
   expect(count("Unclassified")).toBe(unknown ? String(unknown) : undefined);
-  expect(Boolean(screen.queryByText(/will not be retried/i))).toBe(Boolean(failed));
+  if (failed === 0) screen.getByText("No failures in the retained queue records.");
+  if (failed) screen.getByText(`Failures without session details: ${failed}`);
+  expect(screen.queryByText(/will not be retried/i)).toBeNull();
+  const records = within(screen.getByRole("region", { name: "Error Records" }));
+  const hint = records.queryByRole("button", { name: "Failed" });
+  expect(Boolean(hint)).toBe(Boolean(failed));
+  if (hint) {
+    fireEvent.mouseEnter(hint);
+    expect(records.getByRole("tooltip").textContent).toMatch(/will not be retried/i);
+    fireEvent.mouseLeave(hint);
+    expect(records.queryByRole("tooltip")).toBeNull();
+    fireEvent.focus(hint);
+    records.getByRole("tooltip");
+    fireEvent.keyDown(hint, { key: "Escape" });
+    expect(records.queryByRole("tooltip")).toBeNull();
+  }
 });
 
 it("shows peer and queue totals and reuses the recent sessions page for the session count", async () => {
@@ -85,7 +197,16 @@ it("refreshes both queue displays together and stops polling on unmount", async 
   server.use(
     http.post(`${root}/sessions/list`, () => HttpResponse.json({ items: [], total: 0 })),
     http.post(`${root}/peers/list`, () => HttpResponse.json({ items: [], total: 0 })),
-    http.get(`${root}/queue/status`, () => HttpResponse.json({ total_work_units: 100 + ++polls })),
+    http.get(`${root}/queue/status`, () => {
+      const counts = {
+        total_work_units: 100 + ++polls,
+        completed_work_units: 100,
+        failed_work_units: polls,
+        pending_work_units: 0,
+        in_progress_work_units: 0,
+      };
+      return HttpResponse.json({ ...counts, sessions: { uid: counts } });
+    }),
   );
   vi.useFakeTimers();
   try {
@@ -97,8 +218,11 @@ it("refreshes both queue displays together and stops polling on unmount", async 
     );
     await act(() => vi.advanceTimersByTimeAsync(100));
     expect(screen.getAllByText("101")).toHaveLength(2);
+    const records = within(screen.getByRole("region", { name: "Error Records" }));
+    records.getByText("Failed tasks: 1");
     await act(() => vi.advanceTimersByTimeAsync(15000));
     expect(screen.getAllByText("102")).toHaveLength(2);
+    records.getByText("Failed tasks: 2");
     view.unmount();
     await vi.advanceTimersByTimeAsync(30000);
     expect(polls).toBe(2);
