@@ -182,7 +182,8 @@ export function createPanelClient(
     },
     async queueStatus(wid: string) {
       // SDK 2.11 omits the failure counter returned by newer servers.
-      const status = await sdk().http.get<QueueStatusResponse & { failed_work_units?: number }>(
+      type Counts = Omit<QueueStatusResponse, "sessions"> & { failed_work_units?: number };
+      const status = await sdk().http.get<Counts & { sessions?: Record<string, Counts> | null }>(
         `${path(wid)}/queue/status`,
       );
       return {
@@ -191,6 +192,12 @@ export function createPanelClient(
         failedWorkUnits: status.failed_work_units,
         inProgressWorkUnits: status.in_progress_work_units,
         pendingWorkUnits: status.pending_work_units,
+        sessionFailures: Object.entries(status.sessions ?? {})
+          .flatMap(([uid, counts]) => {
+            const failed = counts.failed_work_units ?? 0;
+            return failed > 0 ? [{ uid, failed }] : [];
+          })
+          .sort((a, b) => b.failed - a.failed || a.uid.localeCompare(b.uid)),
       };
     },
     peers,
@@ -212,6 +219,7 @@ export function createPanelClient(
         ...data,
         items: data.items.map((s) => ({
           id: s.id,
+          uid: s.uid,
           createdAt: s.created_at,
           isActive: s.is_active,
         })),

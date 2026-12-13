@@ -99,6 +99,15 @@ export interface OverviewTranslations {
   };
   statsFailed: string;
   queueStatus: string;
+  errors: {
+    title: string;
+    empty: string;
+    unavailable: string;
+    unlinked: string;
+    failed: string;
+    retry: string;
+    more: string;
+  };
   queue: {
     total: string;
     completed: string;

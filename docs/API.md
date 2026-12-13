@@ -28,7 +28,7 @@ All paths below are relative to `/v3/workspaces/{wid}`.
 
 | UI action | Method and path | Behavior |
 | --- | --- | --- |
-| View queue status | `GET /queue/status` | Polls every 15 seconds while mounted. Maps snake_case work-unit counters to camelCase. |
+| View queue status | `GET /queue/status` | Overview polls every 15 seconds. Error Records groups reported failures by session, highest count first. Missing failure counts are shown as unavailable. Workspace totals can include work without a session. |
 
 #### Peers
 
@@ -44,7 +44,7 @@ All paths below are relative to `/v3/workspaces/{wid}`.
 
 | UI action | Method and path | Behavior |
 | --- | --- | --- |
-| Browse sessions | `POST /sessions/list` | Used on the Sessions tab and for the 5 recent sessions on Overview. |
+| Browse sessions | `POST /sessions/list` | Overview reuses 5 recent sessions to resolve queue UIDs to public IDs. Missing names load in batches of 100, with further pages on demand. |
 | Read messages | `POST /sessions/{sid}/messages/list` | Fetches 50 messages per page with `reverse=true`. Page 1 contains the latest messages; each page renders in chronological order. |
 | Read summaries | `GET /sessions/{sid}/summaries` | Loads short and long summaries independently of message pagination. |
 | Delete a session | `DELETE /sessions/{sid}` | Cancels in-flight reads, clears session details, updates cached pages, and refreshes active session lists. |
