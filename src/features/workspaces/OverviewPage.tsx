@@ -210,14 +210,10 @@ function QueueDetailPanel({ query }: { query: ReturnType<typeof useQueueStatus> 
   if (!queue) return null;
 
   const total = Math.max(0, queue.totalWorkUnits ?? 0);
-  const completedPct = total > 0 ? ((queue.completedWorkUnits ?? 0) / total) * 100 : 0;
-  const processingPct = total > 0 ? ((queue.inProgressWorkUnits ?? 0) / total) * 100 : 0;
-  const pendingPct = total > 0 ? ((queue.pendingWorkUnits ?? 0) / total) * 100 : 0;
-
   const rows = [
     {
       label: t("queue.total"),
-      value: queue.totalWorkUnits,
+      value: total,
       dot: "bg-[var(--color-text-primary)]",
       color: "text-[var(--color-text-primary)]",
     },
@@ -240,6 +236,24 @@ function QueueDetailPanel({ query }: { query: ReturnType<typeof useQueueStatus> 
       color: "text-[var(--color-primary)]",
     },
   ];
+  if (queue.failedWorkUnits != null) {
+    rows.push({
+      label: t("queue.failed"),
+      value: queue.failedWorkUnits,
+      dot: "bg-[var(--color-destructive)]",
+      color: "text-[var(--color-destructive)]",
+    });
+  }
+  // Older servers can omit failure counts. A gap alone does not prove failure.
+  const remaining = total - rows.slice(1).reduce((sum, row) => sum + row.value, 0);
+  if (remaining > 0) {
+    rows.push({
+      label: t("queue.unclassified"),
+      value: remaining,
+      dot: "bg-[var(--color-text-muted)]",
+      color: "text-[var(--color-text-muted)]",
+    });
+  }
 
   return (
     <Card>
@@ -251,24 +265,17 @@ function QueueDetailPanel({ query }: { query: ReturnType<typeof useQueueStatus> 
           aria-hidden="true"
           className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--color-bg-muted)] gap-0.5"
         >
-          {completedPct > 0 && (
-            <div
-              className="h-full bg-[var(--color-success)] transition-all"
-              style={{ width: `${completedPct}%` }}
-            />
-          )}
-          {processingPct > 0 && (
-            <div
-              className="h-full bg-[var(--color-warning)] transition-all"
-              style={{ width: `${processingPct}%` }}
-            />
-          )}
-          {pendingPct > 0 && (
-            <div
-              className="h-full bg-[var(--color-primary)] transition-all"
-              style={{ width: `${pendingPct}%` }}
-            />
-          )}
+          {total > 0 &&
+            rows
+              .slice(1)
+              .filter((row) => row.value > 0)
+              .map((row) => (
+                <div
+                  key={row.label}
+                  className={`h-full transition-all ${row.dot}`}
+                  style={{ width: `${(row.value / total) * 100}%` }}
+                />
+              ))}
         </div>
         <div className="space-y-3">
           {rows.map((row) => (
@@ -283,6 +290,9 @@ function QueueDetailPanel({ query }: { query: ReturnType<typeof useQueueStatus> 
             </div>
           ))}
         </div>
+        {(queue.failedWorkUnits ?? 0) > 0 && (
+          <p className="text-sm text-[var(--color-destructive)]">{t("queue.failureHint")}</p>
+        )}
       </CardContent>
     </Card>
   );
