@@ -1,4 +1,13 @@
-import { Copy, FileText, IdCard, MessageCircle, RefreshCw, SearchX, Users } from "lucide-react";
+import {
+  Copy,
+  FileText,
+  Folder,
+  IdCard,
+  MessageCircle,
+  RefreshCw,
+  SearchX,
+  Users,
+} from "lucide-react";
 import type { MouseEvent } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +21,7 @@ import { ItemActionsMenu } from "@/components/shared/ItemActionsMenu";
 import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -25,7 +35,7 @@ import {
 import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
 import { usePageSelection } from "@/lib/selection";
 import { cn } from "@/lib/utils";
-import { usePeerList } from "./hooks";
+import { usePeerList, useScopeList } from "./hooks";
 
 function shouldIgnoreRowClick(event: MouseEvent<HTMLTableRowElement>) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
@@ -52,14 +62,29 @@ export function PeerListPage() {
   const { wid = "default" } = useParams();
   const navigate = useNavigate();
   const link = useResourceLink();
-  const { page, setPage, search, setSearch } = useBrowseParams();
+  const { page, setPage, search, setSearch, showScopes, setShowScopes } = useBrowseParams();
   const { t, i18n } = useTranslation("peers");
   const { t: tc } = useTranslation("common");
 
-  const { data, isLoading, isFetching, blockingError, error, refetch } = usePeerList(wid, page);
-
-  const peers = data?.items ?? [];
-  usePageBounds(page, data?.pages);
+  const regular = usePeerList(wid, page);
+  const scopes = useScopeList(wid, page, showScopes);
+  const isLoading = regular.isLoading || (showScopes && scopes.isLoading);
+  const isFetching = regular.isFetching || (showScopes && scopes.isFetching);
+  const blockingError = regular.blockingError || (showScopes && scopes.blockingError);
+  const peers = useMemo(
+    () => [
+      ...(regular.data?.items ?? []).map((p) => ({ ...p, kind: "peer" as const, name: p.id })),
+      ...(showScopes ? (scopes.data?.items ?? []) : []).map((s) => ({
+        ...s,
+        kind: "scope" as const,
+      })),
+    ],
+    [regular.data, scopes.data, showScopes],
+  );
+  const pages = showScopes
+    ? Math.max(regular.data?.pages ?? 0, scopes.data?.pages ?? 0)
+    : regular.data?.pages;
+  usePageBounds(page, isLoading || blockingError ? undefined : pages);
 
   const filtered = useMemo(
     () => (search ? peers.filter((p) => p.id.toLowerCase().includes(search.toLowerCase())) : peers),
@@ -98,7 +123,10 @@ export function PeerListPage() {
             size="icon"
             aria-label={tc("button.refresh")}
             title={tc("button.refresh")}
-            onClick={() => void refetch()}
+            onClick={() => {
+              void regular.refetch();
+              if (showScopes) void scopes.refetch();
+            }}
             disabled={isFetching}
             className="h-9 w-9 shrink-0"
           >
@@ -107,7 +135,26 @@ export function PeerListPage() {
         </div>
       </div>
 
-      {!isLoading && !blockingError && peers.length > 0 && (
+      <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="size-4 accent-[var(--color-primary)]"
+          checked={showScopes}
+          onChange={(e) => setShowScopes(e.target.checked)}
+        />
+        {t("scope.show")}
+      </label>
+      {regular.blockingError && (
+        <ErrorState error={regular.error} onRetry={() => regular.refetch()} />
+      )}
+      {showScopes && scopes.blockingError && (
+        <ErrorState
+          title={t("scope.loadFailed")}
+          error={scopes.error}
+          onRetry={() => scopes.refetch()}
+        />
+      )}
+      {!isLoading && peers.length > 0 && (
         <FilterSummaryBar
           shown={filtered.length}
           total={peers.length}
@@ -127,9 +174,7 @@ export function PeerListPage() {
         <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
           <TableRowSkeleton rows={6} />
         </div>
-      ) : blockingError ? (
-        <ErrorState error={error} onRetry={() => refetch()} />
-      ) : filtered.length === 0 ? (
+      ) : blockingError && peers.length === 0 ? null : filtered.length === 0 ? (
         peers.length > 0 ? (
           <EmptyState
             icon={SearchX}
@@ -186,16 +231,25 @@ export function PeerListPage() {
                   </TableCell>
                   <TableCell className="max-sm:flex-1 font-mono text-[13px] font-medium">
                     <Link
+                      title={peer.id}
                       {...target}
                       className="inline-flex items-center gap-2.5 text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-primary)]"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--color-primary-border)] bg-[var(--color-primary-light)] font-sans text-[11px] font-semibold text-[var(--color-primary)]"
-                      >
-                        {initials}
-                      </span>
-                      <span>{peer.id}</span>
+                      {peer.kind === "scope" ? (
+                        <Folder
+                          aria-hidden
+                          className="h-5 w-7 shrink-0 text-[var(--color-primary)]"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--color-primary-border)] bg-[var(--color-primary-light)] font-sans text-[11px] font-semibold text-[var(--color-primary)]"
+                        >
+                          {initials}
+                        </span>
+                      )}
+                      <span>{peer.name}</span>
+                      {peer.kind === "scope" && <Badge>{t("scope.label")}</Badge>}
                     </Link>
                   </TableCell>
                   <TableCell className="sm:w-40 whitespace-nowrap text-[13px] tabular-nums text-[var(--color-text-secondary)]">
@@ -204,37 +258,56 @@ export function PeerListPage() {
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <ItemActionsMenu
-                      items={[
-                        {
-                          key: "repr",
-                          label: t("tabs.representation"),
-                          icon: FileText,
-                          onSelect: () => navigate(target.to, { state: target.state }),
-                        },
-                        {
-                          key: "card",
-                          label: t("tabs.card"),
-                          icon: IdCard,
-                          onSelect: () =>
-                            navigate(`${target.to}?view=card`, { state: target.state }),
-                        },
-                        {
-                          key: "chat",
-                          label: t("tabs.chat"),
-                          icon: MessageCircle,
-                          onSelect: () =>
-                            navigate(`${target.to}?view=chat`, { state: target.state }),
-                        },
-                        { kind: "separator", key: "sep-1" },
-                        {
-                          key: "copy",
-                          label: tc("actions.copyId"),
-                          icon: Copy,
-                          onSelect: () => void copyText(peer.id, tc("button.copied")),
-                        },
-                      ]}
-                    />
+                    {peer.kind === "scope" ? (
+                      <ItemActionsMenu
+                        items={[
+                          {
+                            key: "detail",
+                            label: tc("button.view"),
+                            icon: Folder,
+                            onSelect: () => navigate(target.to, { state: target.state }),
+                          },
+                          {
+                            key: "copy",
+                            label: tc("actions.copyId"),
+                            icon: Copy,
+                            onSelect: () => void copyText(peer.id, tc("button.copied")),
+                          },
+                        ]}
+                      />
+                    ) : (
+                      <ItemActionsMenu
+                        items={[
+                          {
+                            key: "repr",
+                            label: t("tabs.representation"),
+                            icon: FileText,
+                            onSelect: () => navigate(target.to, { state: target.state }),
+                          },
+                          {
+                            key: "card",
+                            label: t("tabs.card"),
+                            icon: IdCard,
+                            onSelect: () =>
+                              navigate(`${target.to}?view=card`, { state: target.state }),
+                          },
+                          {
+                            key: "chat",
+                            label: t("tabs.chat"),
+                            icon: MessageCircle,
+                            onSelect: () =>
+                              navigate(`${target.to}?view=chat`, { state: target.state }),
+                          },
+                          { kind: "separator", key: "sep-1" },
+                          {
+                            key: "copy",
+                            label: tc("actions.copyId"),
+                            icon: Copy,
+                            onSelect: () => void copyText(peer.id, tc("button.copied")),
+                          },
+                        ]}
+                      />
+                    )}
                   </TableCell>
                 </TableRow>
               );
@@ -242,7 +315,7 @@ export function PeerListPage() {
           </TableBody>
         </Table>
       )}
-      <ListPagination page={page} pages={data?.pages} onChange={setPage} />
+      <ListPagination page={page} pages={pages} onChange={setPage} />
     </div>
   );
 }

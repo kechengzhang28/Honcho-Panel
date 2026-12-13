@@ -123,6 +123,23 @@ export interface OverviewTranslations {
 }
 
 export interface PeersTranslations {
+  scope: {
+    show: string;
+    label: string;
+    observer: string;
+    description: string;
+    metadata: string;
+    members: string;
+    backfill: string;
+    empty: string;
+    loadFailed: string;
+    statusFailed: string;
+    noJob: string;
+    pending: string;
+    completed: string;
+    failed: string;
+    copied: string;
+  };
   title: string;
   workspace: string;
   search: string;

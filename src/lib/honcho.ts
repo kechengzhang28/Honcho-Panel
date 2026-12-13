@@ -6,6 +6,8 @@ import {
   Peer,
   type PeerResponse,
   type QueueStatusResponse,
+  type ScopeResponse,
+  type ScopeStatusResponse,
   Session,
   type SessionResponse,
   TimeoutError,
@@ -166,6 +168,7 @@ export function createPanelClient(
   }
   const path = (wid: string) => `/v3/workspaces/${segment(wid)}`;
 
+  const scopePath = (wid: string, name: string) => `${path(wid)}/scopes/${segment(name)}`;
   async function peers(wid: string, page: number, size: number, peerId?: string) {
     const data = await sdk().http.post<PageResponse<PeerResponse>>(`${path(wid)}/peers/list`, {
       query: { page, size },
@@ -201,6 +204,37 @@ export function createPanelClient(
       };
     },
     peers,
+    async scopes(wid: string, page: number, size: number) {
+      const data = await sdk().http.post<PageResponse<ScopeResponse>>(`${path(wid)}/scopes/list`, {
+        query: { page, size },
+        body: {},
+      });
+      return {
+        ...data,
+        items: data.items.map((s) => ({
+          id: `scope.${s.id}`,
+          name: s.id,
+          createdAt: s.created_at,
+        })),
+      };
+    },
+    async scope(wid: string, name: string) {
+      const data = await sdk().http.get<ScopeResponse>(scopePath(wid, name));
+      return data.id === name
+        ? { name: data.id, createdAt: data.created_at, metadata: data.metadata ?? {} }
+        : null;
+    },
+    async scopeSessions(wid: string, name: string, page: number, size: number) {
+      const data = await sdk().http.post<PageResponse<SessionResponse>>(
+        `${scopePath(wid, name)}/sessions/list`,
+        { query: { page, size }, body: {} },
+      );
+      return { ...data, items: data.items.map((s) => s.id) };
+    },
+    async scopeStatus(wid: string, name: string) {
+      const data = await sdk().http.get<ScopeStatusResponse>(`${scopePath(wid, name)}/status`);
+      return data.backfill_status ?? {};
+    },
     async peerDetail(wid: string, id: string) {
       const page = await peers(wid, 1, 1, id);
       return page.items.find((peer) => peer.id === id) ?? null;

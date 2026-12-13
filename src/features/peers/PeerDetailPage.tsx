@@ -21,13 +21,21 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { SlowRequestNotice, TextSkeleton } from "@/components/shared/Skeletons";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { scopeName } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { usePeerCard, usePeerChat, usePeerDetail, usePeerRepr } from "./hooks";
+import { ScopeDetail } from "./ScopeDetail";
 
 type ReasoningLevel = "low" | "medium" | "high";
 type ChatEntry = { role: "user" | "assistant"; content: string };
 
 export function PeerDetailPage() {
+  const { wid = "default", pid = "" } = useParams();
+  const name = scopeName(pid);
+  return name ? <ScopeDetail wid={wid} name={name} /> : <RegularPeerDetail />;
+}
+
+function RegularPeerDetail() {
   const { wid = "default", pid = "" } = useParams();
   const { t } = useTranslation("peers");
 

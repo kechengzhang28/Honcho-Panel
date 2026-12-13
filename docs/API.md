@@ -40,6 +40,15 @@ All paths below are relative to `/v3/workspaces/{wid}`.
 | Read representation | `POST /peers/{pid}/representation` | Defaults to `includeMostFrequent: true` and `maxConclusions: 20`. |
 | Chat with peer | `POST /peers/{pid}/chat` | Defaults to `low` reasoning effort. Invalidates the peer and queue queries on success. |
 
+#### Scopes
+
+| UI action | Method and path | Behavior |
+|---|---|---|
+| Show scopes | `POST /scopes/list` | Opt-in. Peers and scopes share the page number, with up to 20 of each per page. Search filters the loaded rows. |
+| Open a scope | `GET /scopes/{name}` | Verifies the scope name before loading members. The panel route uses `scope.{name}`. |
+| List members | `POST /scopes/{name}/sessions/list` | Paginates read-only session links. |
+| Read backfill status | `GET /scopes/{name}/status` | Missing jobs have no recorded backfill status. |
+
 #### Sessions
 
 | UI action | Method and path | Behavior |

@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
 
+export function scopeName(id: string) {
+  return id.startsWith("scope.") ? id.slice("scope.".length) : "";
+}
+
 export function useWorkspaceTab() {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
@@ -32,6 +36,14 @@ export function useBrowseParams() {
 
   return {
     page,
+    showScopes: params.get("scopes") === "1",
+    setShowScopes: (show: boolean) => {
+      const next = new URLSearchParams(params);
+      if (show) next.set("scopes", "1");
+      else next.delete("scopes");
+      next.delete("page");
+      setParams(next, { replace: true, state });
+    },
     clearFilters: () => {
       const next = new URLSearchParams(params);
       next.delete("q");
