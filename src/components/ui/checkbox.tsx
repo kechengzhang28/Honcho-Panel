@@ -44,7 +44,7 @@ export function Checkbox({
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none inline-flex h-4 w-4 items-center justify-center rounded-[4px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--color-primary)]/30 peer-disabled:opacity-50",
+          "pointer-events-none inline-flex h-4 w-4 items-center justify-center rounded-[var(--radius-xs)] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--color-primary)]/30 peer-disabled:opacity-50",
           isActive
             ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
             : "border-[var(--color-border-strong)] bg-[var(--color-bg)] peer-hover:border-[var(--color-primary)]",

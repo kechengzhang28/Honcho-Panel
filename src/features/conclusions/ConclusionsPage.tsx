@@ -129,16 +129,18 @@ export function ConclusionsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+        <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--color-text-primary)]">
           {t("title")}
         </h1>
-        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t("workspace", { wid })}</p>
+        <p className="mt-1 font-mono text-xs text-[var(--color-text-muted)]">
+          {t("workspace", { wid })}
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
           {displayConclusions.length > 0 && (
-            <div className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-control)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-canvas)]">
+            <div className="inline-flex h-[34px] items-center gap-2 px-1 text-[13px] font-medium text-[var(--color-text-secondary)]">
               <Checkbox
                 checked={
                   selection.allSelected ? true : selection.someSelected ? "indeterminate" : false
@@ -151,7 +153,7 @@ export function ConclusionsPage() {
                 type="button"
                 disabled={isMutating}
                 onClick={selection.toggleAll}
-                className="text-[13px] font-medium text-[var(--color-text-primary)] disabled:opacity-50"
+                className="text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] disabled:opacity-50"
               >
                 {tc("selection.selectAll")}
               </button>
@@ -166,9 +168,9 @@ export function ConclusionsPage() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1">
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-9 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-control)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-canvas)]">
+            <DropdownMenuTrigger className="flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]">
               <Users className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
               <span>
                 {observedFilter ? t("observed", { id: observedFilter }) : t("filter.allPeers")}
@@ -184,7 +186,7 @@ export function ConclusionsPage() {
                 className="flex items-center justify-between"
               >
                 {t("filter.allPeers")}
-                {!observedFilter && <Check className="h-4 w-4 text-[var(--color-primary)]" />}
+                {!observedFilter && <Check className="h-3.5 w-3.5 text-[var(--color-primary)]" />}
               </DropdownMenuItem>
               {observedPeers.map((peer) => (
                 <DropdownMenuItem
@@ -192,9 +194,9 @@ export function ConclusionsPage() {
                   onClick={() => setObservedFilter(peer)}
                   className="flex items-center justify-between"
                 >
-                  <span className="font-mono text-[13px]">{peer}</span>
+                  <span className="font-mono text-xs">{peer}</span>
                   {observedFilter === peer && (
-                    <Check className="h-4 w-4 text-[var(--color-primary)]" />
+                    <Check className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   )}
                 </DropdownMenuItem>
               ))}
@@ -202,7 +204,7 @@ export function ConclusionsPage() {
           </DropdownMenu>
 
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-9 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-control)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-canvas)]">
+            <DropdownMenuTrigger className="flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]">
               <ArrowUpDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
               <span>
                 {t("filter.sort", {
@@ -218,7 +220,7 @@ export function ConclusionsPage() {
               >
                 {t("filter.newest")}
                 {sortOrder === "newest" && (
-                  <Check className="h-4 w-4 text-[var(--color-primary)]" />
+                  <Check className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                 )}
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -227,7 +229,7 @@ export function ConclusionsPage() {
               >
                 {t("filter.oldest")}
                 {sortOrder === "oldest" && (
-                  <Check className="h-4 w-4 text-[var(--color-primary)]" />
+                  <Check className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                 )}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -235,15 +237,15 @@ export function ConclusionsPage() {
 
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label={tc("button.refresh")}
             title={tc("button.refresh")}
             onClick={() => void refetch()}
             disabled={isFetching}
-            className="h-9 w-9 shrink-0"
+            className="h-8 w-8 shrink-0"
           >
-            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+            <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
           </Button>
         </div>
       </div>
@@ -279,7 +281,7 @@ export function ConclusionsPage() {
       />
 
       {isLoading ? (
-        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
+        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
           <TableRowSkeleton rows={6} />
         </div>
       ) : blockingError ? (
@@ -298,7 +300,7 @@ export function ConclusionsPage() {
           description={t("noConclusionsDesc")}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] divide-y divide-[var(--color-border-light)]">
           {displayConclusions.map((c) => {
             const isDeleting =
               (deleteMutation.isPending && deleteMutation.variables === c.id) ||
@@ -309,10 +311,10 @@ export function ConclusionsPage() {
                 key={c.id}
                 data-state={selected ? "selected" : undefined}
                 className={cn(
-                  "rounded-[var(--radius-md)] border bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)] transition-all",
+                  "px-5 py-4 transition-colors",
                   selected
-                    ? "border-[var(--color-primary-border)] bg-[var(--color-primary-light)]/45"
-                    : "border-[var(--color-border)] hover:border-[var(--color-border-strong)]",
+                    ? "bg-[var(--color-primary-light)]"
+                    : "hover:bg-[var(--color-bg-canvas)]",
                   isDeleting && "opacity-55",
                 )}
               >
@@ -324,13 +326,13 @@ export function ConclusionsPage() {
                     disabled={isMutating}
                     className="mt-0.5"
                   />
-                  <div className="min-w-0 flex-1 space-y-3">
+                  <div className="min-w-0 flex-1 space-y-2.5">
                     <p className="text-sm leading-relaxed text-[var(--color-text-primary)]">
                       {c.content}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs">
                       <Link
-                        className="inline-flex items-center rounded-full border border-[var(--color-primary-border)] bg-[var(--color-primary-light)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-primary)] break-all transition-colors hover:bg-indigo-100"
+                        className="inline-flex items-center font-medium text-[var(--color-primary)] break-all hover:underline"
                         {...link("peers", c.observerId)}
                       >
                         {scopeName(c.observerId) ? (
@@ -344,20 +346,28 @@ export function ConclusionsPage() {
                           t("observer", { id: c.observerId })
                         )}
                       </Link>
+                      <span aria-hidden="true" className="text-[var(--color-border-strong)]">
+                        ·
+                      </span>
                       <Link
-                        className="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--color-text-secondary)] break-all transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+                        className="text-[var(--color-text-secondary)] break-all hover:text-[var(--color-text-primary)] hover:underline"
                         {...link("peers", c.observedId)}
                       >
                         {t("observed", { id: c.observedId })}
                       </Link>
                       {c.sessionId && (
-                        <Link
-                          className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-canvas)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--color-text-secondary)] break-all transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-primary)]"
-                          {...link("sessions", c.sessionId)}
-                        >
-                          <MessageSquare className="h-3 w-3 shrink-0 text-[var(--color-text-muted)]" />
-                          {t("session", { id: c.sessionId })}
-                        </Link>
+                        <>
+                          <span aria-hidden="true" className="text-[var(--color-border-strong)]">
+                            ·
+                          </span>
+                          <Link
+                            className="inline-flex items-center gap-1 text-[var(--color-text-muted)] break-all hover:text-[var(--color-primary)] hover:underline"
+                            {...link("sessions", c.sessionId)}
+                          >
+                            <MessageSquare className="h-3 w-3 shrink-0" />
+                            {t("session", { id: c.sessionId })}
+                          </Link>
+                        </>
                       )}
                     </div>
                   </div>

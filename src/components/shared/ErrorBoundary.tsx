@@ -22,10 +22,8 @@ export class ErrorBoundary extends Component<{ children: React.ReactNode }, Erro
     if (this.state.hasError) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg-canvas)] p-6">
-          <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-8 text-center shadow-[var(--shadow-card)]">
-            <div className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--color-destructive-border)] bg-[var(--color-destructive-soft)]">
-              <AlertTriangle className="h-5 w-5 text-[var(--color-destructive)]" />
-            </div>
+          <div className="flex w-full max-w-md flex-col items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-destructive-border)] bg-[var(--color-bg)] p-7 text-center">
+            <AlertTriangle className="h-5 w-5 text-[var(--color-destructive)]" />
             <div className="space-y-1">
               <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
                 {i18n.t("error.somethingWentWrong")}

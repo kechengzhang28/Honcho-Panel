@@ -19,7 +19,7 @@ function FailureHint() {
   return (
     <button
       type="button"
-      className="relative grid size-6 shrink-0 cursor-help place-items-center rounded-full text-[var(--color-destructive)]"
+      className="relative grid size-6 shrink-0 cursor-help place-items-center rounded-[var(--radius-xs)] text-[var(--color-destructive)] transition-colors hover:bg-[var(--color-destructive-soft)]"
       aria-label={t("queue.failed")}
       aria-describedby={visible ? id : undefined}
       onClick={() => setVisible((v) => !v)}
@@ -31,14 +31,14 @@ function FailureHint() {
         if (event.key === "Escape") setVisible(false);
       }}
     >
-      <CircleAlert className="size-4" aria-hidden="true" />
+      <CircleAlert className="size-3.5" aria-hidden="true" />
       {visible && (
         <span
           id={id}
           role="tooltip"
           className="absolute right-0 top-full z-10 w-64 max-w-[60vw] pt-1.5 text-left"
         >
-          <span className="block rounded-md bg-[var(--color-text-primary)] px-3 py-2 text-xs leading-5 text-[var(--color-bg)] shadow-md">
+          <span className="block rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-bg-inverted)] px-3 py-2 text-xs leading-5 text-[var(--color-text-inverted)] shadow-[var(--shadow-popover)]">
             {t("queue.failureHint")}
           </span>
         </span>
@@ -85,52 +85,70 @@ export function ErrorRecords({
   const unresolved = rows.some((s) => !ids.has(s.uid));
   return (
     <section aria-label={t("errors.title")}>
-      <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[var(--color-border-light)] py-4">
-          <CardTitle>{t("errors.title")}</CardTitle>
+      <Card className="overflow-hidden">
+        <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[var(--color-border-light)] py-3.5">
+          <CardTitle className="text-sm">{t("errors.title")}</CardTitle>
           {((queue.failedWorkUnits ?? 0) > 0 || failures.length > 0) && <FailureHint />}
         </CardHeader>
-        <CardContent className="pt-0">
+        <CardContent className="p-0">
           {unlinked > 0 ? (
-            <p className="pt-4 text-sm text-[var(--color-text-secondary)]">
+            <p className="px-5 py-4 text-[13px] text-[var(--color-text-secondary)]">
               {t("errors.unlinked", { total: unlinked })}
             </p>
           ) : (
             failures.length === 0 && (
-              <p className="pt-4 text-sm text-[var(--color-text-secondary)]">
+              <p className="px-5 py-4 text-[13px] text-[var(--color-text-secondary)]">
                 {t(queue.failedWorkUnits === 0 ? "errors.empty" : "errors.unavailable")}
               </p>
             )
           )}
-          <ul className="divide-y divide-[var(--color-border-light)]">
-            {rows.map((s) => {
-              const id = ids.get(s.uid);
-              return (
-                <li key={s.uid} className="flex items-center justify-between gap-3 py-3">
-                  {id ? (
-                    <Link
-                      {...link("sessions", id)}
-                      className="flex min-w-0 items-center gap-2 font-mono text-[13px] hover:text-[var(--color-primary)]"
-                    >
-                      <span className="truncate" title={id}>
-                        {id}
+          {rows.length > 0 && (
+            <ul className="divide-y divide-[var(--color-border-light)]">
+              {rows.map((s) => {
+                const id = ids.get(s.uid);
+                return (
+                  <li
+                    key={s.uid}
+                    className={
+                      id
+                        ? "group relative flex flex-wrap items-center justify-between gap-2 px-5 py-3 transition-colors hover:bg-[var(--color-bg-canvas)]"
+                        : "flex flex-wrap items-center justify-between gap-2 px-5 py-3"
+                    }
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-destructive)]"
+                      />
+                      {id ? (
+                        <Link
+                          {...link("sessions", id)}
+                          title={id}
+                          className="truncate font-mono text-[13px] font-medium text-[var(--color-text-primary)] after:absolute after:inset-0 group-hover:text-[var(--color-primary)]"
+                        >
+                          {id}
+                        </Link>
+                      ) : (
+                        <span className="truncate font-mono text-xs text-[var(--color-text-muted)]">
+                          UID · {s.uid}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="whitespace-nowrap font-mono text-xs font-medium tabular-nums text-[var(--color-destructive)]">
+                        {t("errors.failed", { total: s.failed })}
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0" />
-                    </Link>
-                  ) : (
-                    <span className="font-mono text-xs text-[var(--color-text-muted)]">
-                      UID · {s.uid}
-                    </span>
-                  )}
-                  <span className="shrink-0 text-xs font-medium tabular-nums text-[var(--color-destructive)]">
-                    {t("errors.failed", { total: s.failed })}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+                      {id && (
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-subtle)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)]" />
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {needsLookup && unresolved && (
-            <div className="pb-3 text-xs text-[var(--color-text-secondary)]">
+            <div className="border-t border-[var(--color-border-light)] px-5 py-2.5 text-xs text-[var(--color-text-secondary)]">
               {extra.isLoading || extra.isFetching ? (
                 tc("status.loading")
               ) : extra.blockingError ? (
@@ -155,7 +173,11 @@ export function ErrorRecords({
               )}
             </div>
           )}
-          <ListPagination page={page} pages={pages} onChange={changePage} />
+          {pages > 1 && (
+            <div className="border-t border-[var(--color-border-light)] px-5 py-3">
+              <ListPagination page={page} pages={pages} onChange={changePage} />
+            </div>
+          )}
         </CardContent>
       </Card>
     </section>

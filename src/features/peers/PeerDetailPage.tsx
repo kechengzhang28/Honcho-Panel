@@ -8,7 +8,6 @@ import {
   MessageCircle,
   RefreshCw,
   Send,
-  Sparkles,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -47,7 +46,7 @@ function RegularPeerDetail() {
     return (
       <div className="space-y-4">
         {back}
-        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-card)]">
+        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6">
           <TextSkeleton lines={4} />
         </div>
       </div>
@@ -102,7 +101,7 @@ function PeerTabs({ workspaceId, peerId }: { workspaceId: string; peerId: string
         setParams(next, { replace: true, state });
       }}
     >
-      <TabsList className="h-auto max-w-full flex-wrap justify-start">
+      <TabsList className="max-w-full flex-wrap justify-start">
         <TabsTrigger value="representation">
           <FileText className="h-3.5 w-3.5 mr-2" />
           {t("tabs.representation")}
@@ -141,32 +140,23 @@ function PeerTabs({ workspaceId, peerId }: { workspaceId: string; peerId: string
 
 function PeerHeader({ peerId, createdAt }: { peerId: string; createdAt?: string }) {
   const { t, i18n } = useTranslation("peers");
-  const initials = Array.from(peerId || "?")
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
   return (
-    <div className="flex items-center gap-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-primary-border)] bg-[var(--color-primary-light)] text-base font-semibold text-[var(--color-primary)]">
-        {initials}
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="break-all font-mono text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--color-text-primary)]">
+          {peerId}
+        </h1>
+        <CopyButton value={peerId} />
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="break-all font-mono text-xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
-            {peerId}
-          </h1>
-          <CopyButton value={peerId} />
+      {createdAt && (
+        <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--color-text-muted)]">
+          <CalendarDays className="h-3.5 w-3.5" />
+          <span>
+            {t("header.created", { date: new Date(createdAt).toLocaleDateString(i18n.language) })}
+          </span>
         </div>
-        <div className="mt-1 flex items-center gap-3 text-[13px] text-[var(--color-text-secondary)]">
-          {createdAt && (
-            <span className="flex items-center gap-1.5">
-              <CalendarDays className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-              {t("header.created", { date: new Date(createdAt).toLocaleDateString(i18n.language) })}
-            </span>
-          )}
-        </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -185,7 +175,7 @@ function RepresentationTab({ workspaceId, peerId }: { workspaceId: string; peerI
 
   if (isLoading)
     return (
-      <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-card)]">
+      <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6">
         <TextSkeleton lines={6} />
       </div>
     );
@@ -201,14 +191,11 @@ function RepresentationTab({ workspaceId, peerId }: { workspaceId: string; peerI
   }
 
   return (
-    <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] shadow-[var(--shadow-card)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-light)] bg-[var(--color-bg-canvas)] px-5 py-2.5">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-          <span className="text-xs font-semibold text-[var(--color-text-secondary)]">
-            {t("tabs.representation")}
-          </span>
-        </div>
+    <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-light)] px-5 py-3">
+        <span className="text-[13px] font-medium text-[var(--color-text-primary)]">
+          {t("tabs.representation")}
+        </span>
         <div className="flex items-center gap-1.5">
           <CopyButton value={repr} showLabel />
           <Button
@@ -247,7 +234,7 @@ function CardTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
 
   if (isLoading)
     return (
-      <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-card)]">
+      <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6">
         <TextSkeleton lines={5} />
       </div>
     );
@@ -257,34 +244,35 @@ function CardTab({ workspaceId, peerId }: { workspaceId: string; peerId: string 
   }
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex justify-end">
+    <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)]">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border-light)] px-5 py-3">
+        <span className="text-[13px] font-medium text-[var(--color-text-primary)]">
+          {t("tabs.card")}
+        </span>
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="sm"
+          aria-label={tc("button.refresh")}
           onClick={() => void refetch()}
           disabled={isFetching}
+          className="h-7 gap-1.5 px-2 text-xs text-[var(--color-text-muted)]"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
           {tc("button.refresh")}
         </Button>
       </div>
-      {card.map((item, i) => (
-        <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: static list
-          key={i}
-          className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-sm leading-relaxed text-[var(--color-text-primary)] shadow-[var(--shadow-card)]"
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-[var(--color-primary-light)] font-mono text-[11px] font-semibold text-[var(--color-primary)]"
+      <ul className="divide-y divide-[var(--color-border-light)]">
+        {card.map((item, i) => (
+          <li
+            // biome-ignore lint/suspicious/noArrayIndexKey: static list
+            key={i}
+            className="px-5 py-3.5 text-sm leading-relaxed text-[var(--color-text-primary)]"
           >
-            {i + 1}
-          </span>
-          <span className="min-w-0 flex-1">{item}</span>
-        </div>
-      ))}
+            {item}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -356,13 +344,13 @@ function ChatTab({
   };
 
   return (
-    <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] shadow-[var(--shadow-card)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-light)] bg-[var(--color-bg-canvas)] px-4 py-2.5">
+    <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-light)] px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-[var(--color-text-secondary)]">
+          <span className="text-xs font-medium text-[var(--color-text-muted)]">
             {t("chat.reasoning")}
           </span>
-          <div className="inline-flex rounded-[7px] border border-[var(--color-border)] bg-[var(--color-bg-muted)] p-0.5">
+          <div className="inline-flex items-center gap-1">
             {reasoningLevels.map((option) => (
               <button
                 key={option.value}
@@ -371,10 +359,10 @@ function ChatTab({
                 disabled={chatMutation.isPending}
                 onClick={() => setReasoningLevel(option.value)}
                 className={cn(
-                  "rounded-[5px] px-2.5 py-0.5 text-xs font-medium transition-colors disabled:opacity-50",
+                  "rounded-[var(--radius-xs)] px-2 py-0.5 text-xs font-medium transition-colors disabled:opacity-50",
                   reasoningLevel === option.value
-                    ? "bg-[var(--color-bg)] text-[var(--color-text-primary)] shadow-[var(--shadow-control)]"
-                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]",
+                    ? "bg-[var(--color-primary-light)] text-[var(--color-primary)]"
+                    : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]",
                 )}
               >
                 {t(`chat.${option.key}`)}
@@ -425,7 +413,7 @@ function ChatTab({
           <div className="flex justify-start">
             <div
               role="status"
-              className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] px-4 py-3 text-sm text-[var(--color-text-secondary)]"
+              className="space-y-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] px-4 py-3 text-sm text-[var(--color-text-secondary)]"
             >
               <div className="flex items-center gap-2">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--color-primary)]" />
@@ -447,11 +435,11 @@ function ChatTab({
       </div>
 
       <div className="space-y-1.5 border-t border-[var(--color-border)] bg-[var(--color-bg-canvas)] p-4">
-        <div className="flex items-end gap-2.5">
+        <div className="flex items-end gap-2">
           <textarea
             ref={textareaRef}
             rows={1}
-            className="min-h-9 max-h-36 min-w-0 flex-1 resize-y rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-primary)] shadow-[var(--shadow-control)] transition-colors placeholder:text-[var(--color-text-subtle)] hover:border-[var(--color-border-strong)] focus-visible:border-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-[34px] max-h-36 min-w-0 flex-1 resize-y rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-[13px] text-[var(--color-text-primary)] transition-colors placeholder:text-[var(--color-text-subtle)] hover:border-[var(--color-border-strong)] focus-visible:border-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/20 disabled:cursor-not-allowed disabled:opacity-50"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -470,14 +458,16 @@ function ChatTab({
           />
           <Button onClick={handleSend} disabled={chatMutation.isPending || !input.trim()}>
             {chatMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Send className="h-3.5 w-3.5" />
             )}
             {tc("button.send")}
           </Button>
         </div>
-        <p className="text-[11px] text-[var(--color-text-muted)]">{t("chat.multilineHint")}</p>
+        <p className="font-mono text-[11px] text-[var(--color-text-muted)]">
+          {t("chat.multilineHint")}
+        </p>
       </div>
     </div>
   );

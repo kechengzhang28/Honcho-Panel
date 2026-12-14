@@ -159,13 +159,13 @@ All text/surface pairings meet or exceed **WCAG 2.1 AA** (`>= 4.5:1` for normal 
 - **Top-level pages** (`Overview`, `Peers`, `Sessions`, `Conclusions`, `Settings`): Render the page title (`Inter 22px 600`) directly at the top with an optional inline count/status tag and concise `13px` subtitle—**no decorative eyebrow above the title**.
 - **Detail pages** (`Peer Detail`, `Scope Detail`, `Session View`): Render a functional breadcrumb (`ws_production_01 / peers / peer_alice_9f2a` in `JetBrains Mono 11px–12px`) directly above the resource title.
 
-### 5.3 Buttons
+### 5.3 Buttons (Ghost-First Restraint)
 All buttons are `32px` (compact/toolbar) or `34px` (default) tall, `Radius/SM` (`4px`), `Inter 13px` `500`, strictly `shadow: none`.
+**Default to borderless `Ghost` buttons for all secondary/utility actions** (`Copy ID`, `Copy`, `Refresh`, `Show scopes`, `Select all`, `Clear`, `Previous/Next`, `Older/Newer/Latest`, `Reset`, `Test Connection`, `Open Workspace`, header `Delete`) so the interface avoids cluttered "box-inside-box" noise. Reserve explicit borders/fills strictly for **Primary CTAs**, **destructive confirmation buttons**, **text inputs**, and **select dropdowns**.
 - **Primary**: `#4f46e5` fill, `#ffffff` text, hover `#4338ca`.
-- **Secondary**: `#ffffff` fill, `1px solid #e2e6ec` border, `#0f172a` text, hover `#f3f4f6` + `#cbd5e1` border.
-- **Ghost**: Transparent fill, `#475569` text, hover `#eceef2` + `#0f172a` text.
-- **Destructive**: `#c81e1e` fill, `#ffffff` text (solid confirmation), or `#ffffff` fill + `1px solid #fecaca` + `#c81e1e` text (toolbar trigger).
-- **Icon Button (`28×28` or `32×32`)**: Transparent or `#ffffff` with `1px solid #e2e6ec`, used for Refresh, Copy, and row `···` trigger.
+- **Ghost (Default Secondary/Utility)**: Transparent fill, no border, `#475569` text, hover `#eceef2` + `#0f172a` text.
+- **Outline (Rare)**: `#ffffff` fill, `1px solid #e2e6ec` border, `#0f172a` text—only when a standalone action needs extra boundary in an empty state.
+- **Destructive**: `#c81e1e` fill, `#ffffff` text (confirmation dialog CTA), or borderless ghost `#c81e1e` text + `#fef2f2` hover (toolbar/bulk trigger).
 
 ### 5.4 Inputs, Dropdown Selects & Filter Controls
 - **Text / Search Input**: `34px`–`36px` height, `#ffffff` fill, `1px solid #e2e6ec`, `Radius/SM`. Focus uses `1px solid #4f46e5` border (plus `:focus-visible` ring). Includes inline monospace `/` hint or clear `×` button when populated.
@@ -173,14 +173,14 @@ All buttons are `32px` (compact/toolbar) or `34px` (default) tall, `Radius/SM` (
 - **Checkbox**: `16×16`, `Radius/XS` (`2px`), `1px solid #cbd5e1` unchecked (`#ffffff` fill); checked/indeterminate uses `#4f46e5` fill with `#ffffff` checkmark/dash.
 - **Filter Summary Bar**: Single flat horizontal strip (`#f3f4f6`, `1px solid #e2e6ec`, `Radius/SM`) showing active filter chips (`2px` radius `#ffffff` bordered tags with `×`) and a `Clear all` `#4f46e5` link.
 
-### 5.5 Badges & Status Tags
-- Rectangular (`Radius/XS` `2px`), `20px`–`22px` height, `px-1.5`, `JetBrains Mono 10px–11px` `500`, `1px` border. **Never `rounded-full`.**
-- Variants:
-  - **Neutral**: `#f1f3f6` fill, `#e2e6ec` border, `#475569` text (`PEER`, `ENDED`).
-  - **Brand / Accent**: `#eef2ff` fill, `#c7d2fe` border, `#4f46e5` text (`SCOPE`, `DIALECTIC`).
-  - **Success**: `#ecfdf5` fill, `#a7f3d0` border, `#047857` text (`ACTIVE`, `CONNECTED`, `BACKFILL COMPLETE`).
-  - **Warning**: `#fffbeb` fill, `#fde68a` border, `#b45309` text (`PENDING`, `UNSAVED CHANGES`, `BACKFILLING`).
-  - **Destructive**: `#fef2f2` fill, `#fecaca` border, `#c81e1e` text (`FAILED`, `EXTRACTION`).
+### 5.5 Badges & Inline Metadata
+- **Status Badges**: Rectangular (`Radius/XS` `2px`), `20px` height, `px-1.5`, `JetBrains Mono 11px` `500`, **soft tint fill with no hard `1px` border** (`border-0`). **Never `rounded-full`.**
+  - **Neutral**: `#f1f3f6` fill, `#475569` text (`PEER`, `ENDED`).
+  - **Brand / Accent**: `#eef2ff` fill, `#4f46e5` text (`SCOPE`, `DIALECTIC`).
+  - **Success**: `#ecfdf5` fill, `#047857` text (`ACTIVE`, `CONNECTED`, `BACKFILL COMPLETE`).
+  - **Warning**: `#fffbeb` fill, `#b45309` text (`PENDING`, `BACKFILLING`).
+  - **Destructive**: `#fef2f2` fill, `#c81e1e` text (`FAILED`).
+- **Inline Metadata (`Conclusions`, `ChatMessage`, `ErrorRecords`)**: Render repeated metadata links (`observer · observed · session`), chat sender labels, and failure counts as clean typographic `JetBrains Mono` text separated by `·`—never wrap every metadata field in a bordered box.
 
 ### 5.6 Joined KPI Metric Strip
 - Rendered as a single `#ffffff` container (`1px solid #e2e6ec`, `Radius/MD`) divided internally by `1px solid #eef0f4` vertical rules into equal columns (no outer gaps, no floating card shadows).
@@ -282,6 +282,7 @@ All buttons are `32px` (compact/toolbar) or `34px` (default) tall, `Radius/SM` (
 ```
 
 ### Visual Anti-Patterns (Strictly Forbidden)
+- **No boxed micro-chrome ("box-inside-box" clutter)**: Do not wrap utility actions (`Copy ID`, `Refresh`, `Show scopes`, `Select all`, pagination, toolbar filters) or repeated inline metadata (`observer`, `observed`, `session`, chat senders) in `border + background` boxes. Use borderless ghost buttons and clean typography instead.
 - **No jarring dark chrome inside the light theme**: Keep bulk action bars and toolbars in cohesive light surfaces (`#eef2ff` / `#ffffff` with `1px` borders) rather than heavy dark bars.
 - **No full-height vertical accent bars on messages**: Do not render vertical colored stripes along the left edge of chat or session transcript messages; use compact top role tags and subtle horizontal surface separation instead.
 - **No marketing-page eyebrows or decorative numbers**: Do not add `[ 01 · ... ]` eyebrows above page titles or `01 ·` / `02 ·` prefixes to navigation items, KPI labels, or section headers.

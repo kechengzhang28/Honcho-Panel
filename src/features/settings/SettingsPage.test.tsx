@@ -75,3 +75,17 @@ it("disables Save when unchanged, shows HTTP failure details, and resets modifie
   expect(save.hasAttribute("disabled")).toBe(true);
   expect(screen.queryByText(/HTTP 503/)).toBeNull();
 });
+
+it("exposes a scalable language dropdown in Settings and switches locales", async () => {
+  render(<SettingsPage />, { wrapper: createQueryWrapper() });
+  const trigger = screen.getByRole("button", { name: i18n.t("settings:languageTitle") });
+  expect(trigger.textContent).toContain("English");
+  expect(trigger.textContent).toContain("(en)");
+
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  const zhOption = await screen.findByRole("menuitem", { name: /简体中文/ });
+  fireEvent.click(zhOption);
+  expect(i18n.language).toBe("zh-CN");
+  await i18n.changeLanguage("en");
+});

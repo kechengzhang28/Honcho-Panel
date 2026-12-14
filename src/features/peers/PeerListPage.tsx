@@ -101,15 +101,15 @@ export function PeerListPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+          <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--color-text-primary)]">
             {t("title")}
           </h1>
-          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+          <p className="mt-1 font-mono text-xs text-[var(--color-text-muted)]">
             {t("workspace", { wid })}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <SearchBox
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -117,9 +117,23 @@ export function PeerListPage() {
             placeholder={t("search")}
             className="sm:w-72"
           />
+          <div className="inline-flex h-[34px] items-center gap-2 px-1 text-[13px] font-medium text-[var(--color-text-secondary)]">
+            <Checkbox
+              checked={showScopes}
+              onCheckedChange={() => setShowScopes(!showScopes)}
+              aria-label={t("scope.show")}
+            />
+            <button
+              type="button"
+              onClick={() => setShowScopes(!showScopes)}
+              className="text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+            >
+              {t("scope.show")}
+            </button>
+          </div>
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label={tc("button.refresh")}
             title={tc("button.refresh")}
@@ -128,27 +142,13 @@ export function PeerListPage() {
               if (showScopes) void scopes.refetch();
             }}
             disabled={isFetching}
-            className="h-9 w-9 shrink-0"
+            className="h-8 w-8 shrink-0"
           >
-            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+            <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
           </Button>
         </div>
       </div>
 
-      <div className="inline-flex h-9 w-fit items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-control)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-canvas)]">
-        <Checkbox
-          checked={showScopes}
-          onCheckedChange={() => setShowScopes(!showScopes)}
-          aria-label={t("scope.show")}
-        />
-        <button
-          type="button"
-          onClick={() => setShowScopes(!showScopes)}
-          className="text-[13px] font-medium text-[var(--color-text-primary)]"
-        >
-          {t("scope.show")}
-        </button>
-      </div>
       {regular.blockingError && (
         <ErrorState error={regular.error} onRetry={() => regular.refetch()} />
       )}
@@ -176,7 +176,7 @@ export function PeerListPage() {
       />
 
       {isLoading ? (
-        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
+        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
           <TableRowSkeleton rows={6} />
         </div>
       ) : blockingError && peers.length === 0 ? null : filtered.length === 0 ? (
@@ -210,10 +210,6 @@ export function PeerListPage() {
           </TableHeader>
           <TableBody>
             {filtered.map((peer) => {
-              const initials = Array.from(peer.id || "?")
-                .slice(0, 2)
-                .join("")
-                .toUpperCase();
               const target = link("peers", peer.id);
               const selected = selection.isSelected(peer.id);
               return (
@@ -238,26 +234,19 @@ export function PeerListPage() {
                     <Link
                       title={peer.id}
                       {...target}
-                      className="inline-flex items-center gap-2.5 text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-primary)]"
+                      className="inline-flex items-center gap-2 text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-primary)]"
                     >
-                      {peer.kind === "scope" ? (
+                      {peer.kind === "scope" && (
                         <Folder
                           aria-hidden
-                          className="h-5 w-7 shrink-0 text-[var(--color-primary)]"
+                          className="h-3.5 w-3.5 shrink-0 text-[var(--color-primary)]"
                         />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--color-primary-border)] bg-[var(--color-primary-light)] font-sans text-[11px] font-semibold text-[var(--color-primary)]"
-                        >
-                          {initials}
-                        </span>
                       )}
                       <span>{peer.name}</span>
                       {peer.kind === "scope" && <Badge>{t("scope.label")}</Badge>}
                     </Link>
                   </TableCell>
-                  <TableCell className="sm:w-40 whitespace-nowrap text-[13px] tabular-nums text-[var(--color-text-secondary)]">
+                  <TableCell className="sm:w-40 whitespace-nowrap font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
                     {peer.createdAt
                       ? new Date(peer.createdAt).toLocaleDateString(i18n.language)
                       : "—"}

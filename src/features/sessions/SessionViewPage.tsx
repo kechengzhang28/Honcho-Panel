@@ -8,7 +8,6 @@ import {
   FileQuestion,
   MessageSquare,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -63,7 +62,7 @@ export function SessionViewPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="break-all font-mono text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+            <h1 className="break-all font-mono text-[20px] sm:text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--color-text-primary)]">
               {sid}
             </h1>
             <CopyButton value={sid} />
@@ -82,8 +81,8 @@ export function SessionViewPage() {
             )}
           </div>
           {cachedMeta?.createdAt && (
-            <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]">
-              <CalendarDays className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+            <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--color-text-muted)]">
+              <CalendarDays className="h-3.5 w-3.5" />
               <span>{new Date(cachedMeta.createdAt).toLocaleString(i18n.language)}</span>
             </div>
           )}
@@ -125,21 +124,18 @@ function Summary({ wid, sid }: SessionProps) {
   const long = data?.longSummary?.content;
   if (!short && !long) return null;
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-          <Sparkles className="h-4 w-4 text-[var(--color-primary)]" />
-          {t("summary")}
-        </CardTitle>
+    <Card className="overflow-hidden">
+      <CardHeader className="border-b border-[var(--color-border-light)] py-3.5">
+        <CardTitle className="text-sm">{t("summary")}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-2.5 text-sm leading-relaxed text-[var(--color-text-secondary)] [overflow-wrap:anywhere]">
+      <CardContent className="space-y-2.5 pt-4 text-sm leading-relaxed text-[var(--color-text-primary)] [overflow-wrap:anywhere]">
         <p className="whitespace-pre-wrap">{short || long}</p>
         {short && long && short !== long && (
           <details className="group">
             <summary className="cursor-pointer text-[13px] font-medium text-[var(--color-primary)] hover:underline">
               {t("longSummary")}
             </summary>
-            <p className="mt-2.5 rounded-[var(--radius-sm)] border border-[var(--color-border-light)] bg-[var(--color-bg-canvas)] p-3.5 whitespace-pre-wrap text-[var(--color-text-primary)]">
+            <p className="mt-2.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] p-3.5 whitespace-pre-wrap text-[var(--color-text-primary)]">
               {long}
             </p>
           </details>
@@ -175,8 +171,8 @@ function History({ wid, sid }: SessionProps) {
       {!missing && <Summary wid={wid} sid={sid} />}
       <div ref={top} className="space-y-3.5">
         {(data || page > 1) && (
-          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)]/95 px-4 py-2.5 text-[13px] text-[var(--color-text-secondary)] shadow-[var(--shadow-card)] backdrop-blur-sm">
-            <span aria-live="polite" className="tabular-nums font-medium">
+          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-2.5 text-xs text-[var(--color-text-secondary)]">
+            <span aria-live="polite" className="font-mono tabular-nums font-medium">
               {data?.totalKind === "exact" &&
                 (data.pages > 1 && messages.length > 0
                   ? t("range", { start: end - messages.length + 1, end, total: data.total })
@@ -187,7 +183,7 @@ function History({ wid, sid }: SessionProps) {
                 <>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="ghost"
                     disabled={!data?.hasNextPage}
                     onClick={() => changePage(page + 1)}
                   >
@@ -196,7 +192,7 @@ function History({ wid, sid }: SessionProps) {
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="ghost"
                     disabled={page === 1}
                     onClick={() => changePage(page - 1)}
                   >
@@ -204,7 +200,7 @@ function History({ wid, sid }: SessionProps) {
                     <ArrowRight />
                   </Button>
                   {page > 1 && (
-                    <Button size="sm" variant="outline" onClick={() => changePage(1)}>
+                    <Button size="sm" variant="ghost" onClick={() => changePage(1)}>
                       {t("latest")}
                       <ChevronsRight />
                     </Button>
@@ -227,7 +223,7 @@ function History({ wid, sid }: SessionProps) {
           </div>
         )}
         {isLoading ? (
-          <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
+          <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
             <MessageSkeleton count={5} />
           </div>
         ) : blockingError ? (

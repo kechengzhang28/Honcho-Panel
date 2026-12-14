@@ -85,10 +85,10 @@ export function SessionListPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+          <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--color-text-primary)]">
             {t("title")}
           </h1>
-          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+          <p className="mt-1 font-mono text-xs text-[var(--color-text-muted)]">
             {t("workspace", { wid })}
           </p>
         </div>
@@ -103,15 +103,15 @@ export function SessionListPage() {
           />
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label={tc("button.refresh")}
             title={tc("button.refresh")}
             onClick={() => void refetch()}
             disabled={isFetching}
-            className="h-9 w-9 shrink-0"
+            className="h-8 w-8 shrink-0"
           >
-            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+            <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
           </Button>
         </div>
       </div>
@@ -146,7 +146,7 @@ export function SessionListPage() {
       />
 
       {isLoading ? (
-        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 shadow-[var(--shadow-card)]">
+        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
           <TableRowSkeleton rows={6} />
         </div>
       ) : blockingError ? (
@@ -217,7 +217,7 @@ export function SessionListPage() {
                       {s.id}
                     </Link>
                   </TableCell>
-                  <TableCell className="sm:w-40 whitespace-nowrap text-[13px] tabular-nums text-[var(--color-text-secondary)]">
+                  <TableCell className="sm:w-40 whitespace-nowrap font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
                     {s.createdAt ? new Date(s.createdAt).toLocaleDateString(i18n.language) : "—"}
                   </TableCell>
                   <TableCell>
