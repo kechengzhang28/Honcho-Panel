@@ -197,4 +197,5 @@ it("jumps straight to the latest page and deletes the session from the detail he
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
   await screen.findByText("Workspace list");
   expect(requests.filter((r) => r.method === "DELETE")).toHaveLength(1);
+  expect(requests.slice(requests.findIndex((r) => r.method === "DELETE") + 1)).toEqual([]);
 });

@@ -15,7 +15,6 @@ import {
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
-import { toast } from "sonner";
 import { BulkActionBar } from "@/components/shared/BulkActionBar";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -32,19 +31,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { copyText } from "@/lib/clipboard";
 import { scopeName, useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
 import { usePageSelection } from "@/lib/selection";
 import { cn } from "@/lib/utils";
 import { useBatchDeleteConclusions, useConclusionList, useDeleteConclusion } from "./hooks";
-
-async function copyText(text: string, successLabel: string) {
-  try {
-    await navigator.clipboard?.writeText(text);
-    toast.success(successLabel);
-  } catch {
-    // Ignore clipboard unavailability.
-  }
-}
 
 export function ConclusionsPage() {
   const { wid = "default" } = useParams();

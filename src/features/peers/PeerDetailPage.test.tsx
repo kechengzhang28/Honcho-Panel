@@ -61,6 +61,52 @@ it("keeps the draft during IME confirmation and sends once on ordinary Enter", a
   expect(requests.filter((r) => r.url.endsWith("/chat"))).toHaveLength(1);
 });
 
+it.each([
+  "success",
+  "failure",
+])("keeps an in-flight chat across tab switches on %s", async (outcome) => {
+  const chat = `${root}/alice/chat`;
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  server.use(
+    http.post(`${root}/list`, () => HttpResponse.json({ items: [{ id: "alice" }] })),
+    http.post(`${root}/alice/representation`, () =>
+      HttpResponse.json({ representation: "Profile" }),
+    ),
+    http.get(`${root}/alice/card`, () => HttpResponse.json({ peer_card: ["Reader"] })),
+    http.post(chat, async () => {
+      await pending;
+      return outcome === "success"
+        ? HttpResponse.json({ content: "Answer" })
+        : HttpResponse.error();
+    }),
+  );
+  renderPeer();
+  await screen.findByText("Profile");
+  const switchTab = (name: string) =>
+    fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+  switchTab("Chat");
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "  Question  " } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  switchTab("Card");
+  await screen.findByText("Reader");
+  switchTab("Chat");
+  const disabled = screen.getByRole("textbox").hasAttribute("disabled");
+  release();
+  if (outcome === "success") {
+    await screen.findByText("Answer");
+    screen.getByText("Question");
+  } else {
+    await screen.findByText(/Cannot reach/);
+    expect(screen.getByRole("textbox")).toHaveProperty("value", "  Question  ");
+    expect(screen.queryByText("Question", { selector: "p" })).toBeNull();
+  }
+  expect(disabled).toBe(true);
+  expect(requests.filter((r) => r.url === chat)).toHaveLength(1);
+});
+
 it("restores a failed chat draft and sends it again only after explicit submission", async () => {
   const chat = `${root}/alice/chat`;
   server.use(

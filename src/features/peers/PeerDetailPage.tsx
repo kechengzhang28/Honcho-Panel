@@ -87,6 +87,7 @@ function PeerTabs({ workspaceId, peerId }: { workspaceId: string; peerId: string
   const { t } = useTranslation("peers");
 
   // Keep chat conversation and draft alive across tab switches within the same peer.
+  const chatMutation = usePeerChat(workspaceId, peerId);
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<ChatEntry[]>([]);
   const [reasoningLevel, setReasoningLevel] = useState<ReasoningLevel>("low");
@@ -124,8 +125,7 @@ function PeerTabs({ workspaceId, peerId }: { workspaceId: string; peerId: string
       </TabsContent>
       <TabsContent value="chat">
         <ChatTab
-          workspaceId={workspaceId}
-          peerId={peerId}
+          chatMutation={chatMutation}
           input={chatInput}
           setInput={setChatInput}
           messages={chatMessages}
@@ -287,8 +287,7 @@ const reasoningLevels: {
 ];
 
 function ChatTab({
-  workspaceId,
-  peerId,
+  chatMutation,
   input,
   setInput,
   messages,
@@ -296,8 +295,7 @@ function ChatTab({
   reasoningLevel,
   setReasoningLevel,
 }: {
-  workspaceId: string;
-  peerId: string;
+  chatMutation: ReturnType<typeof usePeerChat>;
   input: string;
   setInput: React.Dispatch<React.SetStateAction<string>>;
   messages: ChatEntry[];
@@ -309,8 +307,6 @@ function ChatTab({
   const { t: tc } = useTranslation("common");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
-
-  const chatMutation = usePeerChat(workspaceId, peerId);
 
   const messageCount = messages.length;
   useEffect(() => {

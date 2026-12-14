@@ -31,8 +31,6 @@ export function useQueueStatus(workspaceId: string) {
     queryKey: ["workspaces", workspaceId, "queue"],
     queryFn: (client) => client.queueStatus(workspaceId),
     enabled: !!workspaceId,
-    // Polling an unchanged queue should not rerender the whole overview.
-    notifyOnChangeProps: ["data", "error", "status", "isLoading"],
     refetchInterval: 15000,
   });
 }

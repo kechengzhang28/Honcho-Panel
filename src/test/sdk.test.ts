@@ -5,8 +5,9 @@ import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 import { useDeleteConclusion } from "@/features/conclusions/hooks";
 import { usePeerCard, usePeerChat, usePeerDetail, usePeerRepr } from "@/features/peers/hooks";
-import { useDeleteSession, useSessionSummaries } from "@/features/sessions/hooks";
+import { useDeleteSession, useSessionList, useSessionSummaries } from "@/features/sessions/hooks";
 import { useWorkspaceList } from "@/features/workspaces/hooks";
+import { useBatchDeleteResources } from "@/lib/deletion";
 import { HonchoProvider } from "@/lib/HonchoProvider";
 import { configureApiUrl, createPanelClient, defaultApiOrigin, testConnection } from "@/lib/honcho";
 import { getErrorMessage } from "@/lib/utils";
@@ -225,6 +226,86 @@ it.each([
   expect(cache.getQueryData(other)).toBe("original");
   expect(cache.getQueryState(other)?.isInvalidated).toBe(false);
   expect(requests.map((r) => r.method)).toEqual(["DELETE", "DELETE"]);
+});
+
+it.each([
+  "sessions",
+  "conclusions",
+] as const)("keeps cached %s totals consistent after a partial batch deletion", async (resource) => {
+  const { result } = renderHook(
+    () => ({
+      remove: useBatchDeleteResources("team", resource),
+      cache: useQueryClient(),
+    }),
+    { wrapper: createQueryWrapper() },
+  );
+  const { cache } = result.current;
+  cache.setQueryDefaults(["workspaces"], { gcTime: Infinity });
+  const key = (page: number, size = 20, wid = "team") => [
+    "workspaces",
+    wid,
+    resource,
+    { page, size },
+  ];
+  const rows = Array.from({ length: 22 }, (_, i) => ({ id: String(i) }));
+  for (const [page, size, wid] of [
+    [1, 20, "team"],
+    [2, 20, "team"],
+    [1, 5, "team"],
+    [1, 20, "other"],
+  ] as const) {
+    cache.setQueryData(key(page, size, wid), {
+      items: rows.slice((page - 1) * size, page * size),
+      total: 22,
+      size,
+      pages: Math.ceil(22 / size),
+    });
+  }
+  server.use(
+    http.delete(
+      `${root}/${resource}/:id`,
+      ({ params }) => new HttpResponse(null, { status: params.id === "19" ? 403 : 204 }),
+    ),
+  );
+  await act(async () => {
+    await result.current.remove.mutateAsync(["19", "20", "21", "21"]);
+  });
+  expect(requests.map((r) => r.method)).toEqual(["DELETE", "DELETE", "DELETE"]);
+  expect(cache.getQueryData(key(1))).toMatchObject({
+    total: 20,
+    pages: 1,
+    items: rows.slice(0, 20),
+  });
+  expect(cache.getQueryData(key(2))).toMatchObject({ total: 20, pages: 1, items: [] });
+  expect(cache.getQueryData(key(1, 5))).toMatchObject({ total: 20, pages: 4 });
+  expect(cache.getQueryData(key(1, 20, "other"))).toMatchObject({ total: 22, pages: 2 });
+});
+
+it("keeps the corrected overview count if refresh fails after batch deletion", async () => {
+  const items = Array.from({ length: 5 }, (_, i) => ({ id: String(i) }));
+  server.use(
+    http.post(`${root}/sessions/list`, () =>
+      HttpResponse.json({ items, page: 1, size: 5, total: 7, pages: 2 }),
+    ),
+    http.delete(`${root}/sessions/:id`, () => new HttpResponse(null, { status: 204 })),
+  );
+  const { result } = renderHook(
+    () => ({
+      recent: useSessionList("team", 1, 5),
+      remove: useBatchDeleteResources("team", "sessions"),
+    }),
+    { wrapper: createQueryWrapper() },
+  );
+  await waitFor(() => expect(result.current.recent.data?.total).toBe(7));
+  server.use(
+    http.post(`${root}/sessions/list`, () => HttpResponse.text("offline", { status: 503 })),
+  );
+  await act(async () => {
+    await result.current.remove.mutateAsync(["5", "6"]);
+  });
+  await waitFor(() => expect(result.current.recent.isRefetchError).toBe(true));
+  expect(result.current.recent.data).toMatchObject({ items, total: 5, pages: 1 });
+  expect(requests.map((r) => r.method)).toEqual(["POST", "DELETE", "DELETE", "POST"]);
 });
 
 it("ignores a late pre-delete read and updates the overview without touching the queue", async () => {
