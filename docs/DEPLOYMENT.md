@@ -1,6 +1,6 @@
 # Deployment and API configuration
 
-Honcho-Panel is a static Single-Page Application (SPA) with no backend of its own. You run the Honcho server stack separately, and the browser talks to your Honcho API either directly (using CORS) or through a same-origin Nginx reverse proxy.
+honcho-panel is a static Single-Page Application (SPA) with no backend of its own. You run the Honcho server stack separately, and the browser talks to your Honcho API either directly (using CORS) or through a same-origin Nginx reverse proxy.
 
 See the [system overview](ARCHITECTURE.md#system-overview) for the runtime boundaries between the browser, static host, and Honcho server.
 
@@ -71,7 +71,7 @@ npm run build
 npm run preview
 ```
 
-Deploy the contents of `dist/` at your site root. Because Honcho-Panel uses client-side routing (such as `/settings` and `/workspaces/default`), configure your web server or CDN to fall back to `index.html` for non-file routes. Use [nginx/default.conf](../nginx/default.conf) as a reference.
+Deploy the contents of `dist/` at your site root. Because honcho-panel uses client-side routing (such as `/settings` and `/workspaces/default`), configure your web server or CDN to fall back to `index.html` for non-file routes. Use [nginx/default.conf](../nginx/default.conf) as a reference.
 
 ## Same-origin reverse proxy
 

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 410" width="960" height="410" role="img" aria-labelledby="title desc">
-  <title id="title">Honcho-Panel Deployment Topologies</title>
+  <title id="title">honcho-panel Deployment Topologies</title>
   <desc id="desc">Comparison between Direct Cross-Origin (CORS) and Same-Origin Reverse Proxy (Nginx) deployments.</desc>
   <defs>
     <style>
@@ -33,7 +33,7 @@
   <!-- Browser box A -->
   <rect x="52" y="140" width="128" height="128" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
   <text x="116" y="182" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#18181b">Browser</text>
-  <text x="116" y="201" text-anchor="middle" class="sans" font-size="11.5" fill="#71717a">Honcho-Panel</text>
+  <text x="116" y="201" text-anchor="middle" class="sans" font-size="11.5" fill="#71717a">honcho-panel</text>
   <text x="116" y="218" text-anchor="middle" class="sans" font-size="11.5" fill="#71717a">SPA</text>
   <rect x="66" y="232" width="100" height="22" rx="5" fill="#f4f4f5"/>
   <text x="116" y="247" text-anchor="middle" class="mono" font-size="10" fill="#52525b">localStorage</text>
@@ -70,7 +70,7 @@
   <!-- Browser box B -->
   <rect x="512" y="156" width="110" height="106" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
   <text x="567" y="196" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#18181b">Browser</text>
-  <text x="567" y="215" text-anchor="middle" class="sans" font-size="11.5" fill="#71717a">Honcho-Panel</text>
+  <text x="567" y="215" text-anchor="middle" class="sans" font-size="11.5" fill="#71717a">honcho-panel</text>
   <text x="567" y="232" text-anchor="middle" class="sans" font-size="11.5" fill="#71717a">SPA</text>
 
   <!-- Nginx Proxy box B -->

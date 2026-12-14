@@ -1,12 +1,12 @@
-# Honcho-Panel architecture
+# honcho-panel architecture
 
-Honcho-Panel is a browser-only React and TypeScript Single-Page Application (SPA) that connects to one self-hosted Honcho API at a time. The Honcho server owns memory processing and persistence; the panel has no application backend, database connection, or runtime dependency on the Honcho CLI.
+honcho-panel is a browser-only React and TypeScript Single-Page Application (SPA) that connects to one self-hosted Honcho API at a time. The Honcho server owns memory processing and persistence; the panel has no application backend, database connection, or runtime dependency on the Honcho CLI.
 
 ## System overview
 
 A static web server (or Docker container running Nginx) delivers the compiled SPA assets. Once loaded, the browser sends API requests to the configured Honcho origin — either directly over CORS or through a same-origin reverse proxy.
 
-![Honcho-Panel system architecture showing static delivery, browser SPA layers, SDK transport binding, and the external Honcho server stack](images/architecture-overview.svg)
+![honcho-panel system architecture showing static delivery, browser SPA layers, SDK transport binding, and the external Honcho server stack](images/architecture-overview.svg)
 
 - [docker-compose.yml](../docker-compose.yml) starts **only** the panel container. Honcho's API, deriver worker, PostgreSQL, and Redis run separately and remain managed by the operator.
 - Support for Honcho Cloud is not yet implemented — the current **Settings** page does not configure Cloud credentials.

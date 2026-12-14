@@ -266,7 +266,7 @@ export function SettingsPage() {
               {t("repositoryLabel")}
             </span>
             <a
-              href="https://github.com/kechengzhang28/Honcho-Panel"
+              href="https://github.com/kechengzhang28/honcho-panel"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-primary)] hover:underline"
