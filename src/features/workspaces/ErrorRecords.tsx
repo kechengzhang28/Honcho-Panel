@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, CircleAlert } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,26 +10,25 @@ import { useResourceLink } from "@/lib/navigation";
 import type { useQueueStatus } from "./hooks";
 
 type Queue = NonNullable<ReturnType<typeof useQueueStatus>["data"]>;
-type Sessions = ReturnType<typeof useSessionList>["data"];
 const pageSize = 5;
 
 function FailureHint() {
   const { t } = useTranslation("overview");
   const id = useId();
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState<"preview" | "clicked" | null>(null);
   return (
     <button
       type="button"
       className="relative grid size-6 shrink-0 cursor-help place-items-center rounded-[var(--radius-xs)] text-[var(--color-destructive)] transition-colors hover:bg-[var(--color-destructive-soft)]"
       aria-label={t("queue.failed")}
       aria-describedby={visible ? id : undefined}
-      onClick={() => setVisible((v) => !v)}
-      onMouseEnter={() => setVisible(true)}
-      onMouseLeave={() => setVisible(false)}
-      onFocus={() => setVisible(true)}
-      onBlur={() => setVisible(false)}
+      onClick={() => setVisible((v) => (v === "clicked" ? null : "clicked"))}
+      onMouseEnter={() => setVisible("preview")}
+      onMouseLeave={() => setVisible(null)}
+      onFocus={() => setVisible("preview")}
+      onBlur={() => setVisible(null)}
       onKeyDown={(event) => {
-        if (event.key === "Escape") setVisible(false);
+        if (event.key === "Escape") setVisible(null);
       }}
     >
       <CircleAlert className="size-3.5" aria-hidden="true" />
@@ -54,11 +54,12 @@ export function ErrorRecords({
 }: {
   wid: string;
   queue: Queue;
-  recent: Sessions;
+  recent: ReturnType<typeof useSessionList>;
 }) {
   const { t } = useTranslation("overview");
   const { t: tc } = useTranslation("common");
   const link = useResourceLink();
+  const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const failures = queue.sessionFailures;
   const pages = Math.ceil(failures.length / pageSize);
@@ -77,15 +78,29 @@ export function ErrorRecords({
   // The queue uses internal UIDs. Only navigate with a verified public ID.
   const [lookup, setLookup] = useState({ page: 1, known: new Map<string, string>() });
   const ids = new Map(lookup.known);
-  for (const s of recent?.items ?? []) ids.set(s.uid ?? s.id, s.id);
+  for (const s of recent.data?.items ?? []) ids.set(s.uid ?? s.id, s.id);
   const needsLookup =
-    !!recent && recent.total > recent.items.length && rows.some((s) => !ids.has(s.uid));
+    !!recent.data &&
+    recent.data.total > recent.data.items.length &&
+    rows.some((s) => !ids.has(s.uid));
   const extra = useSessionList(wid, lookup.page, 100, needsLookup);
   for (const s of extra.data?.items ?? []) ids.set(s.uid ?? s.id, s.id);
   const unresolved = rows.some((s) => !ids.has(s.uid));
+  function restartLookup() {
+    if (!needsLookup) {
+      void recent.refetch();
+      return;
+    }
+    void client.invalidateQueries({
+      queryKey: ["workspaces", wid, "sessions", { size: 100 }],
+      refetchType: "none",
+    });
+    if (lookup.page === 1) void extra.refetch();
+    setLookup({ page: 1, known: new Map() });
+  }
   return (
     <section aria-label={t("errors.title")}>
-      <Card className="overflow-hidden">
+      <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[var(--color-border-light)] py-3.5">
           <CardTitle className="text-sm">{t("errors.title")}</CardTitle>
           {((queue.failedWorkUnits ?? 0) > 0 || failures.length > 0) && <FailureHint />}
@@ -147,29 +162,29 @@ export function ErrorRecords({
               })}
             </ul>
           )}
-          {needsLookup && unresolved && (
+          {recent.data && unresolved && (
             <div className="border-t border-[var(--color-border-light)] px-5 py-2.5 text-xs text-[var(--color-text-secondary)]">
-              {extra.isLoading || extra.isFetching ? (
+              {(needsLookup ? extra.isFetching : recent.isFetching) ? (
                 tc("status.loading")
-              ) : extra.blockingError ? (
+              ) : needsLookup && extra.isError ? (
                 <button type="button" className="underline" onClick={() => extra.refetch()}>
                   {t("errors.retry")}
                 </button>
+              ) : needsLookup && lookup.page < (extra.data?.pages ?? 0) ? (
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => setLookup({ page: lookup.page + 1, known: ids })}
+                >
+                  {t("errors.more")}
+                </button>
               ) : (
-                (lookup.page < (extra.data?.pages ?? 0) || lookup.page > 1) && (
-                  <button
-                    type="button"
-                    className="underline"
-                    onClick={() =>
-                      setLookup({
-                        page: lookup.page < (extra.data?.pages ?? 0) ? lookup.page + 1 : 1,
-                        known: ids,
-                      })
-                    }
-                  >
-                    {t("errors.more")}
+                <div className="flex flex-wrap gap-2">
+                  <span>{t("errors.notFound")}</span>
+                  <button type="button" className="underline" onClick={restartLookup}>
+                    {tc("button.retry")}
                   </button>
-                )
+                </div>
               )}
             </div>
           )}

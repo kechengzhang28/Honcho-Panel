@@ -63,9 +63,7 @@ export function OverviewPage() {
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-5 items-start">
         <div className="min-w-0 space-y-5">
           <RecentSessions workspaceId={wid} query={sessions} />
-          {queue.data && (
-            <ErrorRecords key={wid} wid={wid} queue={queue.data} recent={sessions.data} />
-          )}
+          {queue.data && <ErrorRecords key={wid} wid={wid} queue={queue.data} recent={sessions} />}
         </div>
         <QueueDetailPanel query={queue} />
       </div>

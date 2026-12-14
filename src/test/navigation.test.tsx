@@ -70,7 +70,9 @@ it("loads scopes only on demand and restores the searched peer list after member
   const router = open(`${workspace}?tab=peers`);
   await screen.findByRole("link", { name: "alice" });
   expect(requests).toHaveLength(1);
-  fireEvent.click(screen.getByRole("checkbox", { name: "Show scopes" }));
+  screen.getByRole("checkbox", { name: "Show scopes" });
+  expect(screen.queryByRole("button", { name: "Show scopes" })).toBeNull();
+  fireEvent.click(screen.getByText("Show scopes"));
   await screen.findByText("machine");
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "mach" } });
   expect(screen.queryByText("alice")).toBeNull();

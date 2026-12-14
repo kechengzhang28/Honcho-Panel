@@ -32,6 +32,7 @@
     "unlinked": "Failures without session details: {{total}}",
     "failed": "Failed tasks: {{total}}",
     "retry": "Could not load session names. Try again",
-    "more": "Look up more session names"
+    "more": "Look up more session names",
+    "notFound": "No matching session found."
   }
 }

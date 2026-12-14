@@ -107,6 +107,7 @@ export interface OverviewTranslations {
     failed: string;
     retry: string;
     more: string;
+    notFound: string;
   };
   queue: {
     total: string;
