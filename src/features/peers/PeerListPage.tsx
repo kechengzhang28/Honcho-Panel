@@ -12,7 +12,6 @@ import type { MouseEvent } from "react";
 import { useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
-import { toast } from "sonner";
 import { BulkActionBar } from "@/components/shared/BulkActionBar";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -32,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { copyText } from "@/lib/clipboard";
 import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
 import { usePageSelection } from "@/lib/selection";
 import { cn } from "@/lib/utils";
@@ -47,15 +47,6 @@ function shouldIgnoreRowClick(event: MouseEvent<HTMLTableRowElement>) {
       "a, button, input, [role='button'], [role='checkbox']",
     ),
   );
-}
-
-async function copyText(text: string, successLabel: string) {
-  try {
-    await navigator.clipboard?.writeText(text);
-    toast.success(successLabel);
-  } catch {
-    // Ignore clipboard unavailability.
-  }
 }
 
 export function PeerListPage() {

@@ -243,6 +243,44 @@ it("shows peer and queue totals and reuses the recent sessions page for the sess
   ).toEqual(["5"]);
 });
 
+it("enables refresh when an unchanged queue finishes last", async () => {
+  const root = `${defaultApiOrigin}/v3/workspaces/default`;
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let polls = 0;
+  server.use(
+    http.post(`${root}/sessions/list`, () => HttpResponse.json({ items: [], total: 0 })),
+    http.post(`${root}/peers/list`, () => HttpResponse.json({ items: [], total: 0 })),
+    http.get(`${root}/queue/status`, async () => {
+      if (++polls > 1) await pending;
+      return HttpResponse.json({ total_work_units: 42 });
+    }),
+  );
+  vi.useFakeTimers();
+  try {
+    render(
+      <MemoryRouter>
+        <OverviewPage />
+      </MemoryRouter>,
+      { wrapper: createQueryWrapper() },
+    );
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    const refresh = screen.getByRole("button", { name: "Refresh" });
+    fireEvent.click(refresh);
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(polls).toBe(2);
+    expect(refresh.hasAttribute("disabled")).toBe(true);
+    release();
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(refresh.hasAttribute("disabled")).toBe(false);
+  } finally {
+    release();
+    vi.useRealTimers();
+  }
+});
+
 it("refreshes both queue displays together and stops polling on unmount", async () => {
   const root = `${defaultApiOrigin}/v3/workspaces/default`;
   let polls = 0;

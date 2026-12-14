@@ -56,6 +56,7 @@ export interface CommonTranslations {
     cannotReach: string;
     timeout: string;
     refreshFailed: string;
+    copyFailed: string;
     workspaces: string;
     pageNotFound: string;
     invalidLink: string;

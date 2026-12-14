@@ -2,6 +2,7 @@ import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 
 interface CopyButtonProps {
@@ -24,14 +25,10 @@ export function CopyButton({ value, label, showLabel = false, className }: CopyB
   );
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard?.writeText(value);
-      setCopied(true);
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Clipboard API can be unavailable in non-secure contexts.
-    }
+    const success = await copyText(value);
+    setCopied(success);
+    if (timer.current) clearTimeout(timer.current);
+    if (success) timer.current = setTimeout(() => setCopied(false), 1800);
   };
 
   const accessibleLabel = copied ? t("button.copied") : (label ?? t("button.copy"));

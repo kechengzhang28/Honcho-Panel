@@ -107,21 +107,20 @@ async function syncDeletions(
   const lists = { queryKey: [...root, {}] };
   // A read started before DELETE must not overwrite the confirmed change.
   await cache.cancelQueries(lists);
-  const resets = ids.map((id) => {
-    const detail = { queryKey: [...root, id] };
-    cache.removeQueries({ ...detail, type: "inactive" });
-    return cache.resetQueries(detail);
-  });
+  // The detail view can still be mounted until navigation after this mutation.
+  // Removing its queries cancels outstanding reads without refetching deleted data.
+  for (const id of idSet) cache.removeQueries({ queryKey: [...root, id] });
 
   cache.setQueriesData<ListPage>(lists, (page) => {
     if (!page) return;
     const items = page.items.filter((row) => !idSet.has(row.id));
-    const removed = page.items.length - items.length;
-    const total = Math.max(items.length, page.total - Math.max(removed, 1));
+    // Total is shared across pages, even when none of these rows were on this page.
+    const total = Math.max(items.length, page.total - idSet.size);
     return { ...page, items, total, pages: Math.ceil(total / page.size) };
   });
+  const refreshes = [cache.invalidateQueries(lists)];
   if (resource === "sessions") {
-    resets.push(cache.invalidateQueries({ queryKey: ["workspaces", workspaceId, "scopes"] }));
+    refreshes.push(cache.invalidateQueries({ queryKey: ["workspaces", workspaceId, "scopes"] }));
   }
-  await Promise.all([...resets, cache.invalidateQueries(lists)]);
+  await Promise.all(refreshes);
 }

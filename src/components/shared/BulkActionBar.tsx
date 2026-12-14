@@ -21,7 +21,7 @@ interface BulkActionBarProps {
   count: number;
   onClear: () => void;
   copyLabel?: string;
-  onCopy?: () => void | Promise<void>;
+  onCopy?: () => Promise<boolean>;
   deleteAction?: BulkDeleteConfig;
 }
 
@@ -49,14 +49,10 @@ export function BulkActionBar({
 
   const handleCopy = async () => {
     if (!onCopy) return;
-    try {
-      await onCopy();
-      setCopied(true);
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Ignore clipboard failure in non-secure environments.
-    }
+    const success = await onCopy();
+    setCopied(success);
+    if (timer.current) clearTimeout(timer.current);
+    if (success) timer.current = setTimeout(() => setCopied(false), 1800);
   };
 
   return (
