@@ -63,7 +63,7 @@ You can also use a published [Docker Hub image](docs/DEPLOYMENT.md#docker-hub), 
 
 ## Documentation
 
-[Deployment](docs/DEPLOYMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Design](DESIGN.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+[Deployment](docs/DEPLOYMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Design](DESIGN.md) · [Contributing](CONTRIBUTING.md) · [Releases](https://github.com/kechengzhang28/honcho-panel/releases) · [Roadmap](ROADMAP.md)
 
 ## License
 

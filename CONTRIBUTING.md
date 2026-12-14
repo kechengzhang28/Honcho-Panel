@@ -74,14 +74,14 @@ For coding assistants, save the raw [CLI skill](https://github.com/plastic-labs/
 
 1. Create a Docker Hub repository named `honcho-panel` and a [read/write token](https://docs.docker.com/security/access-tokens/). Use public visibility for anonymous pulls.
 2. In **GitHub → Settings → Secrets and variables → Actions**, set the repository variable `DOCKERHUB_USERNAME` to your Docker ID and the secret `DOCKERHUB_TOKEN` to the token. See [Docker's guide](https://docs.docker.com/build/ci/github-actions/).
-3. Update `package.json`, both root version fields in `package-lock.json` and the [changelog](CHANGELOG.md). Remove the unreleased marker for the final release.
+3. Update the version in `package.json` and both root version fields in `package-lock.json`.
 4. Run `npm run verify`, `npm audit` and `docker compose config --quiet`. Check **Settings → About**, merge into `main` and [verify the release commit](#tag-and-publish).
 
 ## 维护者发版流程
 
 1. 首次发布前，在 Docker Hub 创建 `honcho-panel` 仓库和[读写令牌](https://docs.docker.com/security/access-tokens/)。如需匿名拉取，请将仓库设为公开。
 2. 在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中，将 Docker ID 填入变量 `DOCKERHUB_USERNAME`，将令牌填入密钥 `DOCKERHUB_TOKEN`。
-3. 同步更新 `package.json`、`package-lock.json` 中的两处根版本号和[变更日志](CHANGELOG.md)。正式发布时移除未发布标记。
+3. 更新 `package.json` 中的版本号，并同步修改 `package-lock.json` 中的两处根版本号。
 4. 运行 `npm run verify`、`npm audit` 和 `docker compose config --quiet`。核对「设置 → 关于」中的版本号，合入 `main` 后按下方步骤发布。
 
 ## Tag and publish
@@ -111,7 +111,7 @@ git push origin v1.0.0
 
 | Job | Result | 发布结果 |
 | --- | --- | --- |
-| `release` | Draft with generated notes and the verified ZIP. Review and publish manually. | 生成带说明和 ZIP 的 GitHub Release 草稿，审核后手动发布。 |
+| `release` | Review the generated GitHub Release draft and ZIP. Add highlights, deployment commands and any upgrade notes before publishing manually. | 核对自动生成的 GitHub Release 草稿和 ZIP 包，补充版本亮点、部署命令及必要的升级说明后手动发布。 |
 | `dockerhub` | Stable `vX.Y.Z` tags automatically publish Linux AMD64 and ARM64 images as `X.Y.Z`. | 正式标签自动发布双架构镜像，版本号去掉 `v`，无需等待草稿公开。 |
 
 The image job skips tags containing `-` or `+` and rejects other formats outside `vX.Y.Z`. In this repository, `v1.0.0` produces `kechengzhang028/honcho-panel:1.0.0`.

@@ -65,7 +65,7 @@ docker compose up -d --build
 
 [中文部署指南](docs/DEPLOYMENT.zh-CN.md)
 
-英文文档 · [架构设计](docs/ARCHITECTURE.md) · [API 说明](docs/API.md) · [设计规范](DESIGN.md) · [参与贡献](CONTRIBUTING.md) · [变更日志](CHANGELOG.md) · [路线图](ROADMAP.md)
+英文文档 · [架构设计](docs/ARCHITECTURE.md) · [API 说明](docs/API.md) · [设计规范](DESIGN.md) · [参与贡献](CONTRIBUTING.md) · [版本历史](https://github.com/kechengzhang28/honcho-panel/releases) · [路线图](ROADMAP.md)
 
 ## 许可证
 
