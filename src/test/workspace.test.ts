@@ -52,7 +52,8 @@ it("maps queue counters from the selected workspace", async () => {
   server.use(
     http.get(`${root}/alpha/queue/status`, () =>
       HttpResponse.json({
-        total_work_units: 10,
+        total_work_units: 11,
+        failed_work_units: 1,
         completed_work_units: 5,
         in_progress_work_units: 2,
         pending_work_units: 3,
@@ -62,7 +63,8 @@ it("maps queue counters from the selected workspace", async () => {
   const { result } = renderHook(() => useQueueStatus("alpha"), { wrapper: createQueryWrapper() });
   await waitFor(() =>
     expect(result.current.data).toMatchObject({
-      totalWorkUnits: 10,
+      totalWorkUnits: 11,
+      failedWorkUnits: 1,
       completedWorkUnits: 5,
       inProgressWorkUnits: 2,
       pendingWorkUnits: 3,

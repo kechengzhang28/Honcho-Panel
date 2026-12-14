@@ -1,9 +1,10 @@
 import { useDeleteResource } from "@/lib/deletion";
 import { usePanelQuery } from "@/lib/HonchoProvider";
+import { keys } from "@/lib/queryKeys";
 
 export function useConclusionList(workspaceId: string, page: number, size = 20) {
   return usePanelQuery({
-    queryKey: ["workspaces", workspaceId, "conclusions", { page, size }],
+    queryKey: keys.conclusions.list(workspaceId, page, size),
     queryFn: async (client) => {
       const result = await client.conclusions(workspaceId).list({ page, size, filters: {} });
       // Store plain page data so local updates preserve the SDK's computed fields.

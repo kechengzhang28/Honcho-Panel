@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
@@ -16,6 +17,10 @@ export default defineConfig(({ mode }) => {
       setupFiles: ["./src/test/setup.ts"],
     },
     plugins: [react(), tailwindcss(), tsconfigPaths()],
+    resolve: {
+      // The CommonJS SDK otherwise pulls all Zod locales into the browser bundle.
+      alias: [{ find: /^zod$/, replacement: fileURLToPath(import.meta.resolve("zod")) }],
+    },
     build: {
       rollupOptions: {
         output: {

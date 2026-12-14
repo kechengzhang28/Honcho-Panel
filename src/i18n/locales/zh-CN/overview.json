@@ -17,9 +17,22 @@
     "total": "总计",
     "completed": "已完成",
     "processing": "处理中",
-    "pending": "待处理"
+    "pending": "待处理",
+    "failed": "已失败",
+    "unclassified": "未分类",
+    "failureHint": "失败的工作单元不会自动重试。请查看 Honcho Deriver 日志。"
   },
   "recentSessions": "最近会话",
   "noSessions": "暂无会话",
-  "noSessionsDesc": "实体开始交互后，会话将显示在这里。"
+  "noSessionsDesc": "实体开始交互后，会话将显示在这里。",
+  "errors": {
+    "title": "错误记录",
+    "empty": "当前保留的队列记录中没有失败任务。",
+    "unavailable": "服务端未提供失败任务统计。",
+    "unlinked": "有 {{total}} 个失败任务缺少会话明细。",
+    "failed": "失败 {{total}} 项",
+    "retry": "会话名称加载失败，点击重试",
+    "more": "继续查找会话名称",
+    "notFound": "未找到对应会话。"
+  }
 }

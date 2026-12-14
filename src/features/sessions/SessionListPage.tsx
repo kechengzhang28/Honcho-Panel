@@ -1,14 +1,18 @@
-import { Calendar, SearchX } from "lucide-react";
+import { Calendar, Copy, ExternalLink, RefreshCw, SearchX, Trash2 } from "lucide-react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
-import { DeleteButton } from "@/components/shared/DeleteButton";
+import { Link, useNavigate, useParams } from "react-router";
+import { BulkActionBar } from "@/components/shared/BulkActionBar";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { FilterSummaryBar } from "@/components/shared/FilterSummaryBar";
+import { ItemActionsMenu } from "@/components/shared/ItemActionsMenu";
 import { ListPagination } from "@/components/shared/ListPagination";
 import { SearchBox } from "@/components/shared/SearchBox";
 import { TableRowSkeleton } from "@/components/shared/Skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -17,41 +21,103 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
-import { useDeleteSession, useSessionList } from "./hooks";
+import { copyText } from "@/lib/clipboard";
+import {
+  shouldIgnoreRowClick,
+  useBrowseParams,
+  usePageBounds,
+  useResourceLink,
+} from "@/lib/navigation";
+import { useListDeletion } from "@/lib/useListDeletion";
+import { cn } from "@/lib/utils";
+import { useSessionList } from "./hooks";
 
 export function SessionListPage() {
   const { wid = "default" } = useParams();
+  const navigate = useNavigate();
   const link = useResourceLink();
   const { page, setPage, search, setSearch } = useBrowseParams();
   const { t, i18n } = useTranslation("sessions");
   const { t: tc } = useTranslation("common");
 
-  const { data, isLoading, blockingError, error, refetch } = useSessionList(wid, page);
-  const deleteMutation = useDeleteSession(wid);
+  const { data, isLoading, isFetching, blockingError, error, refetch } = useSessionList(wid, page);
 
   const sessions = data?.items ?? [];
   usePageBounds(page, data?.pages);
 
-  const filtered = search
-    ? sessions.filter((s) => s.id.toLowerCase().includes(search.toLowerCase()))
-    : sessions;
+  const filtered = useMemo(
+    () =>
+      search ? sessions.filter((s) => s.id.toLowerCase().includes(search.toLowerCase())) : sessions,
+    [sessions, search],
+  );
+  const visibleIds = useMemo(() => filtered.map((s) => s.id), [filtered]);
+  const { selection, isMutating, deletingIds, deleteOne, deleteSelected, progress } =
+    useListDeletion(wid, "sessions", visibleIds);
+
+  const filterChips = search
+    ? [{ key: "q", label: `"${search}"`, onRemove: () => setSearch("") }]
+    : [];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--color-text-primary)]">{t("title")}</h1>
-        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{t("workspace", { wid })}</p>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--color-text-primary)]">
+            {t("title")}
+          </h1>
+          <p className="mt-1 font-mono text-xs text-[var(--color-text-muted)]">
+            {t("workspace", { wid })}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <SearchBox
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onClear={() => setSearch("")}
+            placeholder={t("searchPlaceholder")}
+            className="sm:w-72"
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={tc("button.refresh")}
+            title={tc("button.refresh")}
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className="h-8 w-8 shrink-0"
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
+          </Button>
+        </div>
       </div>
 
-      <SearchBox
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t("searchPlaceholder")}
+      {!isLoading && !blockingError && sessions.length > 0 && (
+        <FilterSummaryBar
+          shown={filtered.length}
+          total={sessions.length}
+          page={page}
+          chips={filterChips}
+        />
+      )}
+
+      <BulkActionBar
+        count={selection.selectedCount}
+        onClear={selection.clear}
+        copyLabel={tc("selection.copyIds")}
+        onCopy={() => copyText(selection.selectedIds.join("\n"), tc("button.copied"))}
+        deleteAction={{
+          title: t("batchDeleteTitle", { count: selection.selectedCount }),
+          description: t("batchDeleteDesc", { count: selection.selectedCount }),
+          pending: isMutating,
+          progress,
+          onConfirm: deleteSelected,
+        }}
       />
 
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
           <TableRowSkeleton rows={6} />
         </div>
       ) : blockingError ? (
@@ -71,48 +137,105 @@ export function SessionListPage() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
+              <TableHead className="w-10">
+                <Checkbox
+                  checked={
+                    selection.allSelected ? true : selection.someSelected ? "indeterminate" : false
+                  }
+                  onCheckedChange={selection.toggleAll}
+                  aria-label={tc("selection.selectAll")}
+                  disabled={isMutating}
+                />
+              </TableHead>
               <TableHead>{t("id")}</TableHead>
-              <TableHead className="w-36">{tc("table.column.created")}</TableHead>
-              <TableHead className="w-24 text-center">{tc("table.column.status")}</TableHead>
-              <TableHead className="w-24 text-center">{tc("table.column.actions")}</TableHead>
+              <TableHead className="w-40">{tc("table.column.created")}</TableHead>
+              <TableHead className="w-28">{tc("table.column.status")}</TableHead>
+              <TableHead className="w-16 text-right">{tc("table.column.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell className="font-mono text-sm">
-                  <Link {...link("sessions", s.id)} className="hover:text-[var(--color-primary)]">
-                    {s.id}
-                  </Link>
-                </TableCell>
-                <TableCell className="sm:w-36 whitespace-nowrap text-sm text-[var(--color-text-secondary)]">
-                  {s.createdAt ? new Date(s.createdAt).toLocaleDateString(i18n.language) : "—"}
-                </TableCell>
-                <TableCell className="text-center">
-                  <Badge variant={(s.isActive ?? false) ? "success" : "secondary"}>
-                    {(s.isActive ?? false) ? tc("status.active") : tc("status.inactive")}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-center">
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="hover:text-[var(--color-primary)]"
-                      asChild
-                    >
-                      <Link {...link("sessions", s.id)}>{tc("button.view")}</Link>
-                    </Button>
-                    <DeleteButton
-                      title={t("deleteConfirmTitle")}
-                      description={t("deleteConfirmDesc", { id: s.id })}
-                      onConfirm={() => deleteMutation.mutate(s.id)}
-                      disabled={deleteMutation.isPending}
+            {filtered.map((s) => {
+              const active = s.isActive ?? false;
+              const isDeleting = deletingIds.has(s.id);
+              const selected = selection.isSelected(s.id);
+              const target = link("sessions", s.id);
+              return (
+                <TableRow
+                  key={s.id}
+                  data-state={selected ? "selected" : undefined}
+                  onClick={(event) => {
+                    if (!isDeleting && !shouldIgnoreRowClick(event)) {
+                      navigate(target.to, { state: target.state });
+                    }
+                  }}
+                  className={cn("cursor-pointer", isDeleting && "opacity-55")}
+                >
+                  <TableCell className="w-10">
+                    <Checkbox
+                      checked={selected}
+                      onCheckedChange={() => selection.toggle(s.id)}
+                      aria-label={tc("selection.selectItem", { id: s.id })}
+                      disabled={isMutating}
                     />
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell className="max-sm:flex-1 font-mono text-[13px] font-medium">
+                    <Link
+                      {...target}
+                      className="text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-primary)]"
+                    >
+                      {s.id}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="sm:w-40 whitespace-nowrap font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
+                    {s.createdAt ? new Date(s.createdAt).toLocaleDateString(i18n.language) : "—"}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={active ? "success" : "secondary"}>
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          active ? "bg-[var(--color-success)]" : "bg-[var(--color-text-subtle)]"
+                        }`}
+                      />
+                      {active ? tc("status.active") : tc("status.inactive")}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <ItemActionsMenu
+                      disabled={isMutating}
+                      loading={isDeleting}
+                      items={[
+                        {
+                          key: "view",
+                          label: tc("actions.viewDetails"),
+                          icon: ExternalLink,
+                          onSelect: () => navigate(target.to, { state: target.state }),
+                        },
+                        {
+                          key: "copy",
+                          label: tc("actions.copyId"),
+                          icon: Copy,
+                          onSelect: () => void copyText(s.id, tc("button.copied")),
+                        },
+                        { kind: "separator", key: "sep-1" },
+                        {
+                          key: "delete",
+                          label: tc("button.delete"),
+                          icon: Trash2,
+                          destructive: true,
+                          disabled: isMutating,
+                          confirm: {
+                            title: t("deleteConfirmTitle"),
+                            description: t("deleteConfirmDesc", { id: s.id }),
+                            onConfirm: () => deleteOne(s.id),
+                          },
+                        },
+                      ]}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       )}

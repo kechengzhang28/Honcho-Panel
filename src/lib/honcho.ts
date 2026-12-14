@@ -6,6 +6,8 @@ import {
   Peer,
   type PeerResponse,
   type QueueStatusResponse,
+  type ScopeResponse,
+  type ScopeStatusResponse,
   Session,
   type SessionResponse,
   TimeoutError,
@@ -118,15 +120,31 @@ function createSdk(baseURL: string, operation: Operation, scope?: AbortSignal) {
   return client;
 }
 
-export async function testConnection(address: string, signal?: AbortSignal): Promise<boolean> {
-  if (!isApiOrigin(address)) return false;
+export type ConnectionProbeResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid" | "timeout" | "http" | "network" | "health"; status?: number };
+
+export async function probeConnection(
+  address: string,
+  signal?: AbortSignal,
+): Promise<ConnectionProbeResult> {
+  if (!isApiOrigin(address)) return { ok: false, reason: "invalid" };
   try {
     const client = createSdk(new URL(address).origin, "health", signal);
     const health = await client.http.get<{ status: string }>("/health");
-    return health?.status === "ok";
-  } catch {
-    return false;
+    return health?.status === "ok" ? { ok: true } : { ok: false, reason: "health" };
+  } catch (error) {
+    if (error instanceof TimeoutError) return { ok: false, reason: "timeout" };
+    if (error instanceof HonchoError && error.status > 0) {
+      return { ok: false, reason: "http", status: error.status };
+    }
+    return { ok: false, reason: "network" };
   }
+}
+
+export async function testConnection(address: string, signal?: AbortSignal): Promise<boolean> {
+  const result = await probeConnection(address, signal);
+  return result.ok;
 }
 
 function segment(id: string) {
@@ -150,6 +168,7 @@ export function createPanelClient(
   }
   const path = (wid: string) => `/v3/workspaces/${segment(wid)}`;
 
+  const scopePath = (wid: string, name: string) => `${path(wid)}/scopes/${segment(name)}`;
   async function peers(wid: string, page: number, size: number, peerId?: string) {
     const data = await sdk().http.post<PageResponse<PeerResponse>>(`${path(wid)}/peers/list`, {
       query: { page, size },
@@ -165,15 +184,57 @@ export function createPanelClient(
       return ids;
     },
     async queueStatus(wid: string) {
-      const status = await sdk().http.get<QueueStatusResponse>(`${path(wid)}/queue/status`);
+      // SDK 2.11 omits the failure counter returned by newer servers.
+      type Counts = Omit<QueueStatusResponse, "sessions"> & { failed_work_units?: number };
+      const status = await sdk().http.get<Counts & { sessions?: Record<string, Counts> | null }>(
+        `${path(wid)}/queue/status`,
+      );
       return {
         totalWorkUnits: status.total_work_units,
         completedWorkUnits: status.completed_work_units,
+        failedWorkUnits: status.failed_work_units,
         inProgressWorkUnits: status.in_progress_work_units,
         pendingWorkUnits: status.pending_work_units,
+        sessionFailures: Object.entries(status.sessions ?? {})
+          .flatMap(([uid, counts]) => {
+            const failed = counts.failed_work_units ?? 0;
+            return failed > 0 ? [{ uid, failed }] : [];
+          })
+          .sort((a, b) => b.failed - a.failed || a.uid.localeCompare(b.uid)),
       };
     },
     peers,
+    async scopes(wid: string, page: number, size: number) {
+      const data = await sdk().http.post<PageResponse<ScopeResponse>>(`${path(wid)}/scopes/list`, {
+        query: { page, size },
+        body: {},
+      });
+      return {
+        ...data,
+        items: data.items.map((s) => ({
+          id: `scope.${s.id}`,
+          name: s.id,
+          createdAt: s.created_at,
+        })),
+      };
+    },
+    async scope(wid: string, name: string) {
+      const data = await sdk().http.get<ScopeResponse>(scopePath(wid, name));
+      return data.id === name
+        ? { name: data.id, createdAt: data.created_at, metadata: data.metadata ?? {} }
+        : null;
+    },
+    async scopeSessions(wid: string, name: string, page: number, size: number) {
+      const data = await sdk().http.post<PageResponse<SessionResponse>>(
+        `${scopePath(wid, name)}/sessions/list`,
+        { query: { page, size }, body: {} },
+      );
+      return { ...data, items: data.items.map((s) => s.id) };
+    },
+    async scopeStatus(wid: string, name: string) {
+      const data = await sdk().http.get<ScopeStatusResponse>(`${scopePath(wid, name)}/status`);
+      return data.backfill_status ?? {};
+    },
     async peerDetail(wid: string, id: string) {
       const page = await peers(wid, 1, 1, id);
       return page.items.find((peer) => peer.id === id) ?? null;
@@ -192,6 +253,7 @@ export function createPanelClient(
         ...data,
         items: data.items.map((s) => ({
           id: s.id,
+          uid: s.uid,
           createdAt: s.created_at,
           isActive: s.is_active,
         })),

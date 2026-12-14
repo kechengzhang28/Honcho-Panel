@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 395" width="960" height="395" role="img" aria-labelledby="title desc">
+  <title id="title">Honcho Panel Request Timeouts, Retries, and Error Handling</title>
+  <desc id="desc">Flowchart explaining per-operation timeouts, automatic single retry for transient read failures, stale data preservation on refetch errors, and immediate cache clearing on non-transient errors.</desc>
+  <defs>
+    <style>
+      .sans { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717a"/>
+    </marker>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="959" height="394" rx="14" fill="#ffffff" stroke="#e4e4e7"/>
+
+  <!-- Header -->
+  <text x="32" y="38" class="sans" font-size="17" font-weight="700" fill="#18181b">Query Timeouts, Retries &amp; Error Handling</text>
+  <text x="32" y="58" class="sans" font-size="12.5" fill="#71717a">Timeouts cover full response body consumption. Only read queries auto-retry once on transient failures.</text>
+
+  <!-- Step 1: Operation Timeouts -->
+  <rect x="28" y="84" width="222" height="282" rx="12" fill="#fafafa" stroke="#e4e4e7"/>
+  <text x="139" y="108" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#18181b">1. Request Timeout Tier</text>
+
+  <rect x="44" y="122" width="190" height="68" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="56" y="142" class="sans" font-size="11.5" font-weight="700" fill="#1d4ed8">Auto-Retried Queries</text>
+  <text x="56" y="161" class="sans" font-size="11" fill="#1e40af">Lists, details &amp; cards</text>
+  <text x="222" y="161" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="#2563eb">3s</text>
+  <text x="56" y="179" class="sans" font-size="11" fill="#1e40af">Repr &amp; summaries</text>
+  <text x="222" y="179" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="#2563eb">30s</text>
+
+  <rect x="44" y="204" width="190" height="86" rx="8" fill="#ffffff" stroke="#d4d4d8"/>
+  <text x="56" y="224" class="sans" font-size="11.5" font-weight="700" fill="#3f3f46">Never Auto-Retried</text>
+  <text x="56" y="243" class="sans" font-size="11" fill="#52525b">Health check</text>
+  <text x="222" y="243" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="#3f3f46">5s</text>
+  <text x="56" y="261" class="sans" font-size="11" fill="#52525b">Delete mutation</text>
+  <text x="222" y="261" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="#3f3f46">15s</text>
+  <text x="56" y="279" class="sans" font-size="11" fill="#52525b">Peer chat</text>
+  <text x="222" y="279" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="#3f3f46">60s</text>
+
+  <text x="139" y="316" text-anchor="middle" class="sans" font-size="10.5" fill="#71717a">SDK internal retries are</text>
+  <text x="139" y="331" text-anchor="middle" class="sans" font-size="10.5" fill="#71717a">disabled (maxRetries: 0).</text>
+  <text x="139" y="346" text-anchor="middle" class="sans" font-size="10.5" fill="#71717a">TanStack Query owns retries.</text>
+
+  <!-- Branching spine from Request Box to Outcomes -->
+  <path d="M 250 156 L 284 156" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <path d="M 250 256 L 284 256" fill="none" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-red)"/>
+  <path d="M 250 338 L 284 338" fill="none" stroke="#71717a" stroke-width="1.6" marker-end="url(#arr-gray)"/>
+
+  <!-- Step 2: Classification (3 rows) -->
+  <!-- Row A: Transient -->
+  <rect x="290" y="84" width="210" height="128" rx="10" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="306" y="108" class="sans" font-size="12" font-weight="700" fill="#92400e">Transient Failure</text>
+  <text x="306" y="128" class="sans" font-size="11" fill="#78350f">• Request / body timeout</text>
+  <text x="306" y="146" class="sans" font-size="11" fill="#78350f">• Network / stream disconnect</text>
+  <text x="306" y="164" class="sans" font-size="11" fill="#78350f">• HTTP 500, 502, 503, 504</text>
+  <text x="306" y="186" class="mono" font-size="10" font-weight="600" fill="#b45309">Read queries: 1x (10s cap)</text>
+  <text x="306" y="201" class="sans" font-size="10" fill="#a16207">Writes/Chat/Health stop here</text>
+
+  <!-- Row B: Non-transient -->
+  <rect x="290" y="224" width="210" height="72" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="306" y="246" class="sans" font-size="12" font-weight="700" fill="#991b1b">Non-Transient Error</text>
+  <text x="306" y="264" class="sans" font-size="11" fill="#7f1d1d">• HTTP 403, 404, 4xx</text>
+  <text x="306" y="282" class="sans" font-size="11" fill="#7f1d1d">• Malformed JSON / type error</text>
+
+  <!-- Row C: Cancelled -->
+  <rect x="290" y="308" width="210" height="58" rx="10" fill="#f4f4f5" stroke="#d4d4d8"/>
+  <text x="306" y="330" class="sans" font-size="12" font-weight="700" fill="#3f3f46">Cancelled by UI</text>
+  <text x="306" y="348" class="sans" font-size="11" fill="#52525b">Route leave, edit, or unmount</text>
+
+  <!-- Step 3: Retry Box for Transient -->
+  <path d="M 500 148 L 534 148" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+  <rect x="540" y="84" width="168" height="128" rx="10" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="624" y="108" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#18181b">2. Single Retry</text>
+  <text x="624" y="130" text-anchor="middle" class="sans" font-size="11" fill="#52525b">Timeout → retry</text>
+  <text x="624" y="146" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#b45309">immediately (0s)</text>
+  <line x1="558" y1="160" x2="690" y2="160" stroke="#e4e4e7"/>
+  <text x="624" y="179" text-anchor="middle" class="sans" font-size="11" fill="#52525b">Other transient →</text>
+  <text x="624" y="195" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#b45309">wait 1s, then retry</text>
+
+  <!-- Arrows to Step 4: Final UI / Cache Outcome -->
+  <path d="M 708 148 L 744 148" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <path d="M 500 260 L 744 260" fill="none" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-red)"/>
+  <path d="M 500 337 L 744 337" fill="none" stroke="#71717a" stroke-width="1.6" marker-end="url(#arr-gray)"/>
+
+  <!-- Outcome A -->
+  <rect x="750" y="84" width="182" height="128" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="766" y="108" class="sans" font-size="12" font-weight="700" fill="#1e40af">If Refresh Still Fails</text>
+  <text x="766" y="130" class="sans" font-size="11" fill="#1e3a8a">• Keeps cached data</text>
+  <text x="766" y="146" class="sans" font-size="11" fill="#1e3a8a">  visible on screen</text>
+  <text x="766" y="168" class="sans" font-size="11" fill="#1e3a8a">• Offers manual Retry</text>
+  <text x="766" y="190" class="sans" font-size="10.5" fill="#3b82f6">(Initial load shows error)</text>
+
+  <!-- Outcome B -->
+  <rect x="750" y="224" width="182" height="72" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="766" y="246" class="sans" font-size="12" font-weight="700" fill="#991b1b">Clear Cached Result</text>
+  <text x="766" y="264" class="sans" font-size="11" fill="#7f1d1d">Shows blocking error;</text>
+  <text x="766" y="280" class="sans" font-size="11" fill="#7f1d1d">later 5xx cannot restore it</text>
+
+  <!-- Outcome C -->
+  <rect x="750" y="308" width="182" height="58" rx="10" fill="#f4f4f5" stroke="#d4d4d8"/>
+  <text x="766" y="330" class="sans" font-size="12" font-weight="700" fill="#3f3f46">Silent Abort</text>
+  <text x="766" y="348" class="sans" font-size="11" fill="#52525b">No retry, no error notice</text>
+</svg>

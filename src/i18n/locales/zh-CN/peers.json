@@ -1,5 +1,22 @@
 {
   "title": "实体",
+  "scope": {
+    "show": "显示作用域",
+    "label": "作用域",
+    "observer": "作用域 · {{name}}",
+    "description": "作用域通过一组会话限定记忆检索范围。它观察成员会话，不发送消息。",
+    "metadata": "元数据",
+    "members": "成员会话",
+    "backfill": "回填状态",
+    "empty": "暂无成员会话",
+    "loadFailed": "无法加载作用域信息",
+    "statusFailed": "无法加载回填状态",
+    "noJob": "暂无回填记录",
+    "pending": "待回填",
+    "completed": "已完成",
+    "failed": "已失败",
+    "copied": " · 已复制 {{total}} 条文档"
+  },
   "workspace": "工作区: {{wid}}",
   "search": "搜索实体...",
   "noPeers": "未找到实体",
@@ -31,7 +48,14 @@
     "reasoningTimeout": "推理耗时较长",
     "reasoningTimeoutDesc": "Deriver 可能正在处理大量积压任务。",
     "user": "你",
-    "assistant": "助手"
+    "assistant": "助手",
+    "thinking": "正在结合记忆推理...",
+    "clear": "清空对话",
+    "reasoning": "推理深度",
+    "reasoningLow": "低",
+    "reasoningMedium": "中",
+    "reasoningHigh": "高",
+    "multilineHint": "Enter 发送，Shift+Enter 换行"
   },
   "id": "实体 ID",
   "notFound": "未找到实体",

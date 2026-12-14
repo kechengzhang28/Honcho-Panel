@@ -22,9 +22,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Check release tag and main history
+        if: github.ref_type == 'tag'
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          node -e 'const v = require("./package.json").version; if (process.env.GITHUB_REF_NAME !== "v" + v || require("./package-lock.json").version !== v) throw Error("Release version mismatch")'
       - run: npm ci
       - run: npm run verify
+      - name: Package verified static site
+        if: github.ref_type == 'tag'
+        run: |
+          cd dist
+          zip -qr "../honcho-panel-${GITHUB_REF_NAME}.zip" .
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: static-site
+          path: honcho-panel-*.zip
+          if-no-files-found: error
+          retention-days: 7

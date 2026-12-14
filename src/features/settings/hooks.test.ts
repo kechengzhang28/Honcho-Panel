@@ -69,6 +69,10 @@ it.each([
   expect(requests.map((r) => r.url)).toEqual([url]);
   expect(result.current.isTesting).toBe(false);
   expect(result.current.isConnected).toBe(status === 200);
+  expect(result.current.failure).toEqual(
+    status === 200 ? null : { ok: false, reason: "http", status: 503 },
+  );
   act(() => result.current.reset());
   expect(result.current.isConnected).toBeNull();
+  expect(result.current.failure).toBeNull();
 });

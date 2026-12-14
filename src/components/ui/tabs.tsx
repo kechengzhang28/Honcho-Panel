@@ -11,7 +11,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-10 items-center justify-center border-b border-[var(--color-border)] bg-transparent p-0",
+      "flex w-full items-center gap-6 border-b border-[var(--color-border)] bg-transparent p-0",
       className,
     )}
     {...props}
@@ -26,7 +26,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "relative inline-flex items-center justify-center whitespace-nowrap px-4 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] ring-offset-background transition-all hover:text-[var(--color-text-primary)] focus-visible:outline-none data-[state=active]:text-[var(--color-text-primary)] data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:left-0 data-[state=active]:after:right-0 data-[state=active]:after:h-0.5 data-[state=active]:after:bg-[var(--color-primary)] disabled:pointer-events-none disabled:opacity-50",
+      "relative -mb-px inline-flex items-center justify-center whitespace-nowrap border-b-2 border-transparent pb-2.5 pt-1 text-[13px] font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/25 data-[state=active]:border-[var(--color-primary)] data-[state=active]:font-semibold data-[state=active]:text-[var(--color-text-primary)] data-[state=active]:[&_svg]:text-[var(--color-primary)] disabled:pointer-events-none disabled:opacity-50",
       className,
     )}
     {...props}
@@ -40,7 +40,7 @@ const TabsContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.Content
     ref={ref}
-    className={cn("mt-4 ring-offset-background focus-visible:outline-none", className)}
+    className={cn("mt-5 ring-offset-background focus-visible:outline-none", className)}
     {...props}
   />
 ));

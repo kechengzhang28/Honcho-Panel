@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { expect, it, vi } from "vitest";
@@ -39,6 +39,7 @@ function renderSession() {
         <Link to="/workspaces/team/sessions/other">Other session</Link>
         <Link to="/workspaces/another/sessions/chat">Other workspace</Link>
         <Routes>
+          <Route path="/workspaces/:wid" element={<p>Workspace list</p>} />
           <Route path="/workspaces/:wid/sessions/:sid" element={<SessionViewPage />} />
         </Routes>
       </MemoryRouter>
@@ -174,4 +175,27 @@ it.each([
   await screen.findByText("No messages yet");
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   expect(messageRequests()).toHaveLength(attempts + 1);
+});
+
+it("jumps straight to the latest page and deletes the session from the detail header", async () => {
+  server.use(
+    http.get(summaries, () => HttpResponse.json({ id: "chat" })),
+    http.post(url, ({ request }) =>
+      history(Number(new URL(request.url).searchParams.get("page")), 120),
+    ),
+    http.delete(root, () => new HttpResponse(null, { status: 204 })),
+  );
+  renderSession();
+  await screen.findByText("71–120 of 120");
+  expect(screen.queryByRole("button", { name: "Latest" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Older messages" }));
+  await screen.findByText("21–70 of 120");
+  fireEvent.click(screen.getByRole("button", { name: "Latest" }));
+  await screen.findByText("71–120 of 120");
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+  await screen.findByText("Workspace list");
+  expect(requests.filter((r) => r.method === "DELETE")).toHaveLength(1);
+  expect(requests.slice(requests.findIndex((r) => r.method === "DELETE") + 1)).toEqual([]);
 });

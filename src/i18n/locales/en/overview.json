@@ -17,9 +17,22 @@
     "total": "Total",
     "completed": "Completed",
     "processing": "Processing",
-    "pending": "Pending"
+    "pending": "Pending",
+    "failed": "Failed",
+    "unclassified": "Unclassified",
+    "failureHint": "Failed work units will not be retried automatically. Check the Honcho Deriver logs."
   },
   "recentSessions": "Recent Sessions",
   "noSessions": "No sessions yet",
-  "noSessionsDesc": "Sessions will appear here once peers start interacting."
+  "noSessionsDesc": "Sessions will appear here once peers start interacting.",
+  "errors": {
+    "title": "Error Records",
+    "empty": "No failures in the retained queue records.",
+    "unavailable": "The server did not report failure counts.",
+    "unlinked": "Failures without session details: {{total}}",
+    "failed": "Failed tasks: {{total}}",
+    "retry": "Could not load session names. Try again",
+    "more": "Look up more session names",
+    "notFound": "No matching session found."
+  }
 }

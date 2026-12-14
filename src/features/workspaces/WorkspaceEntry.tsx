@@ -8,12 +8,19 @@ import { useWorkspaceNavigation } from "./hooks";
 export function WorkspaceEntry() {
   const { t } = useTranslation("common");
   const { query, selected } = useWorkspaceNavigation();
-  if (query.isPending) return <p role="status">{t("status.loading")}</p>;
+  if (query.isPending)
+    return (
+      <div className="flex items-center justify-center py-20">
+        <p role="status" className="text-sm text-[var(--color-text-secondary)]">
+          {t("status.loading")}
+        </p>
+      </div>
+    );
   if (selected)
     return <Navigate to={`/workspaces/${encodeURIComponent(selected)}?tab=overview`} replace />;
 
   return (
-    <div className="text-center">
+    <div className="mx-auto max-w-lg space-y-4 py-12 text-center">
       {query.blockingError ? (
         <ErrorState
           title={t("error.workspaces")}
@@ -28,7 +35,10 @@ export function WorkspaceEntry() {
           action={{ label: t("button.retry"), onClick: () => query.refetch() }}
         />
       )}
-      <Link className="text-sm underline" to="/settings">
+      <Link
+        className="inline-flex items-center text-sm font-medium text-[var(--color-primary)] underline-offset-4 hover:underline"
+        to="/settings"
+      >
         {t("sidebar.settings")}
       </Link>
     </div>

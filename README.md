@@ -1,36 +1,69 @@
-# Honcho-Panel
+# Honcho Panel
 
-Explore your self-hosted [Honcho](https://github.com/plastic-labs/honcho) server in a browser. Switch between workspaces, read conversations, and see what Honcho has learned about each peer.
+English · [简体中文](README.zh-CN.md)
 
-## What you can do
+A lightweight dashboard for self-hosted [Honcho](https://github.com/plastic-labs/honcho). Browse conversations, inspect memories and monitor background tasks in your browser. No separate panel backend required.
 
-- **Workspaces** — Check the processing queue and jump into recent sessions.
-- **Peers** — View peer cards and representations, or ask a peer questions in chat.
-- **Sessions** — Browse full message histories, read summaries and delete sessions.
-- **Conclusions** — Filter the current page by text or observed peer and delete individual conclusions.
+[Quick start](#quick-start) · [Deployment](docs/DEPLOYMENT.md) · [Documentation](#documentation)
 
-The interface is available in English and Simplified Chinese.
+![Workspace overview with recent sessions, queue status and failed tasks](docs/images/overview.png)
+
+*All screenshots use synthetic data.*
+
+## Features
+
+| Feature | What you can do |
+| --- | --- |
+| Workspaces | Switch projects and review recent sessions and failures. Overview refreshes the queue every 15 seconds in the foreground. |
+| Peers | View a user's or agent's representation and card, or ask questions about their memories. |
+| Scopes | Enable **Show scopes** on Peers to inspect scope metadata, member sessions and backfill progress. |
+| Sessions | Read short and detailed summaries and browse messages in chronological order. |
+| Conclusions | Browse conclusions from all observers, filter by text or observed peer and sort by date. |
+| Bulk actions | Copy IDs or conclusion text. Confirm deletion of sessions or conclusions, track progress and retry failed items. |
+| Languages | Switch between English and Simplified Chinese in Settings. |
 
 ## Quick start
 
-You’ll need Docker Compose and a running Honcho API. The Compose file starts only the panel.
+You need Docker Compose and a self-hosted Honcho v3 API reachable from your browser. Compose starts only the panel. The panel has no API key field or Honcho Cloud sign-in.
+
+### 1. Start the panel
 
 ```bash
-git clone https://github.com/kechengzhang28/Honcho-Panel.git
-cd Honcho-Panel
+git clone https://github.com/kechengzhang28/honcho-panel.git
+cd honcho-panel
 docker compose up -d --build
 ```
 
-1. Open [Honcho-Panel](http://localhost:8080) and go to **Settings**.
-2. Enter the server's HTTP or HTTPS address, such as `http://localhost:8000` for a local server. Leave off paths such as `/v3`.
-3. Allow the panel's address in [Honcho's CORS settings](docs/DEPLOYMENT.md#cross-origin-access) if the two origins differ. Test the connection and save the address.
-4. Select a workspace in the sidebar. The home page remembers your last workspace for each server.
+You can also use a published [Docker Hub image](docs/DEPLOYMENT.md#docker-hub), [host the static files](docs/DEPLOYMENT.md#static-hosting) or [develop locally with Node.js 24](CONTRIBUTING.md#run-locally).
 
-Hosting the panel and API on different machines? See the [deployment guide](docs/DEPLOYMENT.md) for cross-origin access, reverse proxies, and static hosting.
+### 2. Connect to Honcho
 
-## Contributing
+1. Open [localhost:8080](http://localhost:8080) and choose **Settings**.
+2. Enter the API origin, such as `http://localhost:8000`. Omit paths like `/v3`.
+3. If the scheme, host or port differs, [configure CORS](docs/DEPLOYMENT.md#cross-origin-access) or [use a reverse proxy](docs/DEPLOYMENT.md#same-origin-reverse-proxy).
+4. Click **Test Connection** to check `/health`. Save any changes.
+5. Choose **Open workspace** and check the sidebar. The panel remembers your last workspace per API origin.
 
-See the [contributing guide](CONTRIBUTING.md) to get started or view the [architecture diagrams](docs/ARCHITECTURE.md).
+<details>
+<summary><strong>More screenshots</strong> (Peer detail, Session history, Conclusions)</summary>
+
+![Peer detail page displaying a peer representation with tabs for Card and Chat](docs/images/peer-detail.png)
+
+![Session view displaying a session summary above chronological conversation messages](docs/images/session-view.png)
+
+![Conclusions page showing search, observed peer filter, sort control, and linked resources](docs/images/conclusions.png)
+
+</details>
+
+## Usage notes
+
+- Search and filters apply to the current page. Check the URL for search terms before sharing.
+- Chat history and drafts survive tab changes within a peer. Leaving that peer or reloading clears them.
+- Reads and deletes never create missing resources. **Deletion is permanent.** If a batch partially fails, successful deletions still apply.
+
+## Documentation
+
+[Deployment](docs/DEPLOYMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Design](DESIGN.md) · [Contributing](CONTRIBUTING.md) · [Releases](https://github.com/kechengzhang28/honcho-panel/releases) · [Roadmap](ROADMAP.md)
 
 ## License
 

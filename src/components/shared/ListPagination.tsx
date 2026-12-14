@@ -13,16 +13,16 @@ export function ListPagination({
   const { t } = useTranslation("common");
   if (!pages || pages <= 1) return null;
   return (
-    <div className="flex flex-wrap gap-2 items-center justify-between">
-      <p className="text-sm text-[var(--color-text-secondary)]">
+    <div className="flex flex-wrap gap-2 items-center justify-between pt-1">
+      <p className="font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
         {t("pagination.pageOf", { page, total: pages })}
       </p>
-      <div className="flex gap-2">
-        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+      <div className="flex gap-1">
+        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
           {t("button.previous")}
         </Button>
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           disabled={page >= pages}
           onClick={() => onChange(page + 1)}

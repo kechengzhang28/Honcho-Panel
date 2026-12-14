@@ -1,5 +1,6 @@
 # ---- Build Stage ----
-FROM node:24-alpine AS builder
+# Static assets are portable. Run Node natively when building for multiple targets.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
 
 WORKDIR /app
 

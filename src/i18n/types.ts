@@ -23,6 +23,11 @@ export interface CommonTranslations {
     retry: string;
     reload: string;
     close: string;
+    refresh: string;
+    copy: string;
+    copied: string;
+    reset: string;
+    viewAll: string;
   };
   table: {
     column: {
@@ -51,12 +56,33 @@ export interface CommonTranslations {
     cannotReach: string;
     timeout: string;
     refreshFailed: string;
+    copyFailed: string;
     workspaces: string;
     pageNotFound: string;
     invalidLink: string;
   };
   pagination: {
     pageOf: string;
+  };
+  filter: {
+    showingPage: string;
+    pageScope: string;
+  };
+  selection: {
+    selected: string;
+    selectAll: string;
+    selectItem: string;
+    clear: string;
+    copyIds: string;
+    copyContent: string;
+    deleteSelected: string;
+    deleteProgress: string;
+    deleteCount: string;
+  };
+  actions: {
+    viewDetails: string;
+    copyId: string;
+    copyContent: string;
   };
 }
 
@@ -75,11 +101,24 @@ export interface OverviewTranslations {
   };
   statsFailed: string;
   queueStatus: string;
+  errors: {
+    title: string;
+    empty: string;
+    unavailable: string;
+    unlinked: string;
+    failed: string;
+    retry: string;
+    more: string;
+    notFound: string;
+  };
   queue: {
     total: string;
     completed: string;
     processing: string;
     pending: string;
+    failed: string;
+    unclassified: string;
+    failureHint: string;
   };
   recentSessions: string;
   noSessions: string;
@@ -87,6 +126,23 @@ export interface OverviewTranslations {
 }
 
 export interface PeersTranslations {
+  scope: {
+    show: string;
+    label: string;
+    observer: string;
+    description: string;
+    metadata: string;
+    members: string;
+    backfill: string;
+    empty: string;
+    loadFailed: string;
+    statusFailed: string;
+    noJob: string;
+    pending: string;
+    completed: string;
+    failed: string;
+    copied: string;
+  };
   title: string;
   workspace: string;
   search: string;
@@ -123,6 +179,13 @@ export interface PeersTranslations {
     emptyDesc: string;
     reasoningTimeout: string;
     reasoningTimeoutDesc: string;
+    thinking: string;
+    clear: string;
+    reasoning: string;
+    reasoningLow: string;
+    reasoningMedium: string;
+    reasoningHigh: string;
+    multilineHint: string;
   };
 }
 
@@ -145,6 +208,7 @@ export interface SessionsTranslations {
   summaryFailed: string;
   older: string;
   newer: string;
+  latest: string;
   range: string;
   noMessages: string;
   noMessagesDesc: string;
@@ -153,6 +217,10 @@ export interface SessionsTranslations {
   deleted: string;
   deleteConfirmTitle: string;
   deleteConfirmDesc: string;
+  batchDeleteTitle: string;
+  batchDeleteDesc: string;
+  batchDeleted: string;
+  batchDeletePartial: string;
 }
 
 export interface ConclusionsTranslations {
@@ -175,6 +243,10 @@ export interface ConclusionsTranslations {
   deleted: string;
   deleteConfirmTitle: string;
   deleteConfirmDesc: string;
+  batchDeleteTitle: string;
+  batchDeleteDesc: string;
+  batchDeleted: string;
+  batchDeletePartial: string;
 }
 
 export interface SettingsTranslations {
@@ -197,4 +269,11 @@ export interface SettingsTranslations {
   licenseLabel: string;
   repositoryLabel: string;
   openGitHub: string;
+  openWorkspace: string;
+  errorDetail: {
+    timeout: string;
+    http: string;
+    network: string;
+    health: string;
+  };
 }

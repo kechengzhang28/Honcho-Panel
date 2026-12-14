@@ -23,18 +23,21 @@ export function ErrorState({
   const msg = description ?? (error ? getErrorMessage(error) : t("error.unexpectedError"));
 
   return (
-    <div className="flex flex-col items-center justify-center gap-4 py-20">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
-        <Icon className="h-6 w-6 text-[var(--color-destructive)]" />
+    <div className="flex flex-col items-center justify-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-destructive-border)] bg-[var(--color-destructive-soft)]/60 px-6 py-10 text-center">
+      <Icon className="h-5 w-5 text-[var(--color-destructive)]" />
+      <div className="space-y-1">
+        <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
+          {title ?? t("error.somethingWentWrong")}
+        </h3>
+        <p
+          role="alert"
+          className="max-w-sm text-[13px] leading-relaxed text-[var(--color-text-secondary)]"
+        >
+          {msg}
+        </p>
       </div>
-      <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">
-        {title ?? t("error.somethingWentWrong")}
-      </h3>
-      <p role="alert" className="max-w-sm text-center text-sm text-[var(--color-text-secondary)]">
-        {msg}
-      </p>
       {onRetry && (
-        <Button variant="default" size="sm" onClick={onRetry}>
+        <Button variant="outline" size="sm" className="mt-1" onClick={onRetry}>
           {t("button.retry")}
         </Button>
       )}

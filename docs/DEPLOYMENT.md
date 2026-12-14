@@ -1,38 +1,32 @@
-# Deployment and API configuration
+# Deploy Honcho Panel
 
-The panel is a static SPA. Run Honcho separately. The included Compose file
-builds and serves only the panel. See the [system overview](ARCHITECTURE.md#system-overview)
-for the boundary between the browser, static host and Honcho server.
+English · [简体中文](DEPLOYMENT.zh-CN.md)
 
-## Which URL does the panel use?
-
-Development, preview and Docker builds use the same [SDK client](../src/lib/honcho.ts).
-It reads `honcho_api_url` from browser local storage and defaults to `http://localhost:8000`.
-Open **Settings** and enter the complete browser-reachable
-origin, for example `https://api.example.com`. Use HTTP or HTTPS and omit paths
-such as `/v3`. A trailing slash is optional.
-Test the connection, then save. The browser remembers the address for that panel
-origin. Saving a different server origin resets the panel's query cache.
-
-In every build, `localhost` refers to the viewer's machine. Testing contacts the
-entered address without saving it. Each panel origin has its own browser storage,
-so development and preview remember their settings separately.
+The panel is a static site. Run Honcho separately. Choose [Docker Compose](#docker-compose), [Docker Hub](#docker-hub) or [static hosting](#static-hosting), then [connect to the API](#configure-the-api-url).
 
 ## Docker Compose
 
-From the repository root, run
+Run this command from the repository root.
 
 ```bash
 docker compose up -d --build
 ```
 
-Open [the panel](http://localhost:8080). Repeat the build after changing source
-or Nginx configuration. [Compose](../docker-compose.yml) maps host port 8080
-to container port 80.
+Open [localhost:8080](http://localhost:8080). [Compose](../docker-compose.yml) maps port 8080 to container port 80. Repeat the command after changing the source or Nginx configuration.
+
+## Docker Hub
+
+Choose a published tag from [kechengzhang028/honcho-panel](https://hub.docker.com/r/kechengzhang028/honcho-panel) for Linux AMD64 or ARM64. There is no `latest` tag. If the example version is unavailable, [build from source](#docker-compose).
+
+```bash
+docker run --rm -p 8080:80 kechengzhang028/honcho-panel:1.0.0
+```
+
+Open [localhost:8080](http://localhost:8080). This command runs in the foreground and removes the container on exit.
 
 ## Static hosting
 
-Use Node.js 24 to build and preview the production bundle locally.
+Extract `honcho-panel-v<version>.zip` from a published GitHub Release, or build and preview with Node.js 24.
 
 ```bash
 npm ci
@@ -40,50 +34,53 @@ npm run build
 npm run preview
 ```
 
-Deploy the contents of `dist/` at the site root. Serve `index.html` for client
-routes such as `/settings` and `/workspaces/default` so direct links and reloads
-work. Use the [Nginx configuration](../nginx/default.conf) as a reference.
+Serve the extracted files or the contents of `dist/` at the site root. Route non-file paths like `/settings` to `index.html` so bookmarks work on reload. See the [Nginx example](../nginx/default.conf).
+
+## Configure the API URL
+
+In **Settings**, enter the HTTP or HTTPS origin without a path such as `/v3`. The default is `http://localhost:8000`.
+
+| Connection | API URL | Required setup |
+| --- | --- | --- |
+| [Direct](#cross-origin-access) | `http://machine-b:8110` | The browser can reach Honcho and Honcho allows the panel origin. |
+| [Same-origin proxy](#same-origin-reverse-proxy) | `https://panel.example.com` | Nginx forwards `/health` and `/v3/` to Honcho. |
+
+![Direct and proxied requests](images/deployment-topologies.svg)
+
+> [!IMPORTANT]
+> `localhost` refers to the browser's machine. Each panel origin stores its own settings, so switching ports can change the saved API URL.
+
+**Test Connection** checks `/health` without saving. **Reset** discards edits. **Save** switches servers and resets the cache. If the old address was valid, you have 10 seconds to undo. Check the sidebar for workspace access.
 
 ## Same-origin reverse proxy
 
-To serve the API under the panel's origin, enable both commented location blocks
-in [nginx/default.conf](../nginx/default.conf) and replace `honcho-server:8000`
-with an address reachable from the Nginx container. Rebuild the image.
+1. Uncomment both `/health` and `/v3` blocks in [nginx/default.conf](../nginx/default.conf).
+2. Replace both occurrences of `honcho-server:8000` with an address reachable from Nginx.
+3. Rebuild with `docker compose up -d --build`. For a prebuilt image, mount the edited file at `/etc/nginx/conf.d/default.conf` instead.
+4. Save the panel's own origin in Settings. The panel does not detect the proxy automatically.
 
-| Incoming path | Destination |
+| Honcho location | Example upstream |
 | --- | --- |
-| `/health` | Honcho health endpoint |
-| `/v3/...` | Honcho API, preserving the path |
-| Other paths | Static files or SPA fallback |
+| Shared Docker network | `honcho-server:8000` |
+| Docker host | `host.docker.internal:8000` |
+| Another LAN machine | `machine-b:8110` |
 
-Set the full panel origin, such as `https://panel.example.com`, in Settings.
-The production client does not auto-detect a proxy. Confirm that `/health`
-returns JSON with `{"status":"ok"}`. The connection test rejects an HTML
-fallback even if the HTTP status is 200. Check that the
-workspace list request also returns JSON.
+Separate Compose projects have isolated default networks. To resolve service names, attach both services to a shared network, such as an external network with `external: true`. On Linux, the panel service may need `extra_hosts: ["host.docker.internal:host-gateway"]` to reach the host.
 
 ## Cross-origin access
 
-For a panel at `http://machine-a:8080` and API at `http://machine-b:8110`,
-save `http://machine-b:8110` in Settings. The browser needs network access to
-machine B. If the panel uses HTTPS, also use HTTPS for the API.
+For a panel at `http://machine-a:8080` and an API at `http://machine-b:8110`, allow the **panel origin** on Honcho. Match the browser's scheme, hostname or IP, and port exactly.
 
-Configure the Honcho API to allow each trusted panel origin, including the
-scheme and port. For Honcho images using the `CORS_ORIGINS` JSON setting,
-add the following to the API service's existing Compose environment.
-Keep any other trusted origins you need.
+If your Honcho version accepts `CORS_ORIGINS` as a JSON array, update the **API service** and recreate its container. Keep any other trusted origins.
 
 ```yaml
 environment:
-  CORS_ORIGINS: '["http://localhost:5173","http://127.0.0.1:5173","http://localhost:4173","http://127.0.0.1:4173","http://localhost:8080","http://127.0.0.1:8080"]'
+  CORS_ORIGINS: '["http://machine-a:8080"]'
 ```
 
-Recreate the API container to apply the change. For other backend versions,
-check the installed server's CORS configuration or use the same-origin proxy.
-For a private network such as Tailscale, use the hostname or IP the browser
-actually used to open the panel.
+### Verify CORS preflight
 
-To check a JSON request preflight, run
+Even health checks send `Content-Type: application/json` and `X-Honcho-Host`. Browsers may preflight `GET`, `POST` and `DELETE` separately or reuse cached results. Test workspace listing without writing data.
 
 ```bash
 curl -i -X OPTIONS http://machine-b:8110/v3/workspaces/list \
@@ -92,18 +89,22 @@ curl -i -X OPTIONS http://machine-b:8110/v3/workspaces/list \
   -H "Access-Control-Request-Headers: content-type,x-honcho-host"
 ```
 
-Check the response for the allowed panel origin, POST method and content-type
-header. In browser developer tools, inspect both the preflight and the actual
-request. A working health check alone does not establish that list requests work.
+Check that the response allows the panel origin, `POST` and both headers. To test CORS for deletion, send `OPTIONS` to the resource URL with `Access-Control-Request-Method: DELETE`.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Connection test fails | Check the origin and browser connectivity. `/health` must return `{"status":"ok"}`. An HTML page with status 200 fails. |
+| Test passes but workspaces fail | Inspect `POST /v3/workspaces/list` and any preflight in developer tools. Check proxy routing and API permissions. |
+| HTTPS panel blocks requests | Use HTTPS for the API or proxy both paths through the panel's HTTPS origin. |
 
 ## Local development
 
-Use **Settings** for the API address. The optional `VITE_ALLOWED_HOSTS` in
-[.env.local.example](../.env.local.example) controls hostnames for Vite itself.
-If Vite chooses another port, allow that exact origin on the API.
+Vite listens on all interfaces. To allow extra hostnames, copy [.env.local.example](../.env.local.example) to `.env.local` and edit `VITE_ALLOWED_HOSTS`. Honcho CORS is configured separately. Use [strict port mode](https://vite.dev/config/server-options#server-strictport) to keep the origin stable.
 
 ```bash
-npm run dev -- --port 5173
+npm run dev -- --port 5173 --strictPort
 ```
 
-For request paths and SDK behavior see [API usage](API.md).
+[Architecture](ARCHITECTURE.md#system-overview) · [API details](API.md) · [Maintainer release steps](../CONTRIBUTING.md#release-checklist)

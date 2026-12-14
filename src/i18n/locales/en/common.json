@@ -22,7 +22,12 @@
     "search": "Search",
     "retry": "Try again",
     "reload": "Reload page",
-    "close": "Close"
+    "close": "Close",
+    "refresh": "Refresh",
+    "copy": "Copy",
+    "copied": "Copied",
+    "reset": "Reset",
+    "viewAll": "View all"
   },
   "table": {
     "column": {
@@ -47,6 +52,7 @@
   },
   "error": {
     "refreshFailed": "Some data could not be refreshed. Showing the last loaded values.",
+    "copyFailed": "Could not copy to the clipboard.",
     "somethingWentWrong": "Something went wrong",
     "unexpectedError": "An unexpected error occurred. Please try again.",
     "cannotReach": "Cannot reach Honcho server. Check the API URL in Settings.",
@@ -57,5 +63,25 @@
   },
   "pagination": {
     "pageOf": "Page {{page}} of {{total}}"
+  },
+  "filter": {
+    "showingPage": "Showing {{shown}} of {{total}} on page {{page}}",
+    "pageScope": "Current page only"
+  },
+  "selection": {
+    "selected": "{{count}} selected",
+    "selectAll": "Select all",
+    "selectItem": "Select {{id}}",
+    "clear": "Clear selection",
+    "copyIds": "Copy IDs",
+    "copyContent": "Copy content",
+    "deleteSelected": "Delete selected",
+    "deleteProgress": "Processed {{completed}} of {{total}}",
+    "deleteCount": "Delete {{count}} items"
+  },
+  "actions": {
+    "viewDetails": "View details",
+    "copyId": "Copy ID",
+    "copyContent": "Copy content"
   }
 }

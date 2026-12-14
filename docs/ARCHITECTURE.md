@@ -1,100 +1,71 @@
-# Honcho-Panel architecture
+# Honcho Panel architecture
 
-Honcho-Panel is a React and TypeScript application that runs in the browser.
-It connects to one self-hosted Honcho API at a time. The server owns memory
-processing and storage. The panel has no application backend, database
-connection or runtime dependency on the Honcho CLI.
+Honcho Panel is a React and TypeScript SPA. It connects to one self-hosted Honcho API at a time. Honcho handles memory processing and storage.
 
 ## System overview
 
-The static host serves the application files. After the page loads, the browser
-sends API requests to the configured origin, directly or through a reverse proxy.
-The dashed path shows a possible future integration. The current Settings page
-has no Cloud credential configuration.
+[Docker Compose](../docker-compose.yml) serves only the panel through Nginx. Any static host can serve the same files. The browser reaches Honcho [directly or through a proxy](DEPLOYMENT.md). The panel needs no application backend, database connection or CLI. Settings has no Honcho Cloud sign-in.
 
-```mermaid
-flowchart TD
-    User[User] --> UI
-    Host["Static host or Docker with Nginx"] -->|HTML, JS, CSS| UI
-    subgraph Panel["Honcho-Panel in the browser"]
-        UI[React pages and components] --> Hooks[Feature hooks]
-        Hooks --> Query[TanStack Query]
-        Query --> Client[Panel data access]
-        Client --> SDK["Official TypeScript SDK"]
-    end
-    SDK -->|HTTP or HTTPS| Local[Local Honcho API]
-    SDK -->|HTTP or HTTPS| Remote[Remote self-hosted Honcho API]
-    SDK -.->|Planned| Cloud[Honcho Cloud]
-```
-
-[Docker Compose](../docker-compose.yml) starts only the panel. Honcho's API,
-deriver, PostgreSQL and Redis run separately. Starting or stopping those
-services belongs to the operator. See [deployment](DEPLOYMENT.md) for proxy
-and cross-origin configuration.
+![Honcho Panel system architecture showing static delivery, browser SPA layers, SDK transport binding, and the external Honcho server stack](images/architecture-overview.svg)
 
 ## SDK data access
 
-A page calls a feature hook. TanStack Query runs its query or mutation with the
-client supplied by [HonchoProvider](../src/lib/HonchoProvider.tsx).
-[The data access module](../src/lib/honcho.ts) chooses the SDK entry point.
+Feature hooks use `usePanelQuery` for cached reads and `useHoncho` for mutations. [HonchoProvider](../src/lib/HonchoProvider.tsx) creates a client for each read attempt with the query abort signal and retry policy. Mutations use the connection's shared client. [Settings](../src/features/settings/hooks.ts) probes an unsaved address separately through [honcho.ts](../src/lib/honcho.ts).
 
 ```mermaid
-flowchart TD
+flowchart LR
     Page[React page] --> Hook[Feature hook]
     Hook --> Query[TanStack Query]
-    Query -->|usePanelQuery reads| Client["Panel client"]
-    Query -->|useHoncho mutations| Client
-    Client --> High["SDK method: workspaces()"]
-    Client --> Resource["SDK resources: Peer, Session, WorkspaceConclusions"]
-    Client --> HTTP["Public SDK transport: client.http"]
+    Query -->|usePanelQuery| Client["Panel client<br/>src/lib/honcho.ts"]
+    Query -->|useHoncho| Client
+    Client --> High["SDK method<br/>workspaces()"]
+    Client --> Resource["Bound SDK resources<br/>Peer · Session · WorkspaceConclusions"]
+    Client --> HTTP["Public transport<br/>client.http"]
     High --> HTTP
     Resource --> HTTP
-    Settings[Settings connection test] --> Probe[Temporary SDK client]
-    Probe --> HTTP
-    HTTP --> API["Honcho API"]
+    Settings[Settings test] --> Probe[Temporary SDK client] --> HTTP
+    HTTP --> API[Honcho v3 API]
 ```
 
-Some SDK convenience methods create a missing workspace, peer or session.
-For a management UI, following a stale link must never recreate a record.
-The panel binds resource objects directly to the SDK transport or uses that
-transport for specific endpoints. Keep those choices in the client module.
+> [!IMPORTANT]
+> Some SDK convenience methods create missing resources. Reads and deletes must never recreate a workspace, peer or session. See [SDK entry points](API.md#sdk-access-and-side-effects) and [workspace-wide conclusion listing](API.md#conclusions-pagination).
 
-For example, the [Conclusions page](../src/features/conclusions/ConclusionsPage.tsx)
-uses [a workspace-wide list](../src/features/conclusions/hooks.ts). It loads one
-page across observers without creating a peer. Text filtering is local to that
-page.
-See [API usage](API.md) for request paths and response handling.
+## Routes and URL state
 
-## State boundaries
+Browsing state lives in the URL so views can be bookmarked, shared, and restored with the browser's Back button. Unsaved form drafts (such as pending chat input or Settings edits) stay in local component state.
 
-| What changes | What happens |
+| Route | View | Query parameters |
+| --- | --- | --- |
+| `/` | [WorkspaceEntry](../src/features/workspaces/WorkspaceEntry.tsx) | Redirects to the last visited workspace for the active API origin (if it still exists), otherwise the first available workspace. Explicit workspace URLs always take precedence. |
+| `/settings` | [SettingsPage](../src/features/settings/SettingsPage.tsx) | None. Manages API origin, connection testing, and UI language. |
+| `/workspaces/:wid` | [WorkspacePage](../src/features/workspaces/WorkspacePage.tsx) | `tab` defaults to `overview`. Overview uses `errorPage` for failure groups. `peers`, `sessions` and `conclusions` use `page` and `q`. Peers adds `scopes=1`. Conclusions adds `observed` and `sort=oldest` (newest first by default). |
+| `/workspaces/:wid/peers/:pid` | [PeerDetailPage](../src/features/peers/PeerDetailPage.tsx) | `view` selects `representation` (default), `card` or `chat`. IDs prefixed with `scope.` open [ScopeDetail](../src/features/peers/ScopeDetail.tsx) with `page` for member sessions. |
+| `/workspaces/:wid/sessions/:sid` | [SessionViewPage](../src/features/sessions/SessionViewPage.tsx) | `page` (message history pagination). |
+
+Additional navigation behaviors managed by [navigation.ts](../src/lib/navigation.ts) and [Shell.tsx](../src/components/layout/Shell.tsx):
+
+- **Back-link restoration** — Resource links record the source path and query string in router history state. [BackLink](../src/components/shared/BackLink.tsx) uses browser history for internal returns, including jumps between detail pages. Direct links fall back to the matching workspace list tab.
+- **Scroll memory** — The shell keeps the main pane's scroll position for up to 50 history entries in memory. Reloading the app or switching API origins clears this map.
+- **Empty vs. error states** — An empty workspace list, an API error, and a filter with no matches each render a distinct state.
+- **URL visibility** — Because search terms live in `?q=`, they appear in browser history and copied links.
+
+## State and cache boundaries
+
+[Query keys](../src/lib/queryKeys.ts) separate each collection's `list` and `detail` branches. A workspace prefix matches its scoped data across tabs. The shared `workspace-list` query sits outside that prefix. The default freshness window is 30 seconds, extended to 60 seconds for workspace discovery. Inactive queries are normally retained for five minutes.
+
+The browser stores the selected server in `honcho_api_url` and remembers a verified workspace ID under `honcho_workspace:<api-origin>`. The query cache stays in memory. [PeerTabs](../src/features/peers/PeerDetailPage.tsx) owns the chat mutation and draft so switching tabs during a request preserves the result. Leaving that peer discards the local chat view.
+
+| Trigger | Lifecycle and cache behavior |
 | --- | --- |
-| API origin | Saving a different origin remounts the connection with a fresh SDK client and query cache in all builds. Late responses stay in the old cache. |
-| Workspace | [React Router](../src/App.tsx) supplies `wid`. [Shell](../src/components/layout/Shell.tsx) remounts the outlet and [Sidebar](../src/components/layout/Sidebar.tsx) removes queries for the previous workspace. |
-| Page or filter | Server request parameters belong in the query key. The URL holds browsing state. Drafts stay in component state. |
-| Mutation | After a confirmed [deletion](../src/lib/deletion.ts), the panel cancels stale list reads, clears the deleted item's details and updates cached pages in the same workspace. Delete controls stay disabled while active lists refresh. |
-
-[WorkspaceEntry](../src/features/workspaces/WorkspaceEntry.tsx) opens the last
-workspace for the current API origin if it still exists, otherwise the first
-available workspace. An empty list and a failed request have distinct states.
-Explicit workspace links take precedence over this home page selection.
-
-[WorkspacePage](../src/features/workspaces/WorkspacePage.tsx) selects the overview,
-peers, sessions or conclusions tab from the URL. Peer and session detail pages
-have their own routes. The sidebar's workspace list is shared across tabs.
-
-[Navigation](../src/lib/navigation.ts) stores the page in `page` and the
-current-page text filter in `q`. Conclusions also use `observed` and `sort`.
-Session history uses `page` and peer details use `view`. Detail links record
-their source in browser history so Back restores the original view. Direct
-links fall back to the corresponding list. Search terms are visible in
-browser history and copied URLs. The shell remembers the main panel's scroll
-position for up to 50 history entries in memory. Changing API origins or
-reloading the app clears those positions.
+| **API origin changes** | Saving a different origin remounts the connection inside [HonchoProvider](../src/lib/HonchoProvider.tsx) with a brand-new SDK client and `QueryClient` in every build. Late responses from the previous server remain isolated in the discarded cache. |
+| **Workspace changes** | [React Router](../src/App.tsx) updates `:wid`, [Shell](../src/components/layout/Shell.tsx) remounts the workspace outlet, and [Sidebar](../src/components/layout/Sidebar.tsx) removes cached queries belonging to the previous workspace while sharing the top-level workspace list across tabs. |
+| **Page or filter changes** | All server request parameters (`wid`, `page`, `size`, options) are part of the TanStack Query key. Local-only filters (`q`, `observed`, `sort`) filter the loaded page without issuing new requests. |
+| **Confirmed deletion** | [deletion.ts](../src/lib/deletion.ts) cancels in-flight list reads, clears the deleted item's detail queries, updates cached pages using only successful IDs and revalidates active lists. Session deletion also invalidates the workspace’s scope queries. The queue stays on its regular refresh schedule. [List actions](../src/lib/useListDeletion.ts) retain visible failures for manual retry. |
+| **Peer chat success** | [Peer hooks](../src/features/peers/hooks.ts) invalidate the current peer detail branch and workspace queue. Other peers keep their cached data. |
 
 ## Changing a feature
 
-Start with the page and its sibling `hooks.ts` under [features](../src/features).
-For SDK changes, check [request tests](../src/test/sdk.test.ts) for unexpected
-writes and [workspace tests](../src/test/workspace.test.ts) for cache isolation.
-See [Contributing](../CONTRIBUTING.md) for local setup and verification.
+1. Start with the page component and its sibling `hooks.ts` under [src/features](../src/features).
+2. Keep all SDK HTTP calls inside [src/lib/honcho.ts](../src/lib/honcho.ts) and verify that reads and deletes cannot initialize missing resources.
+3. For SDK or cache changes, check [sdk.test.ts](../src/test/sdk.test.ts) (requests, origin changes and invalidation), [workspace.test.ts](../src/test/workspace.test.ts) (workspace isolation) and [deletion.test.tsx](../src/test/deletion.test.tsx) (confirmation, pagination and partial failures).
+4. See [CONTRIBUTING.md](../CONTRIBUTING.md) for local setup and verification commands.

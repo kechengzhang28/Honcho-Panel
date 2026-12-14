@@ -10,7 +10,10 @@ export function SlowRequestNotice() {
     return () => clearTimeout(timer);
   }, []);
   return slow ? (
-    <p role="status" className="text-sm text-[var(--color-text-secondary)]">
+    <p
+      role="status"
+      className="rounded-[var(--radius-sm)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3 py-2 text-xs text-[var(--color-warning)]"
+    >
       {t("status.slow")}
     </p>
   ) : null;
@@ -55,7 +58,10 @@ export function MessageSkeleton({ count = 5 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: static list
         <div key={i} className={`flex ${i % 2 === 1 ? "justify-end" : "justify-start"}`}>
-          <Skeleton className="h-12 rounded-lg" style={{ width: `${40 + Math.random() * 30}%` }} />
+          <Skeleton
+            className="h-12 rounded-[var(--radius-sm)]"
+            style={{ width: `${40 + Math.random() * 30}%` }}
+          />
         </div>
       ))}
     </div>
@@ -64,10 +70,10 @@ export function MessageSkeleton({ count = 5 }: { count?: number }) {
 
 export function StatCardSkeleton() {
   return (
-    <div className="rounded-[var(--radius-md)] border border-[var(--color-border-light)] bg-[var(--color-bg)] p-5 space-y-2">
+    <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5 space-y-2.5">
       <SlowRequestNotice />
-      <Skeleton className="h-3 w-20" />
-      <Skeleton className="h-7 w-24" />
+      <Skeleton className="h-3.5 w-24" />
+      <Skeleton className="h-7 w-20" />
       <Skeleton className="h-3 w-32" />
     </div>
   );
