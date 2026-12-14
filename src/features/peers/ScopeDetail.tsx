@@ -156,41 +156,58 @@ function ScopeMembers({ wid, name }: Props) {
           <ul className="divide-y divide-[var(--color-border-light)]">
             {members.data.items.map((id) => {
               const job = jobs.get(id);
+              const dotClass =
+                job?.state === "completed"
+                  ? "bg-[var(--color-success)]"
+                  : job?.state === "failed"
+                    ? "bg-[var(--color-destructive)]"
+                    : job
+                      ? "bg-[var(--color-warning)]"
+                      : "bg-[var(--color-border-strong)]";
               return (
                 <li
                   key={id}
-                  className="flex items-center justify-between flex-wrap gap-3 px-5 py-3 text-sm"
+                  className="group relative flex flex-wrap items-center justify-between gap-2 px-5 py-3 transition-colors hover:bg-[var(--color-bg-canvas)]"
                 >
-                  <Link
-                    {...link("sessions", id)}
-                    className="inline-flex items-center gap-1 font-mono text-[13px] font-medium break-all text-[var(--color-primary)] hover:underline"
-                  >
-                    {id}
-                    <ChevronRight className="size-3.5 shrink-0" />
-                  </Link>
-                  {status.isLoading ? (
-                    <Skeleton className="h-5 w-24 rounded-[var(--radius-xs)]" />
-                  ) : (
-                    status.data &&
-                    (job ? (
-                      <Badge
-                        variant={
-                          job.state === "completed"
-                            ? "success"
-                            : job.state === "failed"
-                              ? "destructive"
-                              : "warning"
-                        }
-                      >
-                        {t(`scope.${job.state}`)}
-                        {job.docs_copied != null && t("scope.copied", { total: job.docs_copied })}
-                      </Badge>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`}
+                    />
+                    <Link
+                      {...link("sessions", id)}
+                      title={id}
+                      className="truncate font-mono text-[13px] font-medium text-[var(--color-text-primary)] after:absolute after:inset-0 group-hover:text-[var(--color-primary)]"
+                    >
+                      {id}
+                    </Link>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {status.isLoading ? (
+                      <Skeleton className="h-5 w-24 rounded-[var(--radius-xs)]" />
                     ) : (
-                      <span className="font-mono text-xs text-[var(--color-text-muted)]">
-                        {t("scope.noJob")}
-                      </span>
-                    ))
-                  )}
+                      status.data &&
+                      (job ? (
+                        <Badge
+                          variant={
+                            job.state === "completed"
+                              ? "success"
+                              : job.state === "failed"
+                                ? "destructive"
+                                : "warning"
+                          }
+                        >
+                          {t(`scope.${job.state}`)}
+                          {job.docs_copied != null && t("scope.copied", { total: job.docs_copied })}
+                        </Badge>
+                      ) : (
+                        <span className="font-mono text-xs text-[var(--color-text-muted)]">
+                          {t("scope.noJob")}
+                        </span>
+                      ))
+                    )}
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-subtle)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)]" />
+                  </div>
                 </li>
               );
             })}

@@ -413,7 +413,7 @@ function ChatTab({
           <div className="flex justify-start">
             <div
               role="status"
-              className="space-y-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] px-4 py-3 text-sm text-[var(--color-text-secondary)]"
+              className="space-y-1.5 rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] px-4 py-3 text-sm text-[var(--color-text-secondary)]"
             >
               <div className="flex items-center gap-2">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--color-primary)]" />

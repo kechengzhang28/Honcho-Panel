@@ -48,19 +48,48 @@ function useCachedSessionMeta(wid: string, sid: string): CachedSessionItem | und
 
 export function SessionViewPage() {
   const { wid = "default", sid = "" } = useParams();
+  return <SessionView key={JSON.stringify([wid, sid])} wid={wid} sid={sid} />;
+}
+
+function SessionView({ wid, sid }: SessionProps) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("sessions");
   const { t: tc } = useTranslation("common");
   const deleteMutation = useDeleteSession(wid);
   const cachedMeta = useCachedSessionMeta(wid, sid);
+  const { page, setPage } = useBrowseParams();
+  const link = useResourceLink();
+  const top = useRef<HTMLDivElement>(null);
+  const { data, isLoading, isFetching, blockingError, error, refetch } = useMessageList(
+    wid,
+    sid,
+    page,
+  );
+  usePageBounds(page, data?.pages);
+  const missing = error instanceof NotFoundError;
+  const changePage = (next: number) => {
+    top.current?.scrollIntoView?.({ block: "start" });
+    setPage(next, true);
+  };
+  // The server pages backwards from the latest message. Preserve its tie order.
+  const messages = data?.items.slice().reverse() ?? [];
+  const end = data ? data.total - (page - 1) * data.size : 0;
+  const countLabel =
+    data?.totalKind === "exact"
+      ? data.pages > 1 && messages.length > 0
+        ? t("range", { start: end - messages.length + 1, end, total: data.total })
+        : t("info.messages", { count: data.total })
+      : null;
+  const hasPagination = page > 1 || Boolean(data?.hasNextPage);
 
   return (
     <div className="space-y-5">
       <BackLink href={`/workspaces/${encodeURIComponent(wid)}?tab=sessions`}>
         {t("backToList")}
       </BackLink>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1.5">
+
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border-light)] pb-4">
+        <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="break-all font-mono text-[20px] sm:text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--color-text-primary)]">
               {sid}
@@ -80,28 +109,135 @@ export function SessionViewPage() {
               </Badge>
             )}
           </div>
-          {cachedMeta?.createdAt && (
-            <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--color-text-muted)]">
-              <CalendarDays className="h-3.5 w-3.5" />
-              <span>{new Date(cachedMeta.createdAt).toLocaleString(i18n.language)}</span>
+          {(cachedMeta?.createdAt || countLabel) && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[var(--color-text-muted)]">
+              {cachedMeta?.createdAt && (
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-subtle)]" />
+                  <span>{new Date(cachedMeta.createdAt).toLocaleString(i18n.language)}</span>
+                </span>
+              )}
+              {countLabel && (
+                <span
+                  aria-live="polite"
+                  className="inline-flex items-center gap-1.5 tabular-nums text-[var(--color-text-secondary)]"
+                >
+                  <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-subtle)]" />
+                  <span>{countLabel}</span>
+                </span>
+              )}
             </div>
           )}
         </div>
-        <DeleteButton
-          title={t("deleteConfirmTitle")}
-          description={t("deleteConfirmDesc", { id: sid })}
-          disabled={deleteMutation.isPending}
-          loading={deleteMutation.isPending}
-          showLabel
-          onConfirm={() =>
-            deleteMutation.mutate(sid, {
-              onSuccess: () =>
-                navigate(`/workspaces/${encodeURIComponent(wid)}?tab=sessions`, { replace: true }),
-            })
-          }
-        />
+
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={tc("button.refresh")}
+            title={tc("button.refresh")}
+            disabled={isFetching}
+            onClick={() => void refetch()}
+            className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
+            <span>{tc("button.refresh")}</span>
+          </Button>
+          <DeleteButton
+            title={t("deleteConfirmTitle")}
+            description={t("deleteConfirmDesc", { id: sid })}
+            disabled={deleteMutation.isPending}
+            loading={deleteMutation.isPending}
+            showLabel
+            onConfirm={() =>
+              deleteMutation.mutate(sid, {
+                onSuccess: () =>
+                  navigate(`/workspaces/${encodeURIComponent(wid)}?tab=sessions`, {
+                    replace: true,
+                  }),
+              })
+            }
+          />
+        </div>
+      </header>
+
+      {!missing && <Summary wid={wid} sid={sid} />}
+
+      <div ref={top} className="space-y-3">
+        {hasPagination && (
+          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-end gap-1 bg-[var(--color-bg-canvas)]/95 py-1.5 backdrop-blur-xs">
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!data?.hasNextPage}
+              onClick={() => changePage(page + 1)}
+            >
+              <ArrowLeft />
+              {t("older")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={page === 1}
+              onClick={() => changePage(page - 1)}
+            >
+              {t("newer")}
+              <ArrowRight />
+            </Button>
+            {page > 1 && (
+              <Button size="sm" variant="ghost" onClick={() => changePage(1)}>
+                {t("latest")}
+                <ChevronsRight />
+              </Button>
+            )}
+          </div>
+        )}
+        {isLoading ? (
+          <div className="rounded-[var(--radius-md)] bg-[var(--color-bg)] p-5">
+            <MessageSkeleton count={5} />
+          </div>
+        ) : blockingError ? (
+          <ErrorState
+            icon={FileQuestion}
+            title={missing ? t("notFound") : undefined}
+            description={missing ? t("notFoundDesc") : undefined}
+            error={error}
+            onRetry={() => refetch()}
+          />
+        ) : messages.length === 0 ? (
+          <EmptyState
+            icon={MessageSquare}
+            title={t("noMessages")}
+            description={t("noMessagesDesc")}
+          />
+        ) : (
+          <div className="space-y-2.5">
+            {messages.map((msg) => (
+              <ChatMessage
+                key={msg.id}
+                variant="transcript"
+                sender={
+                  msg.peerId ? (
+                    <Link
+                      {...link("peers", msg.peerId)}
+                      className="text-[var(--color-primary)] hover:underline"
+                    >
+                      {msg.peerId}
+                    </Link>
+                  ) : (
+                    t("info.unknownPeer")
+                  )
+                }
+                timestamp={
+                  msg.createdAt ? new Date(msg.createdAt).toLocaleString(i18n.language) : undefined
+                }
+                content={msg.content}
+              />
+            ))}
+          </div>
+        )}
       </div>
-      <History key={JSON.stringify([wid, sid])} wid={wid} sid={sid} />
     </div>
   );
 }
@@ -135,137 +271,12 @@ function Summary({ wid, sid }: SessionProps) {
             <summary className="cursor-pointer text-[13px] font-medium text-[var(--color-primary)] hover:underline">
               {t("longSummary")}
             </summary>
-            <p className="mt-2.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] p-3.5 whitespace-pre-wrap text-[var(--color-text-primary)]">
+            <p className="mt-2.5 rounded-[var(--radius-sm)] bg-[var(--color-bg-canvas)] p-3.5 whitespace-pre-wrap text-[var(--color-text-primary)]">
               {long}
             </p>
           </details>
         )}
       </CardContent>
     </Card>
-  );
-}
-
-function History({ wid, sid }: SessionProps) {
-  const { t, i18n } = useTranslation("sessions");
-  const { t: tc } = useTranslation("common");
-  const { page, setPage } = useBrowseParams();
-  const link = useResourceLink();
-  const top = useRef<HTMLDivElement>(null);
-  const { data, isLoading, isFetching, blockingError, error, refetch } = useMessageList(
-    wid,
-    sid,
-    page,
-  );
-  usePageBounds(page, data?.pages);
-  const missing = error instanceof NotFoundError;
-  const changePage = (next: number) => {
-    top.current?.scrollIntoView?.({ block: "start" });
-    setPage(next, true);
-  };
-  // The server pages backwards from the latest message. Preserve its tie order.
-  const messages = data?.items.slice().reverse() ?? [];
-  const end = data ? data.total - (page - 1) * data.size : 0;
-
-  return (
-    <>
-      {!missing && <Summary wid={wid} sid={sid} />}
-      <div ref={top} className="space-y-3.5">
-        {(data || page > 1) && (
-          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-2.5 text-xs text-[var(--color-text-secondary)]">
-            <span aria-live="polite" className="font-mono tabular-nums font-medium">
-              {data?.totalKind === "exact" &&
-                (data.pages > 1 && messages.length > 0
-                  ? t("range", { start: end - messages.length + 1, end, total: data.total })
-                  : t("info.messages", { count: data.total }))}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              {(page > 1 || data?.hasNextPage) && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={!data?.hasNextPage}
-                    onClick={() => changePage(page + 1)}
-                  >
-                    <ArrowLeft />
-                    {t("older")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={page === 1}
-                    onClick={() => changePage(page - 1)}
-                  >
-                    {t("newer")}
-                    <ArrowRight />
-                  </Button>
-                  {page > 1 && (
-                    <Button size="sm" variant="ghost" onClick={() => changePage(1)}>
-                      {t("latest")}
-                      <ChevronsRight />
-                    </Button>
-                  )}
-                </>
-              )}
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label={tc("button.refresh")}
-                title={tc("button.refresh")}
-                disabled={isFetching}
-                onClick={() => void refetch()}
-                className="h-8 w-8 text-[var(--color-text-muted)]"
-              >
-                <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
-              </Button>
-            </div>
-          </div>
-        )}
-        {isLoading ? (
-          <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
-            <MessageSkeleton count={5} />
-          </div>
-        ) : blockingError ? (
-          <ErrorState
-            icon={FileQuestion}
-            title={missing ? t("notFound") : undefined}
-            description={missing ? t("notFoundDesc") : undefined}
-            error={error}
-            onRetry={() => refetch()}
-          />
-        ) : messages.length === 0 ? (
-          <EmptyState
-            icon={MessageSquare}
-            title={t("noMessages")}
-            description={t("noMessagesDesc")}
-          />
-        ) : (
-          <div className="space-y-3">
-            {messages.map((msg) => (
-              <ChatMessage
-                key={msg.id}
-                sender={
-                  msg.peerId ? (
-                    <Link
-                      {...link("peers", msg.peerId)}
-                      className="text-[var(--color-primary)] hover:underline"
-                    >
-                      {msg.peerId}
-                    </Link>
-                  ) : (
-                    t("info.unknownPeer")
-                  )
-                }
-                timestamp={
-                  msg.createdAt ? new Date(msg.createdAt).toLocaleString(i18n.language) : undefined
-                }
-                content={msg.content}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </>
   );
 }
