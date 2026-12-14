@@ -151,6 +151,10 @@ it.each([
     records.getByRole("tooltip");
     fireEvent.keyDown(hint, { key: "Escape" });
     expect(records.queryByRole("tooltip")).toBeNull();
+    fireEvent.click(hint);
+    records.getByRole("tooltip");
+    fireEvent.click(hint);
+    expect(records.queryByRole("tooltip")).toBeNull();
   }
 });
 
