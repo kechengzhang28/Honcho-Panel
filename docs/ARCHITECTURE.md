@@ -1,16 +1,12 @@
-# honcho-panel architecture
+# Honcho Panel architecture
 
-honcho-panel is a browser-only React and TypeScript Single-Page Application (SPA) that connects to one self-hosted Honcho API at a time. The Honcho server owns memory processing and persistence; the panel has no application backend, database connection, or runtime dependency on the Honcho CLI.
+Honcho Panel is a React and TypeScript SPA. It connects to one self-hosted Honcho API at a time. Honcho handles memory processing and storage.
 
 ## System overview
 
-A static web server (or Docker container running Nginx) delivers the compiled SPA assets. Once loaded, the browser sends API requests to the configured Honcho origin — either directly over CORS or through a same-origin reverse proxy.
+[Docker Compose](../docker-compose.yml) serves only the panel through Nginx. Any static host can serve the same files. The browser reaches Honcho [directly or through a proxy](DEPLOYMENT.md). The panel needs no application backend, database connection or CLI. Settings has no Honcho Cloud sign-in.
 
-![honcho-panel system architecture showing static delivery, browser SPA layers, SDK transport binding, and the external Honcho server stack](images/architecture-overview.svg)
-
-- [docker-compose.yml](../docker-compose.yml) starts **only** the panel container. The operator manages the Honcho API, deriver and any database or cache services separately.
-- Support for Honcho Cloud is not yet implemented — the current **Settings** page does not configure Cloud credentials.
-- See the [deployment guide](DEPLOYMENT.md) for reverse-proxy and cross-origin configuration.
+![Honcho Panel system architecture showing static delivery, browser SPA layers, SDK transport binding, and the external Honcho server stack](images/architecture-overview.svg)
 
 ## SDK data access
 
@@ -32,11 +28,7 @@ flowchart LR
 ```
 
 > [!IMPORTANT]
-> **Why reads bind directly to `client.http`**: Several convenience methods in `@honcho-ai/sdk` automatically initialize a missing workspace, peer, or session. In an inspection UI, opening a bookmark or stale link must **never** recreate deleted or nonexistent records. Keeping all SDK transport binding inside [src/lib/honcho.ts](../src/lib/honcho.ts) keeps automatic resource creation out of reads and deletes.
-
-For example, the [Conclusions page](../src/features/conclusions/ConclusionsPage.tsx) fetches a [workspace-wide paginated list](../src/features/conclusions/hooks.ts) across all observers without initializing any peer, then applies text search, observed-peer filtering, and sorting locally on the loaded page.
-
-See [API usage](API.md) for endpoint paths, timeouts, retry policies, and response handling.
+> Some SDK convenience methods create missing resources. Reads and deletes must never recreate a workspace, peer or session. See [SDK entry points](API.md#sdk-access-and-side-effects) and [workspace-wide conclusion listing](API.md#conclusions-pagination).
 
 ## Routes and URL state
 

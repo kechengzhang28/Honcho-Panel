@@ -1,19 +1,12 @@
 # Honcho API usage
 
-This guide documents the Honcho v3 requests issued by honcho-panel, along with its SDK transport choices, timeout tiers, retry policy, and error handling.
-
-- **Schema & SDK references** — Check the installed `@honcho-ai/sdk` types and your running server's `/openapi.json` for exact schemas, or consult the [official v3 API reference](https://honcho.dev/docs/v3/api-reference/introduction) and [upstream TypeScript SDK source](https://github.com/plastic-labs/honcho/tree/main/sdks/typescript).
-- **Version note** — Upstream `main` may differ from the locked version in [package-lock.json](../package-lock.json). Run `npm ls @honcho-ai/sdk` to confirm your local version (currently `2.11.0`).
-- **SDK dependency override** — [package.json](../package.json) pins the SDK's Zod dependency to 4.6.6 for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). [Vite](../vite.config.ts) resolves the ESM entry for browser builds. Recheck both settings when upgrading the SDK.
-- **Related guides** — See [SDK data access](ARCHITECTURE.md#sdk-data-access) for architecture boundaries, [deployment](DEPLOYMENT.md) for proxies and CORS, and [CLI debugging](../CONTRIBUTING.md#optional-honcho-cli) for comparing live server data.
+[Request paths](#request-paths) · [Timeouts and retries](#timeouts-retries-and-error-handling) · [SDK details](#sdk-access-and-side-effects) · [Deployment](DEPLOYMENT.md)
 
 ## Origin validation and health check
 
-[src/lib/honcho.ts](../src/lib/honcho.ts) provides the active API base URL across all builds:
+Enter an HTTP or HTTPS origin in Settings, such as `http://localhost:8000`. Saving strips a trailing slash. Paths, query strings, fragments and embedded credentials are rejected.
 
-- **Accepted format** — Full HTTP or HTTPS origin only (for example `http://localhost:8000` or `https://api.example.com`). Saving normalizes the value to its canonical origin (removing any trailing slash).
-- **Rejected inputs** — Path suffixes such as `/v3`, query parameters, hash fragments, and embedded URL credentials.
-- **Connection test (`GET /health`)** — Testing and saving are independent actions. The probe expects a successful JSON response containing `{"status": "ok"}` within **5 seconds** and rejects HTML fallback pages even on HTTP `200`. It verifies reachability only, not resource-level permissions.
+**Test Connection** sends `GET /health` without saving. It expects JSON with `{"status":"ok"}` within five seconds. HTML fails even with HTTP 200. Check workspace access separately.
 
 ## Request paths
 
@@ -68,12 +61,6 @@ All paths below are relative to `/v3/workspaces/{wid}`.
 
 Batch deletion sends one request per unique ID with up to four in flight per batch. Progress includes failed requests. Only confirmed deletions reduce cached totals. Failed items remain selected while visible for manual retry.
 
-## SDK access and side effects
-
-honcho-panel uses the public API of `@honcho-ai/sdk` `2.11.0`. Because high-level SDK convenience methods can initialize missing workspaces, peers, or sessions, [src/lib/honcho.ts](../src/lib/honcho.ts) binds SDK resource classes (`Peer`, `Session`, `WorkspaceConclusions`) directly to `client.http` for peer details such as cards, session messages and summaries, session deletion and conclusion listing. Workspace discovery uses `workspaces()`. Peer lookup, peer and session lists, scopes, queue status, health checks and conclusion deletion use `client.http` directly.
-
-[src/test/sdk.test.ts](../src/test/sdk.test.ts) verifies request sequences, timeouts, retries, and cancellation behavior.
-
 ## Timeouts, retries, and error handling
 
 Changing the active API origin replaces both the SDK client and the TanStack Query cache in [HonchoProvider](../src/lib/HonchoProvider.tsx). Internal SDK retries are disabled (`maxRetries: 0`) so retry behavior is controlled in one place.
@@ -108,9 +95,7 @@ Each HTTP attempt has its own timeout through response body consumption. Workspa
 
 ## Conclusions pagination
 
-[src/features/conclusions/hooks.ts](../src/features/conclusions/hooks.ts) uses `WorkspaceConclusions` to list conclusions across all observers in a workspace.
-
-The Conclusions page requests **50 items per page**. For example, loading page 1 sends:
+[The Conclusions page](../src/features/conclusions/ConclusionsPage.tsx) requests 50 items at a time across all observers.
 
 ```http
 POST /v3/workspaces/default/conclusions/list?page=1&size=50
@@ -119,6 +104,19 @@ Content-Type: application/json
 {"filters":{}}
 ```
 
-The server responds with `items`, `total`, `page`, `size`, and `pages`, and the SDK maps each entry into a `Conclusion` object. Text search, observed-peer filtering, and newest/oldest sorting all run **locally within the currently loaded page** without issuing extra API requests.
+[The list hook](../src/features/conclusions/hooks.ts) stores `items`, `total`, `page`, `size` and `pages`. Search, observed-peer filtering and sorting run locally. See the [pagination tests](../src/features/conclusions/hooks.test.ts).
 
-[src/features/conclusions/hooks.test.ts](../src/features/conclusions/hooks.test.ts) verifies pagination parameters, multi-observer listing, and the absence of unexpected extra requests.
+## SDK access and side effects
+
+[The panel client](../src/lib/honcho.ts) avoids SDK methods that initialize missing resources. See [architecture](ARCHITECTURE.md#sdk-data-access) and [request tests](../src/test/sdk.test.ts).
+
+| SDK entry point | Operations |
+| --- | --- |
+| `workspaces()` | Workspace discovery across pages |
+| `Peer`, `Session`, `WorkspaceConclusions` bound to `client.http` | Cards, representations, chat, messages, summaries, session deletion and conclusion listing |
+| `client.http` | Health and queue checks, peer lookup, peer and session lists, scopes and conclusion deletion |
+
+### SDK upgrades
+
+- Check `npm ls @honcho-ai/sdk` against the [lockfile](../package-lock.json) (currently 2.11.0). Compare your server's `/openapi.json` with the [v3 reference](https://honcho.dev/docs/v3/api-reference/introduction) and [upstream SDK](https://github.com/plastic-labs/honcho/tree/main/sdks/typescript). For live checks, see [CLI debugging](../CONTRIBUTING.md#optional-honcho-cli).
+- Recheck the [Zod 4.6.6 override](../package.json) for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) and the [Vite ESM alias](../vite.config.ts).

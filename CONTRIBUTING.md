@@ -1,67 +1,40 @@
-# Contributing to honcho-panel
+# Contributing to Honcho Panel
 
-Thank you for your interest in contributing! honcho-panel is a React and TypeScript SPA for self-hosted Honcho servers.
+Use `dev` for integration and `main` for stable releases. See the [project conventions](AGENTS.md) and [architecture](docs/ARCHITECTURE.md).
 
-- **Branch workflow** — We use `dev` for ongoing integration and `main` for stable releases.
-- **Before diving in** — Read the [architecture guide](docs/ARCHITECTURE.md) to see how the browser reaches Honcho and how the SDK and TanStack Query cache fit together, plus [project conventions](AGENTS.md) for codebase rules.
+[Run locally](#run-locally) · [Checks](#check-your-changes) · [Release checklist](#release-checklist) · [维护者发版流程](#维护者发版流程)
 
 ## Run locally
 
-### Prerequisites
-
-- **Node.js 24** (pinned in [.nvmrc](.nvmrc))
-- A running Honcho API if you want live data (automated tests run against mocked responses)
-
-### Install and start Vite
-
-From the repository root:
+Use [Node.js 24](.nvmrc). Run these commands from the repository root.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). To require that port, run `npm run dev -- --port 5173 --strictPort`. See [local development](docs/DEPLOYMENT.md#local-development) for hostname settings.
-
-The browser talks to Honcho directly in both development and production. Open **Settings**, use **Test Connection** on your API origin (default `http://localhost:8000`), and click **Save** if the address changed. Make sure the exact Vite origin is allowed in [Honcho's CORS configuration](docs/DEPLOYMENT.md#cross-origin-access). Changing the API address takes effect immediately without restarting Vite.
+Open the URL printed by Vite, usually [localhost:5173](http://localhost:5173). For live data, [configure the API](docs/DEPLOYMENT.md#configure-the-api-url) and allow the Vite origin in [Honcho CORS](docs/DEPLOYMENT.md#cross-origin-access). See [local development](docs/DEPLOYMENT.md#local-development) for host and port settings.
 
 ## Project layout
 
-```text
-src/
-├── App.tsx                  # Routes (:wid, :pid, :sid) and top-level error boundary
-├── components/
-│   ├── layout/              # Shell, sidebar, and workspace switcher
-│   ├── shared/              # Reusable loading, empty, error, pagination, and delete UI
-│   └── ui/                  # Base Radix/Tailwind primitives
-├── features/                # Feature pages paired with sibling TanStack Query hooks.ts
-│   ├── workspaces/          # Workspace entry, tabs container, overview, and queue status
-│   ├── peers/               # Peer list, representation, card, and chat
-│   ├── sessions/            # Session list, summaries, and paginated message history
-│   ├── conclusions/         # Workspace-wide conclusions list and local filters
-│   └── settings/            # API origin configuration, health probe, and language switcher
-├── i18n/                    # i18next registration, types, and en / zh-CN locale files
-├── lib/                     # SDK client (honcho.ts), provider, query keys, navigation, selection and deletion
-└── test/                    # Vitest setup, MSW fixtures, SDK and cache isolation tests
-```
-
-### Data access and UI conventions
-
-Use [query keys](src/lib/queryKeys.ts) for reads and cache operations. Follow the [cache lifecycle](docs/ARCHITECTURE.md#state-and-cache-boundaries) when adding writes. Share list deletion state through [useListDeletion](src/lib/useListDeletion.ts) and confirmation UI through [ConfirmDialog](src/components/shared/ConfirmDialog.tsx). Keep live debugging separate from automated tests, which use [MSW](src/test/setup.ts) and synthetic data.
-
-See the [design guide](DESIGN.md) for responsive behavior and [translation checks](scripts/check-i18n.mjs) for key and interpolation validation.
+| Area | Where to start |
+| --- | --- |
+| Routes and views | [App.tsx](src/App.tsx) and each [feature](src/features) with its own `hooks.ts` |
+| UI | [Layout](src/components/layout), [shared components](src/components/shared), [primitives](src/components/ui) and [design guide](DESIGN.md) |
+| Data | [SDK client](src/lib/honcho.ts), [query keys](src/lib/queryKeys.ts) and [cache lifecycle](docs/ARCHITECTURE.md#state-and-cache-boundaries) |
+| Deletion | [List state](src/lib/useListDeletion.ts), [confirmation](src/components/shared/ConfirmDialog.tsx) and [cache updates](src/lib/deletion.ts) |
+| Translation | [Locales](src/i18n/locales), [types](src/i18n/types.ts) and [validation](scripts/check-i18n.mjs) |
+| Tests | [MSW setup](src/test/setup.ts) and [query wrapper](src/test/query.tsx). Use synthetic data. |
 
 ## Optional Honcho CLI
 
-The [official Honcho CLI](https://honcho.dev/docs/v3/documentation/reference/cli) is useful for comparing panel views against a live development server. The panel and its test suite do not require it.
-
-With [uv](https://docs.astral.sh/uv/) installed, install the CLI once:
+Use the [Honcho CLI](https://honcho.dev/docs/v3/documentation/reference/cli) to compare the sidebar with a development server. Install it with [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv tool install honcho-cli
 ```
 
-Point the CLI at the same API origin as the panel (it does not read the panel's browser Settings). For example, to list workspaces from a local test server and compare them with the sidebar:
+Set the CLI address separately from browser Settings.
 
 **PowerShell**
 
@@ -76,7 +49,7 @@ honcho workspace list --json
 HONCHO_BASE_URL="http://127.0.0.1:8000" honcho workspace list --json
 ```
 
-If you use an AI coding assistant, the [official agent skill](https://github.com/plastic-labs/honcho/blob/0be37c2f0b4c4b1b9ee331914259e1ef90ef11c4/skills/honcho-cli/SKILL.md) documents CLI usage separately from the executable. In a fresh checkout, save its raw contents to `.agents/skills/honcho-cli/SKILL.md` (this path is ignored by Git). Never commit credentials or CLI output containing private data.
+For coding assistants, save the raw [CLI skill](https://github.com/plastic-labs/honcho/blob/0be37c2f0b4c4b1b9ee331914259e1ef90ef11c4/skills/honcho-cli/SKILL.md) to `.agents/skills/honcho-cli/SKILL.md` (ignored by Git). Keep credentials and private data out of commits.
 
 ## Check your changes
 
@@ -91,17 +64,56 @@ If you use an AI coding assistant, the [official agent skill](https://github.com
 | `npm run check:i18n` | Verify English and Simplified Chinese translation key parity. |
 | `npm run build` | Type-check and build production assets into `dist/`. |
 
-## Release checklist
-
-1. Update `package.json`, both root version fields in `package-lock.json` and the [changelog](CHANGELOG.md). Replace the unreleased marker when preparing the final release notes.
-2. Run `npm run verify`, `npm audit` and `docker compose config --quiet`. Check the version displayed under **Settings → About**.
-3. Follow the [maintainer release steps](docs/DEPLOYMENT.md#maintainer-release-steps) after merging into `main`. The GitHub Release stays in draft until a maintainer publishes it. Docker Hub publication runs independently.
-
 ## Pull request checklist
 
-- Run `npm run verify` and confirm all checks pass.
-- Update both `src/i18n/locales/en/` and `src/i18n/locales/zh-CN/` together for any UI copy changes, preserving interpolation variables.
-- Add or update regression tests for bug fixes and SDK/cache changes.
-- For UI changes, include the route, actions, and expected result (plus screenshots when helpful) so reviewers can verify visually.
+- Run `npm run verify` and add regression tests for bug fixes and SDK or cache changes.
+- Update English and Simplified Chinese together. Keep interpolation names consistent.
+- For UI changes, include the route, action, expected result and screenshots with synthetic data.
 
-See [API usage](docs/API.md) for request behavior and SDK side effects, and [project conventions](AGENTS.md) for detailed engineering guidelines.
+## Release checklist
+
+1. Create a Docker Hub repository named `honcho-panel` and a [read/write token](https://docs.docker.com/security/access-tokens/). Use public visibility for anonymous pulls.
+2. In **GitHub → Settings → Secrets and variables → Actions**, set the repository variable `DOCKERHUB_USERNAME` to your Docker ID and the secret `DOCKERHUB_TOKEN` to the token. See [Docker's guide](https://docs.docker.com/build/ci/github-actions/).
+3. Update `package.json`, both root version fields in `package-lock.json` and the [changelog](CHANGELOG.md). Remove the unreleased marker for the final release.
+4. Run `npm run verify`, `npm audit` and `docker compose config --quiet`. Check **Settings → About**, merge into `main` and [verify the release commit](#tag-and-publish).
+
+## 维护者发版流程
+
+1. 首次发布前，在 Docker Hub 创建 `honcho-panel` 仓库和[读写令牌](https://docs.docker.com/security/access-tokens/)。如需匿名拉取，请将仓库设为公开。
+2. 在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中，将 Docker ID 填入变量 `DOCKERHUB_USERNAME`，将令牌填入密钥 `DOCKERHUB_TOKEN`。
+3. 同步更新 `package.json`、`package-lock.json` 中的两处根版本号和[变更日志](CHANGELOG.md)。正式发布时移除未发布标记。
+4. 运行 `npm run verify`、`npm audit` 和 `docker compose config --quiet`。核对「设置 → 关于」中的版本号，合入 `main` 后按下方步骤发布。
+
+## Tag and publish
+
+Start with a clean checkout. Check the commit before tagging.
+
+在干净的工作区中更新 `main`，核对待发布的提交。
+
+```bash
+git switch main
+git pull --ff-only origin main
+git log -1 --oneline
+```
+
+Push the tag only when ready to publish. Replace `1.0.0` with your version.
+
+确认后再推送标签，以下以 `1.0.0` 为例。
+
+```bash
+git tag -a v1.0.0 -m "Honcho Panel 1.0.0"
+git push origin v1.0.0
+```
+
+[Release](.github/workflows/release.yml) runs [CI](.github/workflows/ci.yml) on `v*` tags. The commit must be in `origin/main` history and the tag must match `v` plus the package and lockfile version. After `npm ci` and `npm run verify`, both jobs run independently. Check each under **Actions → Release**.
+
+推送 `v*` 标签后，CI 会检查提交是否属于 `origin/main` 历史，标签是否与包版本及锁文件一致。验证通过后，在 **Actions → Release** 中分别查看两个任务的结果。
+
+| Job | Result | 发布结果 |
+| --- | --- | --- |
+| `release` | Draft with generated notes and the verified ZIP. Review and publish manually. | 生成带说明和 ZIP 的 GitHub Release 草稿，审核后手动发布。 |
+| `dockerhub` | Stable `vX.Y.Z` tags automatically publish Linux AMD64 and ARM64 images as `X.Y.Z`. | 正式标签自动发布双架构镜像，版本号去掉 `v`，无需等待草稿公开。 |
+
+The image job skips tags containing `-` or `+` and rejects other formats outside `vX.Y.Z`. In this repository, `v1.0.0` produces `kechengzhang028/honcho-panel:1.0.0`.
+
+镜像任务会跳过含 `-` 或 `+` 的标签，其余标签必须符合 `vX.Y.Z` 格式。本仓库的 `v1.0.0` 对应镜像 `kechengzhang028/honcho-panel:1.0.0`。
