@@ -16,7 +16,7 @@ docker compose up -d --build
 
 ## Docker Hub
 
-从 [kechengzhang028/honcho-panel](https://hub.docker.com/r/kechengzhang028/honcho-panel) 选择已发布的版本。镜像支持 Linux AMD64 和 ARM64，不提供 `latest` 标签。如果示例版本尚未发布，请[从源码构建](#docker-compose)。
+从 [Docker Hub](https://hub.docker.com/r/kechengzhang028/honcho-panel/tags) 选择已发布的标签。镜像支持 Linux AMD64 和 ARM64。建议固定版本以便重复部署。标签列表中出现 `latest` 后，可用它拉取最近发布的稳定构建。
 
 ```bash
 docker run --rm -p 8080:80 kechengzhang028/honcho-panel:1.0.0

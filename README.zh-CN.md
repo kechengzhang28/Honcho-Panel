@@ -2,6 +2,10 @@
 
 [English](README.md) · 简体中文
 
+[![Docker Hub](https://img.shields.io/docker/v/kechengzhang028/honcho-panel?sort=semver)](https://hub.docker.com/r/kechengzhang028/honcho-panel/tags)
+[![Docker pulls](https://img.shields.io/docker/pulls/kechengzhang028/honcho-panel)](https://hub.docker.com/r/kechengzhang028/honcho-panel)
+[![Image size 1.0.0](https://img.shields.io/docker/image-size/kechengzhang028/honcho-panel/1.0.0)](https://hub.docker.com/r/kechengzhang028/honcho-panel/tags)
+
 为自托管 [Honcho](https://github.com/plastic-labs/honcho) 打造的轻量级管理面板。在浏览器中查看会话、查询记忆、监控后台任务，无需为面板单独部署后端。
 
 [快速开始](#快速开始) · [部署指南](docs/DEPLOYMENT.zh-CN.md) · [文档索引](#文档索引)

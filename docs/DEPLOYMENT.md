@@ -16,7 +16,7 @@ Open [localhost:8080](http://localhost:8080). [Compose](../docker-compose.yml) m
 
 ## Docker Hub
 
-Choose a published tag from [kechengzhang028/honcho-panel](https://hub.docker.com/r/kechengzhang028/honcho-panel) for Linux AMD64 or ARM64. There is no `latest` tag. If the example version is unavailable, [build from source](#docker-compose).
+Choose a published tag from [Docker Hub](https://hub.docker.com/r/kechengzhang028/honcho-panel/tags) for Linux AMD64 or ARM64. Pin a version for repeatable deployments. Once listed, `latest` tracks the most recently published stable build.
 
 ```bash
 docker run --rm -p 8080:80 kechengzhang028/honcho-panel:1.0.0

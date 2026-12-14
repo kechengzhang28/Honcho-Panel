@@ -2,6 +2,10 @@
 
 English · [简体中文](README.zh-CN.md)
 
+[![Docker Hub](https://img.shields.io/docker/v/kechengzhang028/honcho-panel?sort=semver)](https://hub.docker.com/r/kechengzhang028/honcho-panel/tags)
+[![Docker pulls](https://img.shields.io/docker/pulls/kechengzhang028/honcho-panel)](https://hub.docker.com/r/kechengzhang028/honcho-panel)
+[![Image size 1.0.0](https://img.shields.io/docker/image-size/kechengzhang028/honcho-panel/1.0.0)](https://hub.docker.com/r/kechengzhang028/honcho-panel/tags)
+
 A lightweight dashboard for self-hosted [Honcho](https://github.com/plastic-labs/honcho). Browse conversations, inspect memories and monitor background tasks in your browser. No separate panel backend required.
 
 [Quick start](#quick-start) · [Deployment](docs/DEPLOYMENT.md) · [Documentation](#documentation)
