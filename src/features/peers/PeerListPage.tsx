@@ -135,15 +135,20 @@ export function PeerListPage() {
         </div>
       </div>
 
-      <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="size-4 accent-[var(--color-primary)]"
+      <div className="inline-flex h-9 w-fit items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-control)] transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-canvas)]">
+        <Checkbox
           checked={showScopes}
-          onChange={(e) => setShowScopes(e.target.checked)}
+          onCheckedChange={() => setShowScopes(!showScopes)}
+          aria-label={t("scope.show")}
         />
-        {t("scope.show")}
-      </label>
+        <button
+          type="button"
+          onClick={() => setShowScopes(!showScopes)}
+          className="text-[13px] font-medium text-[var(--color-text-primary)]"
+        >
+          {t("scope.show")}
+        </button>
+      </div>
       {regular.blockingError && (
         <ErrorState error={regular.error} onRetry={() => regular.refetch()} />
       )}
@@ -213,7 +218,7 @@ export function PeerListPage() {
               const selected = selection.isSelected(peer.id);
               return (
                 <TableRow
-                  key={peer.id}
+                  key={`${peer.kind}:${peer.id}`}
                   data-state={selected ? "selected" : undefined}
                   onClick={(event) => {
                     if (!shouldIgnoreRowClick(event)) {

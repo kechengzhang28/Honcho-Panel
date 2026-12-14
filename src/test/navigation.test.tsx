@@ -1,11 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { PeerDetailPage } from "@/features/peers/PeerDetailPage";
 import { SessionViewPage } from "@/features/sessions/SessionViewPage";
 import { WorkspacePage } from "@/features/workspaces/WorkspacePage";
 import "@/i18n";
+import { HonchoProvider } from "@/lib/HonchoProvider";
 import { defaultApiOrigin } from "@/lib/honcho";
 import { createQueryWrapper } from "./query";
 import { requests, server } from "./setup";
@@ -391,4 +392,77 @@ it("opens peer actions from the three-dot menu and supports select-all bulk sele
   fireEvent.click(await screen.findByRole("menuitem", { name: "Card" }));
   await screen.findByText("Reader");
   expect(router.state.location.search).toBe("?view=card");
+});
+
+it("shows a single slow notice across multiple scope members and refreshes backfill status", async () => {
+  let state: "pending" | "completed" = "pending";
+  let releaseStatus!: () => void;
+  const firstStatus = new Promise<void>((resolve) => {
+    releaseStatus = resolve;
+  });
+  server.use(
+    http.get(`${api}/scopes/machine`, () =>
+      HttpResponse.json({ id: "machine", metadata: {}, created_at: "2026-01-01T00:00:00Z" }),
+    ),
+    http.post(`${api}/scopes/machine/sessions/list`, () =>
+      HttpResponse.json({
+        items: [{ id: "trip-1" }, { id: "trip-2" }, { id: "trip-3" }],
+        total: 3,
+        pages: 1,
+        page: 1,
+        size: 20,
+      }),
+    ),
+    http.get(`${api}/scopes/machine/status`, async () => {
+      if (state === "pending") await firstStatus;
+      return HttpResponse.json({
+        backfill_status: {
+          "trip-1": { state, docs_copied: state === "completed" ? 4 : null },
+        },
+      });
+    }),
+  );
+  vi.useFakeTimers();
+  try {
+    let statusCalls = 0;
+    server.use(
+      http.get(`${api}/scopes/machine/status`, async ({ request }) => {
+        statusCalls += 1;
+        if (statusCalls <= 2) {
+          await new Promise<void>((resolve) => {
+            request.signal.addEventListener("abort", () => resolve());
+            firstStatus.then(resolve);
+          });
+        }
+        return HttpResponse.json({
+          backfill_status: {
+            "trip-1": { state, docs_copied: state === "completed" ? 4 : null },
+          },
+        });
+      }),
+    );
+    const router = createMemoryRouter(
+      [{ path: "/workspaces/:wid/peers/:pid", element: <PeerDetailPage /> }],
+      { initialEntries: [`${workspace}/peers/scope.machine`] },
+    );
+    render(
+      <HonchoProvider queries={{ gcTime: 0 }}>
+        <RouterProvider router={router} />
+      </HonchoProvider>,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    screen.getByText("trip-1");
+    screen.getByText("trip-3");
+    await act(() => vi.advanceTimersByTimeAsync(4100));
+    expect(screen.getAllByText(/Still waiting for Honcho/)).toHaveLength(1);
+    releaseStatus();
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    screen.getByText("Pending");
+    state = "completed";
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    screen.getByText(/Documents copied: 4/);
+  } finally {
+    vi.useRealTimers();
+  }
 });

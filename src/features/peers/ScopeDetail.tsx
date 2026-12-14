@@ -1,4 +1,4 @@
-import { Calendar, ChevronRight, Folder } from "lucide-react";
+import { Calendar, ChevronRight, Folder, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { BackLink } from "@/components/shared/BackLink";
@@ -6,10 +6,13 @@ import { CopyButton } from "@/components/shared/CopyButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { ListPagination } from "@/components/shared/ListPagination";
-import { TableRowSkeleton, TextSkeleton } from "@/components/shared/Skeletons";
+import { SlowRequestNotice, TableRowSkeleton, TextSkeleton } from "@/components/shared/Skeletons";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { useScope, useScopeSessions, useScopeStatus } from "./hooks";
 
 type Props = { wid: string; name: string };
@@ -23,7 +26,9 @@ export function ScopeDetail({ wid, name }: Props) {
         {t("backToList")}
       </BackLink>
       {isLoading ? (
-        <TextSkeleton lines={4} />
+        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-card)]">
+          <TextSkeleton lines={4} />
+        </div>
       ) : blockingError || !data ? (
         <ErrorState title={t("scope.loadFailed")} error={error} onRetry={() => refetch()} />
       ) : (
@@ -36,13 +41,13 @@ export function ScopeDetail({ wid, name }: Props) {
                 <Badge>{t("scope.label")}</Badge>
               </div>
               <div className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-                <code className="break-all">scope.{name}</code>
+                <code className="break-all font-mono text-[13px]">scope.{name}</code>
                 <CopyButton value={`scope.${name}`} />
               </div>
               <p className="text-sm text-[var(--color-text-secondary)]">{t("scope.description")}</p>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <div className="flex flex-wrap gap-x-6 gap-y-2">
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-[var(--color-text-secondary)]">
                 <span>{t("workspace", { wid })}</span>
                 {data.createdAt && (
                   <span>
@@ -54,8 +59,10 @@ export function ScopeDetail({ wid, name }: Props) {
               </div>
               {Object.keys(data.metadata).length > 0 && (
                 <details open>
-                  <summary className="cursor-pointer font-medium">{t("scope.metadata")}</summary>
-                  <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-[var(--color-bg-muted)] p-3 text-xs">
+                  <summary className="cursor-pointer font-medium text-[var(--color-text-primary)]">
+                    {t("scope.metadata")}
+                  </summary>
+                  <pre className="mt-2 max-h-64 overflow-auto rounded-[var(--radius-sm)] border border-[var(--color-border-light)] bg-[var(--color-bg-canvas)] p-3 font-mono text-xs text-[var(--color-text-primary)]">
                     {JSON.stringify(data.metadata, null, 2)}
                   </pre>
                 </details>
@@ -71,27 +78,55 @@ export function ScopeDetail({ wid, name }: Props) {
 
 function ScopeMembers({ wid, name }: Props) {
   const { t } = useTranslation("peers");
+  const { t: tc } = useTranslation("common");
   const { page, setPage } = useBrowseParams();
   const link = useResourceLink();
   const members = useScopeSessions(wid, name, page);
   const status = useScopeStatus(wid, name);
   const jobs = new Map(Object.entries(status.data ?? {}));
   usePageBounds(page, members.data?.pages);
+
+  const isRefreshing = members.isFetching || status.isFetching;
+
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[var(--color-border-light)]">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-[var(--color-border-light)] py-4">
         <CardTitle>
           {t("scope.members")} {members.data?.total}
         </CardTitle>
-        <span className="text-xs text-[var(--color-text-secondary)]">{t("scope.backfill")}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-[var(--color-text-secondary)]">{t("scope.backfill")}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={tc("button.refresh")}
+            title={tc("button.refresh")}
+            disabled={isRefreshing}
+            onClick={() => {
+              void members.refetch();
+              void status.refetch();
+            }}
+            className="h-7 w-7 text-[var(--color-text-muted)]"
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
+          </Button>
+        </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-4">
+        {status.isLoading && !members.isLoading && (
+          <div className="pb-2">
+            <SlowRequestNotice />
+          </div>
+        )}
         {status.blockingError && (
-          <ErrorState
-            title={t("scope.statusFailed")}
-            error={status.error}
-            onRetry={() => status.refetch()}
-          />
+          <div className="pb-3">
+            <ErrorState
+              title={t("scope.statusFailed")}
+              error={status.error}
+              onRetry={() => status.refetch()}
+            />
+          </div>
         )}
         {members.isLoading ? (
           <TableRowSkeleton />
@@ -114,13 +149,13 @@ function ScopeMembers({ wid, name }: Props) {
                 >
                   <Link
                     {...link("sessions", id)}
-                    className="inline-flex items-center gap-1 font-mono break-all text-[var(--color-primary)] hover:underline"
+                    className="inline-flex items-center gap-1 font-mono text-[13px] break-all text-[var(--color-primary)] hover:underline"
                   >
                     {id}
                     <ChevronRight className="size-4 shrink-0" />
                   </Link>
                   {status.isLoading ? (
-                    <TextSkeleton lines={1} />
+                    <Skeleton className="h-5 w-24 rounded-full" />
                   ) : (
                     status.data &&
                     (job ? (

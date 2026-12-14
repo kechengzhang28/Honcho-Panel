@@ -12,18 +12,21 @@ export function useScope(wid: string, name: string) {
   return usePanelQuery({
     queryKey: ["workspaces", wid, "scopes", name],
     queryFn: (client) => client.scope(wid, name),
+    enabled: !!wid && !!name,
   });
 }
 export function useScopeSessions(wid: string, name: string, page: number, size = 20) {
   return usePanelQuery({
     queryKey: ["workspaces", wid, "scopes", name, "sessions", { page, size }],
     queryFn: (client) => client.scopeSessions(wid, name, page, size),
+    enabled: !!wid && !!name,
   });
 }
 export function useScopeStatus(wid: string, name: string) {
   return usePanelQuery({
     queryKey: ["workspaces", wid, "scopes", name, "status"],
     queryFn: (client) => client.scopeStatus(wid, name),
+    enabled: !!wid && !!name,
   });
 }
 

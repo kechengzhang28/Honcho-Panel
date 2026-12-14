@@ -22,6 +22,7 @@ function FailureHint() {
       className="relative grid size-6 shrink-0 cursor-help place-items-center rounded-full text-[var(--color-destructive)]"
       aria-label={t("queue.failed")}
       aria-describedby={visible ? id : undefined}
+      onClick={() => setVisible((v) => !v)}
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
       onFocus={() => setVisible(true)}
@@ -130,18 +131,23 @@ export function ErrorRecords({
           </ul>
           {needsLookup && unresolved && (
             <div className="pb-3 text-xs text-[var(--color-text-secondary)]">
-              {extra.isLoading ? (
+              {extra.isLoading || extra.isFetching ? (
                 tc("status.loading")
               ) : extra.blockingError ? (
                 <button type="button" className="underline" onClick={() => extra.refetch()}>
                   {t("errors.retry")}
                 </button>
               ) : (
-                lookup.page < (extra.data?.pages ?? 0) && (
+                (lookup.page < (extra.data?.pages ?? 0) || lookup.page > 1) && (
                   <button
                     type="button"
                     className="underline"
-                    onClick={() => setLookup({ page: lookup.page + 1, known: ids })}
+                    onClick={() =>
+                      setLookup({
+                        page: lookup.page < (extra.data?.pages ?? 0) ? lookup.page + 1 : 1,
+                        known: ids,
+                      })
+                    }
                   >
                     {t("errors.more")}
                   </button>
