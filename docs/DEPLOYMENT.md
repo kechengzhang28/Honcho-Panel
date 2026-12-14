@@ -24,6 +24,28 @@ Development, preview, and Docker builds all use the same [SDK client](../src/lib
 > [!IMPORTANT]
 > In every build, `localhost` refers to the **viewer's own machine**, not the host running the panel container. In addition, browser `localStorage` is scoped per panel origin, so development (`:5173`), preview (`:4173`), and Docker (`:8080`) each keep their own saved settings.
 
+## Docker Hub
+
+The [release workflow](../.github/workflows/release.yml) publishes stable tags such as `v1.0.0` as `DOCKERHUB_USERNAME/honcho-panel:1.0.0` for Linux AMD64 and ARM64. It does not move `latest`. The image is pushed after verification, independently of the GitHub Release draft.
+
+### One-time maintainer setup
+
+1. Create a Docker Hub repository named `honcho-panel` under your Docker ID. Choose public visibility for anonymous pulls.
+2. Create a [Docker Hub personal access token](https://docs.docker.com/security/access-tokens/) with read and write access.
+3. Under **GitHub → Settings → Secrets and variables → Actions**, add `DOCKERHUB_USERNAME` as a repository **variable** and `DOCKERHUB_TOKEN` as a repository **secret**. Use the Docker ID for the variable and the token for the secret.
+4. Merge the release commit into `main`. Confirm the package and lockfile versions match the intended tag. From a clean, up-to-date checkout of that commit, run the following commands for 1.0.0.
+
+```bash
+git tag -a v1.0.0 -m "Honcho Panel 1.0.0"
+git push origin v1.0.0
+```
+
+Check **Actions → Release → dockerhub**. After publication, replace `YOUR_DOCKER_ID` in the example below with the configured Docker ID.
+
+```bash
+docker run --rm -p 8080:80 YOUR_DOCKER_ID/honcho-panel:1.0.0
+```
+
 ## Docker Compose
 
 From the repository root, build and start the panel container:
