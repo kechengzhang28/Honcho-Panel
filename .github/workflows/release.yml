@@ -40,11 +40,16 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ steps.image.outputs.tag }}
+          tags: |
+            ${{ steps.image.outputs.tag }}
+            ${{ vars.DOCKERHUB_USERNAME }}/honcho-panel:latest
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.authors=Kecheng Zhang
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}/README.md
 
   release:
     needs: checks

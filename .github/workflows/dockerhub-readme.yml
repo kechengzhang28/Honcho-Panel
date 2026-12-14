@@ -1,0 +1,30 @@
+name: Docker Hub README
+
+on:
+  push:
+    branches: [main]
+    paths: [README.md, .github/workflows/dockerhub-readme.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  overview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Point section links at the GitHub README
+        run: sed 's/](#/](README.md#/g' README.md > hub.md
+      - name: Update repository overview and short description
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ vars.DOCKERHUB_USERNAME }}/honcho-panel
+          short-description: Lightweight dashboard for self-hosted Honcho. Browse sessions, memories and background tasks.
+          readme-filepath: ./hub.md
+          enable-url-completion: true

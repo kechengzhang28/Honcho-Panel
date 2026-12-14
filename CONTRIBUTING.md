@@ -72,17 +72,23 @@ For coding assistants, save the raw [CLI skill](https://github.com/plastic-labs/
 
 ## Release checklist
 
-1. Create a Docker Hub repository named `honcho-panel` and a [read/write token](https://docs.docker.com/security/access-tokens/). Use public visibility for anonymous pulls.
+1. Create a Docker Hub repository named `honcho-panel` and a [personal access token](https://docs.docker.com/security/access-tokens/personal-access-tokens/) with Read, Write and Delete permissions. Use public visibility for anonymous pulls.
 2. In **GitHub → Settings → Secrets and variables → Actions**, set the repository variable `DOCKERHUB_USERNAME` to your Docker ID and the secret `DOCKERHUB_TOKEN` to the token. See [Docker's guide](https://docs.docker.com/build/ci/github-actions/).
 3. Update the version in `package.json` and both root version fields in `package-lock.json`.
 4. Run `npm run verify`, `npm audit` and `docker compose config --quiet`. Check **Settings → About**, merge into `main` and [verify the release commit](#tag-and-publish).
 
 ## 维护者发版流程
 
-1. 首次发布前，在 Docker Hub 创建 `honcho-panel` 仓库和[读写令牌](https://docs.docker.com/security/access-tokens/)。如需匿名拉取，请将仓库设为公开。
+1. 首次发布前，在 Docker Hub 创建 `honcho-panel` 仓库和具有读、写、删除权限的[个人访问令牌](https://docs.docker.com/security/access-tokens/personal-access-tokens/)。如需匿名拉取，请将仓库设为公开。
 2. 在 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中，将 Docker ID 填入变量 `DOCKERHUB_USERNAME`，将令牌填入密钥 `DOCKERHUB_TOKEN`。
 3. 更新 `package.json` 中的版本号，并同步修改 `package-lock.json` 中的两处根版本号。
 4. 运行 `npm run verify`、`npm audit` 和 `docker compose config --quiet`。核对「设置 → 关于」中的版本号，合入 `main` 后按下方步骤发布。
+
+## Docker Hub README
+
+[Docker Hub README](.github/workflows/dockerhub-readme.yml) syncs the English README and short description when either the README or the workflow changes on `main`. It shares `DOCKERHUB_TOKEN` with the image release job. The [sync action](https://github.com/peter-evans/dockerhub-description#action-inputs) requires Delete permission. Retry from **Actions → Docker Hub README → Run workflow** on `main` without rebuilding images.
+
+当英文 README 或同步工作流的改动合入 `main` 时，Docker Hub 会同步仓库简介和 Overview。同步与镜像发布共用 `DOCKERHUB_TOKEN`，其中[同步操作](https://github.com/peter-evans/dockerhub-description#action-inputs)要求令牌具有删除权限。在 **Actions → Docker Hub README → Run workflow** 选择 `main` 可单独重试。
 
 ## Tag and publish
 
@@ -112,7 +118,7 @@ git push origin v1.0.0
 | Job | Result | 发布结果 |
 | --- | --- | --- |
 | `release` | Review the generated GitHub Release draft and ZIP. Add highlights, deployment commands and any upgrade notes before publishing manually. | 核对自动生成的 GitHub Release 草稿和 ZIP 包，补充版本亮点、部署命令及必要的升级说明后手动发布。 |
-| `dockerhub` | Stable `vX.Y.Z` tags automatically publish Linux AMD64 and ARM64 images as `X.Y.Z`. | 正式标签自动发布双架构镜像，版本号去掉 `v`，无需等待草稿公开。 |
+| `dockerhub` | Stable `vX.Y.Z` tags publish Linux AMD64 and ARM64 images as `X.Y.Z` and update `latest`. | 正式标签发布双架构镜像，版本号去掉 `v`，同时更新 `latest`。 |
 
 The image job skips tags containing `-` or `+` and rejects other formats outside `vX.Y.Z`. In this repository, `v1.0.0` produces `kechengzhang028/honcho-panel:1.0.0`.
 

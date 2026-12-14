@@ -2,6 +2,10 @@
 
 [English](README.md) · 简体中文
 
+[![Docker Hub](https://img.shields.io/docker/v/kechengzhang028/honcho-panel?sort=semver)](https://hub.docker.com/r/kechengzhang028/honcho-panel/tags)
+[![Docker pulls](https://img.shields.io/docker/pulls/kechengzhang028/honcho-panel)](https://hub.docker.com/r/kechengzhang028/honcho-panel)
+[![Image size 1.0.0](https://img.shields.io/docker/image-size/kechengzhang028/honcho-panel/1.0.0)](https://hub.docker.com/r/kechengzhang028/honcho-panel/tags)
+
 为自托管 [Honcho](https://github.com/plastic-labs/honcho) 打造的轻量级管理面板。在浏览器中查看会话、查询记忆、监控后台任务，无需为面板单独部署后端。
 
 [快速开始](#快速开始) · [部署指南](docs/DEPLOYMENT.zh-CN.md) · [文档索引](#文档索引)
@@ -24,17 +28,17 @@
 
 ## 快速开始
 
-准备好 Docker Compose 和浏览器可访问的自托管 Honcho v3 API。Compose 仅启动面板。面板不提供 API Key 输入框，也不支持登录 Honcho Cloud。
+准备好 Docker 和浏览器可访问的自托管 Honcho v3 API。镜像仅包含面板，Honcho 服务需单独部署。面板不提供 API Key 输入框，也不支持登录 Honcho Cloud。
 
-### 1. 启动面板
+### 1. 使用 Docker Hub 镜像启动面板
 
 ```bash
-git clone https://github.com/kechengzhang28/honcho-panel.git
-cd honcho-panel
-docker compose up -d --build
+docker run --rm -p 127.0.0.1:8080:80 kechengzhang028/honcho-panel:1.0.0
 ```
 
-你也可以使用已发布的 [Docker Hub 镜像](docs/DEPLOYMENT.zh-CN.md#docker-hub)、[托管静态文件](docs/DEPLOYMENT.zh-CN.md#静态站点托管)，或用 [Node.js 24 本地开发](CONTRIBUTING.md#run-locally)。
+首次运行时，Docker 会自动从 [Docker Hub](https://hub.docker.com/r/kechengzhang028/honcho-panel) 拉取镜像。使用期间请保持终端打开，按 Ctrl+C 即可停止面板。
+
+你也可以[使用 Docker Compose 从源码构建](docs/DEPLOYMENT.zh-CN.md#docker-compose)或[托管静态文件](docs/DEPLOYMENT.zh-CN.md#静态站点托管)。
 
 ### 2. 连接 Honcho
 
