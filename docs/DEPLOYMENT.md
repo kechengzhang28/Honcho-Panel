@@ -39,6 +39,8 @@ Then open [http://localhost:8080](http://localhost:8080).
 
 ## Static hosting
 
+For a prebuilt release, extract `honcho-panel-v<version>.zip` into the site root. The archive contains `index.html` and its assets. Configure the SPA fallback described below.
+
 Build and preview the production bundle locally with Node.js 24:
 
 ```bash
