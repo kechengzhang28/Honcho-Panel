@@ -1,4 +1,4 @@
-import { Calendar, ChevronRight, Clock, Layers, RefreshCw, Users } from "lucide-react";
+import { Calendar, ChevronRight, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -35,16 +35,16 @@ export function OverviewPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">
+          <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--color-text-primary)]">
             {t("title")}
           </h1>
-          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+          <p className="mt-1 font-mono text-xs text-[var(--color-text-muted)]">
             {t("workspace", { wid })}
           </p>
         </div>
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="sm"
           onClick={refreshAll}
           disabled={isRefreshing}
@@ -93,44 +93,36 @@ function WorkspaceStats({
       label: t("stats.sessions"),
       value: sessionCount ?? "—",
       desc: t("stats.sessionsDesc"),
-      icon: Calendar,
-      well: "bg-[var(--color-primary-light)] text-[var(--color-primary)]",
       to: `${base}?tab=sessions`,
     },
     {
       label: t("stats.peers"),
       value: peers?.total ?? "—",
       desc: t("stats.peersDesc"),
-      icon: Users,
-      well: "bg-[var(--color-success-soft)] text-[var(--color-success)]",
       to: `${base}?tab=peers`,
     },
     {
       label: t("stats.workUnits"),
       value: queue?.totalWorkUnits ?? "—",
       desc: t("stats.workUnitsDesc"),
-      icon: Layers,
-      well: "bg-[var(--color-bg-muted)] text-[var(--color-text-secondary)]",
     },
     {
       label: t("stats.queueLength"),
       value: queue?.pendingWorkUnits ?? "—",
       desc: t("stats.queueLengthDesc"),
-      icon: Clock,
-      well: "bg-[var(--color-warning-soft)] text-[var(--color-warning)]",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="space-y-4">
       {blockingError && (
-        <div className="col-span-full">
-          <ErrorState title={t("stats.peers")} error={error} onRetry={() => refetch()} />
-        </div>
+        <ErrorState title={t("stats.peers")} error={error} onRetry={() => refetch()} />
       )}
-      {stats.map((stat) => (
-        <WorkspaceStatCard key={stat.label} stat={stat} />
-      ))}
+      <div className="grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] divide-y lg:divide-y-0 divide-x divide-[var(--color-border-light)]">
+        {stats.map((stat) => (
+          <WorkspaceStatCard key={stat.label} stat={stat} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -142,53 +134,42 @@ function WorkspaceStatCard({
     label: string;
     value: string | number;
     desc: string;
-    icon: typeof Calendar;
-    well: string;
     to?: string;
   };
 }) {
-  const card = (
-    <Card
+  const content = (
+    <div
       className={cn(
-        "h-full transition-colors",
-        stat.to
-          ? "group-hover:border-[var(--color-primary-border)]"
-          : "hover:border-[var(--color-border-strong)]",
+        "flex h-full flex-col justify-between gap-2 p-4 sm:p-5 transition-colors",
+        stat.to && "group-hover:bg-[var(--color-bg-canvas)]",
       )}
     >
-      <CardContent className="p-4 sm:p-5">
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">
-              {stat.label}
-            </span>
-            <div
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] ${stat.well}`}
-            >
-              <stat.icon className="h-4 w-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-[28px] font-semibold leading-tight tracking-[-0.03em] tabular-nums text-[var(--color-text-primary)]">
-              {stat.value}
-            </div>
-            <div className="mt-1 flex items-center justify-between gap-1 text-xs text-[var(--color-text-muted)]">
-              <span>{stat.desc}</span>
-              {stat.to && (
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-subtle)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)]" />
-              )}
-            </div>
-          </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[11px] font-medium tracking-[0.04em] text-[var(--color-text-muted)]">
+          {stat.label}
+        </span>
+        {stat.to && (
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-subtle)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)]" />
+        )}
+      </div>
+      <div>
+        <div className="font-mono text-[26px] font-semibold leading-tight tracking-[-0.03em] tabular-nums text-[var(--color-text-primary)]">
+          {stat.value}
         </div>
-      </CardContent>
-    </Card>
+        <div className="mt-1 text-xs text-[var(--color-text-muted)]">{stat.desc}</div>
+      </div>
+    </div>
   );
+
   return stat.to ? (
-    <Link to={stat.to} className="group block rounded-[var(--radius-md)]">
-      {card}
+    <Link
+      to={stat.to}
+      className="group block focus-visible:outline-none focus-visible:bg-[var(--color-bg-canvas)]"
+    >
+      {content}
     </Link>
   ) : (
-    card
+    content
   );
 }
 
@@ -198,9 +179,9 @@ function QueueDetailPanel({ query }: { query: ReturnType<typeof useQueueStatus> 
 
   if (isLoading) {
     return (
-      <Card>
-        <CardHeader className="border-b border-[var(--color-border-light)]">
-          <CardTitle>{t("queueStatus")}</CardTitle>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-[var(--color-border-light)] py-3.5">
+          <CardTitle className="text-sm">{t("queueStatus")}</CardTitle>
         </CardHeader>
         <CardContent className="pt-5">
           <StatCardSkeleton />
@@ -232,14 +213,14 @@ function QueueDetailPanel({ query }: { query: ReturnType<typeof useQueueStatus> 
     {
       label: t("queue.processing"),
       value: queue.inProgressWorkUnits,
-      dot: "bg-[var(--color-warning)]",
-      color: "text-[var(--color-warning)]",
+      dot: "bg-[var(--color-primary)]",
+      color: "text-[var(--color-primary)]",
     },
     {
       label: t("queue.pending"),
       value: queue.pendingWorkUnits,
-      dot: "bg-[var(--color-primary)]",
-      color: "text-[var(--color-primary)]",
+      dot: "bg-[var(--color-border-strong)]",
+      color: "text-[var(--color-text-secondary)]",
     },
   ];
   if (queue.failedWorkUnits != null) {
@@ -262,32 +243,34 @@ function QueueDetailPanel({ query }: { query: ReturnType<typeof useQueueStatus> 
   }
 
   return (
-    <Card>
-      <CardHeader className="border-b border-[var(--color-border-light)] py-4">
-        <CardTitle>{t("queueStatus")}</CardTitle>
+    <Card className="overflow-hidden">
+      <CardHeader className="border-b border-[var(--color-border-light)] py-3.5">
+        <CardTitle className="text-sm">{t("queueStatus")}</CardTitle>
       </CardHeader>
-      <CardContent className="pt-5 space-y-4">
-        <div
-          aria-hidden="true"
-          className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--color-bg-muted)] gap-0.5"
-        >
-          {total > 0 &&
-            rows
-              .slice(1)
-              .filter((row) => row.value > 0)
-              .map((row) => (
-                <div
-                  key={row.label}
-                  className={`h-full transition-all ${row.dot}`}
-                  style={{ width: `${(row.value / total) * 100}%` }}
-                />
-              ))}
+      <CardContent className="p-0">
+        <div className="px-5 py-4 border-b border-[var(--color-border-light)]">
+          <div
+            aria-hidden="true"
+            className="flex h-2 w-full overflow-hidden rounded-[var(--radius-xs)] bg-[var(--color-bg-muted)] gap-0.5"
+          >
+            {total > 0 &&
+              rows
+                .slice(1)
+                .filter((row) => row.value > 0)
+                .map((row) => (
+                  <div
+                    key={row.label}
+                    className={`h-full transition-all ${row.dot}`}
+                    style={{ width: `${(row.value / total) * 100}%` }}
+                  />
+                ))}
+          </div>
         </div>
-        <div className="space-y-3">
+        <div className="divide-y divide-[var(--color-border-light)]">
           {rows.map((row) => (
-            <div key={row.label} className="flex items-center justify-between gap-2">
+            <div key={row.label} className="flex items-center justify-between gap-2 px-5 py-2.5">
               <div className="flex items-center gap-2.5">
-                <span className={`h-2 w-2 shrink-0 rounded-full ${row.dot}`} />
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${row.dot}`} />
                 <span className="text-[13px] text-[var(--color-text-secondary)]">{row.label}</span>
               </div>
               <span className={`font-mono text-[13px] font-semibold tabular-nums ${row.color}`}>
@@ -317,8 +300,8 @@ function RecentSessions({
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[var(--color-border-light)] py-4">
-        <CardTitle>{t("recentSessions")}</CardTitle>
+      <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[var(--color-border-light)] py-3.5">
+        <CardTitle className="text-sm">{t("recentSessions")}</CardTitle>
         <Link
           to={`/workspaces/${encodeURIComponent(workspaceId)}?tab=sessions`}
           className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-primary)] hover:underline"
@@ -346,11 +329,11 @@ function RecentSessions({
               <Link
                 key={s.id}
                 {...link("sessions", s.id)}
-                className="group flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 transition-colors hover:bg-[var(--color-bg-canvas)]"
+                className="group flex flex-wrap items-center justify-between gap-2 px-5 py-3 transition-colors hover:bg-[var(--color-bg-canvas)]"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                       s.isActive ? "bg-[var(--color-success)]" : "bg-[var(--color-border-strong)]"
                     }`}
                   />
@@ -359,7 +342,7 @@ function RecentSessions({
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="whitespace-nowrap text-xs text-[var(--color-text-muted)]">
+                  <span className="whitespace-nowrap font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
                     {formatRelativeTime(s.createdAt, i18n.language)}
                   </span>
                   <ChevronRight className="h-3.5 w-3.5 text-[var(--color-text-subtle)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)]" />

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] shadow-[var(--shadow-card)]">
+    <div className="relative w-full overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)]">
       <table
         ref={ref}
         className={cn("w-full caption-bottom text-sm max-sm:block", className)}
@@ -21,7 +21,7 @@ const TableHeader = React.forwardRef<
   <thead
     ref={ref}
     className={cn(
-      "max-sm:sr-only bg-[var(--color-bg-canvas)] [&_tr]:border-b [&_tr]:border-[var(--color-border)]",
+      "max-sm:sr-only bg-[var(--color-bg-secondary)] [&_tr]:border-b [&_tr]:border-[var(--color-border)]",
       className,
     )}
     {...props}
@@ -62,7 +62,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-10 px-4 text-left align-middle text-xs font-medium tracking-[0.01em] text-[var(--color-text-muted)] [&:has([role=checkbox])]:pr-0",
+      "h-9 px-4 text-left align-middle font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--color-text-muted)] [&:has([role=checkbox])]:pr-0",
       className,
     )}
     {...props}
@@ -77,7 +77,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "px-4 py-3.5 max-sm:p-1.5 max-sm:last:ml-auto align-middle [&:has(input[type=checkbox])]:pr-0",
+      "px-4 py-3 max-sm:p-1.5 max-sm:last:ml-auto align-middle [&:has(input[type=checkbox])]:pr-0",
       className,
     )}
     {...props}

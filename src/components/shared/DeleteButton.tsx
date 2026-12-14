@@ -35,14 +35,14 @@ export function DeleteButton({
     <>
       <Button
         ref={trigger}
-        variant={showLabel ? "outline" : "ghost"}
+        variant="ghost"
         size={showLabel ? "sm" : "icon"}
         aria-label={t("button.delete")}
         aria-haspopup="dialog"
         aria-expanded={open}
         className={
           showLabel
-            ? "text-[var(--color-destructive)] border-[var(--color-destructive-border)] hover:bg-[var(--color-destructive-soft)] hover:text-[var(--color-destructive)]"
+            ? "text-[var(--color-destructive)] hover:bg-[var(--color-destructive-soft)] hover:text-[var(--color-destructive)]"
             : "text-[var(--color-text-muted)] hover:bg-[var(--color-destructive-soft)] hover:text-[var(--color-destructive)]"
         }
         disabled={disabled}
@@ -63,24 +63,19 @@ export function DeleteButton({
             }}
           >
             <DialogHeader>
-              <div className="flex items-start gap-3.5 text-left">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--color-destructive-border)] bg-[var(--color-destructive-soft)]">
-                  <AlertTriangle className="h-[18px] w-[18px] text-[var(--color-destructive)]" />
-                </div>
-                <div className="min-w-0">
-                  <DialogTitle>{title}</DialogTitle>
-                  <DialogDescription className="mt-1.5 leading-relaxed">
-                    {description}
-                  </DialogDescription>
-                </div>
-              </div>
+              <DialogTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--color-destructive)]" />
+                <span>{title}</span>
+              </DialogTitle>
+              <DialogDescription>{description}</DialogDescription>
             </DialogHeader>
-            <div className="flex justify-end gap-2.5">
-              <Button variant="outline" onClick={() => setOpen(false)}>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
                 {t("button.cancel")}
               </Button>
               <Button
                 variant="destructive"
+                size="sm"
                 onClick={() => {
                   setOpen(false);
                   onConfirm();

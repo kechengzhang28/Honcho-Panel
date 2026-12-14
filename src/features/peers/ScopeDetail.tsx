@@ -26,7 +26,7 @@ export function ScopeDetail({ wid, name }: Props) {
         {t("backToList")}
       </BackLink>
       {isLoading ? (
-        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-card)]">
+        <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-6">
           <TextSkeleton lines={4} />
         </div>
       ) : blockingError || !data ? (
@@ -36,18 +36,24 @@ export function ScopeDetail({ wid, name }: Props) {
           <Card>
             <CardHeader>
               <div className="flex items-center flex-wrap gap-2">
-                <Folder className="size-5 text-[var(--color-primary)]" />
-                <h1 className="text-xl font-semibold break-all">{data.name}</h1>
+                <Folder className="size-4 text-[var(--color-primary)]" />
+                <h1 className="font-mono text-[20px] font-semibold tracking-[-0.02em] break-all text-[var(--color-text-primary)]">
+                  {data.name}
+                </h1>
                 <Badge>{t("scope.label")}</Badge>
               </div>
               <div className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-                <code className="break-all font-mono text-[13px]">scope.{name}</code>
+                <code className="break-all font-mono text-xs text-[var(--color-text-muted)]">
+                  scope.{name}
+                </code>
                 <CopyButton value={`scope.${name}`} />
               </div>
-              <p className="text-sm text-[var(--color-text-secondary)]">{t("scope.description")}</p>
+              <p className="text-[13px] text-[var(--color-text-secondary)]">
+                {t("scope.description")}
+              </p>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <div className="flex flex-wrap gap-x-6 gap-y-2 text-[var(--color-text-secondary)]">
+            <CardContent className="space-y-3 text-[13px]">
+              <div className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-[var(--color-text-muted)]">
                 <span>{t("workspace", { wid })}</span>
                 {data.createdAt && (
                   <span>
@@ -62,7 +68,7 @@ export function ScopeDetail({ wid, name }: Props) {
                   <summary className="cursor-pointer font-medium text-[var(--color-text-primary)]">
                     {t("scope.metadata")}
                   </summary>
-                  <pre className="mt-2 max-h-64 overflow-auto rounded-[var(--radius-sm)] border border-[var(--color-border-light)] bg-[var(--color-bg-canvas)] p-3 font-mono text-xs text-[var(--color-text-primary)]">
+                  <pre className="mt-2 max-h-64 overflow-auto rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] p-3 font-mono text-xs text-[var(--color-text-primary)]">
                     {JSON.stringify(data.metadata, null, 2)}
                   </pre>
                 </details>
@@ -89,13 +95,15 @@ function ScopeMembers({ wid, name }: Props) {
   const isRefreshing = members.isFetching || status.isFetching;
 
   return (
-    <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-[var(--color-border-light)] py-4">
-        <CardTitle>
+    <Card className="overflow-hidden">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-[var(--color-border-light)] py-3.5">
+        <CardTitle className="text-sm">
           {t("scope.members")} {members.data?.total}
         </CardTitle>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-[var(--color-text-secondary)]">{t("scope.backfill")}</span>
+          <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+            {t("scope.backfill")}
+          </span>
           <Button
             type="button"
             variant="ghost"
@@ -113,14 +121,14 @@ function ScopeMembers({ wid, name }: Props) {
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="pt-4">
+      <CardContent className="p-0">
         {status.isLoading && !members.isLoading && (
-          <div className="pb-2">
+          <div className="px-5 pt-4">
             <SlowRequestNotice />
           </div>
         )}
         {status.blockingError && (
-          <div className="pb-3">
+          <div className="px-5 pt-4">
             <ErrorState
               title={t("scope.statusFailed")}
               error={status.error}
@@ -129,15 +137,21 @@ function ScopeMembers({ wid, name }: Props) {
           </div>
         )}
         {members.isLoading ? (
-          <TableRowSkeleton />
+          <div className="p-5">
+            <TableRowSkeleton />
+          </div>
         ) : members.blockingError ? (
-          <ErrorState error={members.error} onRetry={() => members.refetch()} />
+          <div className="p-5">
+            <ErrorState error={members.error} onRetry={() => members.refetch()} />
+          </div>
         ) : !members.data?.items.length ? (
-          <EmptyState
-            icon={Calendar}
-            title={t("scope.empty")}
-            description={t("scope.description")}
-          />
+          <div className="p-5">
+            <EmptyState
+              icon={Calendar}
+              title={t("scope.empty")}
+              description={t("scope.description")}
+            />
+          </div>
         ) : (
           <ul className="divide-y divide-[var(--color-border-light)]">
             {members.data.items.map((id) => {
@@ -145,17 +159,17 @@ function ScopeMembers({ wid, name }: Props) {
               return (
                 <li
                   key={id}
-                  className="flex items-center justify-between flex-wrap gap-3 py-3 text-sm"
+                  className="flex items-center justify-between flex-wrap gap-3 px-5 py-3 text-sm"
                 >
                   <Link
                     {...link("sessions", id)}
-                    className="inline-flex items-center gap-1 font-mono text-[13px] break-all text-[var(--color-primary)] hover:underline"
+                    className="inline-flex items-center gap-1 font-mono text-[13px] font-medium break-all text-[var(--color-primary)] hover:underline"
                   >
                     {id}
-                    <ChevronRight className="size-4 shrink-0" />
+                    <ChevronRight className="size-3.5 shrink-0" />
                   </Link>
                   {status.isLoading ? (
-                    <Skeleton className="h-5 w-24 rounded-full" />
+                    <Skeleton className="h-5 w-24 rounded-[var(--radius-xs)]" />
                   ) : (
                     status.data &&
                     (job ? (
@@ -172,7 +186,7 @@ function ScopeMembers({ wid, name }: Props) {
                         {job.docs_copied != null && t("scope.copied", { total: job.docs_copied })}
                       </Badge>
                     ) : (
-                      <span className="text-xs text-[var(--color-text-muted)]">
+                      <span className="font-mono text-xs text-[var(--color-text-muted)]">
                         {t("scope.noJob")}
                       </span>
                     ))
@@ -182,11 +196,15 @@ function ScopeMembers({ wid, name }: Props) {
             })}
           </ul>
         )}
-        <ListPagination
-          page={page}
-          pages={members.data?.pages}
-          onChange={(p) => setPage(p, true)}
-        />
+        {(members.data?.pages ?? 0) > 1 && (
+          <div className="border-t border-[var(--color-border-light)] px-5 py-3">
+            <ListPagination
+              page={page}
+              pages={members.data?.pages}
+              onChange={(p) => setPage(p, true)}
+            />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

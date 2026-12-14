@@ -39,13 +39,15 @@ export function CopyButton({ value, label, showLabel = false, className }: CopyB
   return (
     <Button
       type="button"
-      variant={showLabel ? "outline" : "ghost"}
+      variant="ghost"
       size={showLabel ? "sm" : "icon"}
       aria-label={accessibleLabel}
       title={accessibleLabel}
       onClick={() => void handleCopy()}
       className={cn(
-        showLabel ? "h-7 gap-1.5 px-2.5 text-xs" : "h-7 w-7 text-[var(--color-text-muted)]",
+        showLabel
+          ? "h-7 gap-1.5 px-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          : "h-7 w-7 text-[var(--color-text-muted)]",
         copied && "text-[var(--color-success)] hover:text-[var(--color-success)]",
         className,
       )}
