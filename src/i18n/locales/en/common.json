@@ -76,6 +76,7 @@
     "copyIds": "Copy IDs",
     "copyContent": "Copy content",
     "deleteSelected": "Delete selected",
+    "deleteProgress": "Processed {{completed}} of {{total}}",
     "deleteCount": "Delete {{count}} items"
   },
   "actions": {

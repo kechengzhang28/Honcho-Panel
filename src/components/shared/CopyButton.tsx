@@ -1,8 +1,7 @@
 import { Check, Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { copyText } from "@/lib/clipboard";
+import { copyText, useCopyFeedback } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 
 interface CopyButtonProps {
@@ -14,22 +13,7 @@ interface CopyButtonProps {
 
 export function CopyButton({ value, label, showLabel = false, className }: CopyButtonProps) {
   const { t } = useTranslation("common");
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  const handleCopy = async () => {
-    const success = await copyText(value);
-    setCopied(success);
-    if (timer.current) clearTimeout(timer.current);
-    if (success) timer.current = setTimeout(() => setCopied(false), 1800);
-  };
+  const { copied, handleCopy } = useCopyFeedback(() => copyText(value));
 
   const accessibleLabel = copied ? t("button.copied") : (label ?? t("button.copy"));
 

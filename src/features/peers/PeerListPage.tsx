@@ -8,7 +8,6 @@ import {
   SearchX,
   Users,
 } from "lucide-react";
-import type { MouseEvent } from "react";
 import { useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -32,22 +31,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { copyText } from "@/lib/clipboard";
-import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
+import {
+  shouldIgnoreRowClick,
+  useBrowseParams,
+  usePageBounds,
+  useResourceLink,
+} from "@/lib/navigation";
 import { usePageSelection } from "@/lib/selection";
 import { cn } from "@/lib/utils";
 import { usePeerList, useScopeList } from "./hooks";
-
-function shouldIgnoreRowClick(event: MouseEvent<HTMLTableRowElement>) {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-    return true;
-  }
-  if (window.getSelection()?.toString()) return true;
-  return Boolean(
-    (event.target as HTMLElement | null)?.closest(
-      "a, button, input, [role='button'], [role='checkbox']",
-    ),
-  );
-}
 
 export function PeerListPage() {
   const { wid = "default" } = useParams();

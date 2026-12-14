@@ -1,6 +1,6 @@
 import { isCancelledError, useQueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { HttpResponse, http } from "msw";
+import { delay, HttpResponse, http } from "msw";
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 import { useDeleteConclusion } from "@/features/conclusions/hooks";
@@ -10,6 +10,7 @@ import { useWorkspaceList } from "@/features/workspaces/hooks";
 import { useBatchDeleteResources } from "@/lib/deletion";
 import { HonchoProvider } from "@/lib/HonchoProvider";
 import { configureApiUrl, createPanelClient, defaultApiOrigin, testConnection } from "@/lib/honcho";
+import { keys } from "@/lib/queryKeys";
 import { getErrorMessage } from "@/lib/utils";
 import { createQueryWrapper } from "./query";
 import { requests, server } from "./setup";
@@ -153,13 +154,34 @@ it("loads a representation and chats without initializing the peer", async () =>
     ),
     http.post(`${root}/peers/alice/chat`, () => HttpResponse.json({ content: "reply" })),
   );
-  const profile = renderHook(() => usePeerRepr("team", "alice"), { wrapper });
-  await waitFor(() => expect(profile.result.current.data).toBe("profile"));
-  profile.unmount();
-  const { result } = renderHook(() => usePeerChat("team", "alice"), { wrapper });
+  const { result, rerender } = renderHook(
+    (peerId: string) => ({
+      cache: useQueryClient(),
+      profile: usePeerRepr("team", peerId),
+      chat: usePeerChat("team", "alice"),
+    }),
+    { wrapper: createQueryWrapper(), initialProps: "" },
+  );
+  const { cache } = result.current;
+  cache.setQueryDefaults(keys.workspaces, { gcTime: Infinity });
+  rerender("alice");
+  await waitFor(() => expect(result.current.profile.data).toBe("profile"));
+  const profile = keys.peers.representation("team", "alice");
+  rerender("");
+  const affected = [keys.peers.card("team", "alice"), keys.queue("team")];
+  const unaffected = [
+    keys.peers.list("team", 1, 20),
+    keys.peers.card("team", "bob"),
+    keys.peers.card("other", "alice"),
+    keys.queue("other"),
+  ];
+  for (const key of [...affected, ...unaffected]) cache.setQueryData(key, "cached");
   await act(async () => {
-    expect(await result.current.mutateAsync({ query: "hello" })).toBe("reply");
+    expect(await result.current.chat.mutateAsync({ query: "hello" })).toBe("reply");
   });
+  for (const key of [profile, ...affected])
+    expect(cache.getQueryState(key)?.isInvalidated).toBe(true);
+  for (const key of unaffected) expect(cache.getQueryState(key)?.isInvalidated).toBe(false);
   expect(requests.map((r) => r.url)).toEqual([
     `${root}/peers/alice/representation`,
     `${root}/peers/alice/chat`,
@@ -181,7 +203,7 @@ it("reads a missing session once and reports the SDK status", async () => {
 it.each([
   "sessions",
   "conclusions",
-])("deletes %s directly and never announces a failed deletion as success", async (resource) => {
+] as const)("deletes %s directly and never announces a failed deletion as success", async (resource) => {
   const success = vi.spyOn(toast, "success").mockReturnValue(1);
   const error = vi.spyOn(toast, "error").mockReturnValue(2);
   const useDelete = resource === "sessions" ? useDeleteSession : useDeleteConclusion;
@@ -189,20 +211,23 @@ it.each([
     wrapper,
   });
   const { cache } = result.current;
-  cache.setQueryDefaults(["workspaces"], { gcTime: Infinity });
-  const keys = [
-    ["workspaces", "team", resource, { page: 1, size: 20 }],
-    ["workspaces", "team", resource, { page: 2, size: 20 }],
-    ["workspaces", "other", resource, { page: 1, size: 20 }],
-    ["workspaces", "team", "peers", { page: 1, size: 20 }],
+  cache.setQueryDefaults(keys.workspaces, { gcTime: Infinity });
+  const listKeys = [
+    keys[resource].list("team", 1, 20),
+    keys[resource].list("team", 2, 20),
+    keys[resource].list("other", 1, 20),
+    keys.peers.list("team", 1, 20),
   ];
-  for (const key of keys)
+  for (const key of listKeys)
     cache.setQueryData(key, { items: [{ id: "item" }], total: 1, size: 20, pages: 1 });
-  const messages = ["workspaces", "team", "sessions", "item", "messages", { page: 1 }];
-  const summaries = ["workspaces", "team", "sessions", "item", "summaries"];
-  const other = ["workspaces", "team", "sessions", "other", "summaries"];
-  for (const key of [messages, summaries, other]) cache.setQueryData(key, "original");
-  const invalidated = () => keys.map((key) => cache.getQueryState(key)?.isInvalidated);
+  const messages = keys.sessions.messages("team", "item", 1, 50);
+  const summaries = keys.sessions.summaries("team", "item");
+  const other = keys.sessions.summaries("team", "other");
+  const scope = keys.scopes.sessions("team", "demo", 1, 20);
+  const otherScope = keys.scopes.sessions("other", "demo", 1, 20);
+  for (const key of [messages, summaries, other, scope, otherScope])
+    cache.setQueryData(key, "original");
+  const invalidated = () => listKeys.map((key) => cache.getQueryState(key)?.isInvalidated);
   const url = `${root}/${resource}/item`;
   server.use(http.delete(url, () => HttpResponse.text("unavailable", { status: 503 })));
   await act(async () => {
@@ -218,13 +243,15 @@ it.each([
   });
   expect(success).toHaveBeenCalledOnce();
   expect(invalidated()).toEqual([true, true, false, false]);
-  expect(cache.getQueryData(keys[0])).toMatchObject({ items: [], total: 0, pages: 0 });
-  expect(cache.getQueryData(keys[2])).toMatchObject({ items: [{ id: "item" }], total: 1 });
+  expect(cache.getQueryData(listKeys[0])).toMatchObject({ items: [], total: 0, pages: 0 });
+  expect(cache.getQueryData(listKeys[2])).toMatchObject({ items: [{ id: "item" }], total: 1 });
   for (const key of [messages, summaries]) {
     expect(cache.getQueryData(key)).toBe(resource === "sessions" ? undefined : "original");
   }
   expect(cache.getQueryData(other)).toBe("original");
   expect(cache.getQueryState(other)?.isInvalidated).toBe(false);
+  expect(cache.getQueryState(scope)?.isInvalidated).toBe(resource === "sessions");
+  expect(cache.getQueryState(otherScope)?.isInvalidated).toBe(false);
   expect(requests.map((r) => r.method)).toEqual(["DELETE", "DELETE"]);
 });
 
@@ -240,13 +267,8 @@ it.each([
     { wrapper: createQueryWrapper() },
   );
   const { cache } = result.current;
-  cache.setQueryDefaults(["workspaces"], { gcTime: Infinity });
-  const key = (page: number, size = 20, wid = "team") => [
-    "workspaces",
-    wid,
-    resource,
-    { page, size },
-  ];
+  cache.setQueryDefaults(keys.workspaces, { gcTime: Infinity });
+  const key = (page: number, size = 20, wid = "team") => keys[resource].list(wid, page, size);
   const rows = Array.from({ length: 22 }, (_, i) => ({ id: String(i) }));
   for (const [page, size, wid] of [
     [1, 20, "team"],
@@ -279,6 +301,34 @@ it.each([
   expect(cache.getQueryData(key(2))).toMatchObject({ total: 20, pages: 1, items: [] });
   expect(cache.getQueryData(key(1, 5))).toMatchObject({ total: 20, pages: 4 });
   expect(cache.getQueryData(key(1, 20, "other"))).toMatchObject({ total: 22, pages: 2 });
+});
+
+it.each([
+  "sessions",
+  "conclusions",
+] as const)("limits a %s batch to four concurrent deletes and continues after errors", async (resource) => {
+  let active = 0;
+  let peak = 0;
+  const ids = Array.from({ length: 11 }, (_, i) => String(i));
+  server.use(
+    http.delete(`${root}/${resource}/:id`, async ({ params }) => {
+      peak = Math.max(peak, ++active);
+      await delay(params.id === "0" ? 30 : 10);
+      active--;
+      return new HttpResponse(null, { status: params.id === "2" ? 403 : 204 });
+    }),
+  );
+  const { result } = renderHook(() => useBatchDeleteResources("team", resource), {
+    wrapper: createQueryWrapper(),
+  });
+  await act(async () => {
+    expect(await result.current.mutateAsync([...ids, "0"])).toEqual({
+      deleted: ids.filter((id) => id !== "2"),
+      failed: ["2"],
+    });
+  });
+  expect(peak).toBe(4);
+  expect(requests.map((r) => r.method)).toEqual(ids.map(() => "DELETE"));
 });
 
 it("keeps the corrected overview count if refresh fails after batch deletion", async () => {
@@ -314,9 +364,9 @@ it("ignores a late pre-delete read and updates the overview without touching the
     { wrapper: createQueryWrapper() },
   );
   const { cache } = result.current;
-  cache.setQueryDefaults(["workspaces"], { gcTime: Infinity });
-  const key = ["workspaces", "team", "sessions", { page: 1, size: 5 }];
-  const queue = ["workspaces", "team", "queue"];
+  cache.setQueryDefaults(keys.workspaces, { gcTime: Infinity });
+  const key = keys.sessions.list("team", 1, 5);
+  const queue = keys.queue("team");
   const page = { items: [{ id: "gone" }, { id: "keep" }], total: 6, size: 5, pages: 2 };
   cache.setQueryData(key, page);
   cache.setQueryData(queue, { pendingWorkUnits: 1 });
@@ -365,7 +415,7 @@ it("isolates the same query across servers, including late responses", async () 
   });
   await waitFor(() => expect(requests).toHaveLength(1));
   const old = result.current.cache;
-  const oldRequest = old.getQueryCache().find({ queryKey: ["workspace-list"] })?.promise;
+  const oldRequest = old.getQueryCache().find({ queryKey: keys.workspaceList })?.promise;
   act(() => configureApiUrl(second));
   try {
     await waitFor(() => expect(result.current.list.data).toEqual(["new"]));
@@ -374,8 +424,8 @@ it("isolates the same query across servers, including late responses", async () 
   }
   expect(isCancelledError(await oldRequest?.catch((error) => error))).toBe(true);
   expect(requests[0].signal.aborted).toBe(true);
-  expect(old.getQueryData(["workspace-list"])).toBeUndefined();
-  expect(result.current.cache.getQueryData(["workspace-list"])).toEqual(["new"]);
+  expect(old.getQueryData(keys.workspaceList)).toBeUndefined();
+  expect(result.current.cache.getQueryData(keys.workspaceList)).toEqual(["new"]);
   expect(result.current.cache).not.toBe(old);
   expect(requests.map((r) => new URL(r.url).origin)).toEqual([first, second]);
 });

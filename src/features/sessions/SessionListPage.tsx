@@ -1,5 +1,4 @@
 import { Calendar, Copy, ExternalLink, RefreshCw, SearchX, Trash2 } from "lucide-react";
-import type { MouseEvent } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -23,22 +22,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { copyText } from "@/lib/clipboard";
-import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
-import { usePageSelection } from "@/lib/selection";
+import {
+  shouldIgnoreRowClick,
+  useBrowseParams,
+  usePageBounds,
+  useResourceLink,
+} from "@/lib/navigation";
+import { useListDeletion } from "@/lib/useListDeletion";
 import { cn } from "@/lib/utils";
-import { useBatchDeleteSessions, useDeleteSession, useSessionList } from "./hooks";
-
-function shouldIgnoreRowClick(event: MouseEvent<HTMLTableRowElement>) {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-    return true;
-  }
-  if (window.getSelection()?.toString()) return true;
-  return Boolean(
-    (event.target as HTMLElement | null)?.closest(
-      "a, button, input, [role='button'], [role='checkbox']",
-    ),
-  );
-}
+import { useSessionList } from "./hooks";
 
 export function SessionListPage() {
   const { wid = "default" } = useParams();
@@ -49,9 +41,6 @@ export function SessionListPage() {
   const { t: tc } = useTranslation("common");
 
   const { data, isLoading, isFetching, blockingError, error, refetch } = useSessionList(wid, page);
-  const deleteMutation = useDeleteSession(wid);
-  const batchDeleteMutation = useBatchDeleteSessions(wid);
-  const isMutating = deleteMutation.isPending || batchDeleteMutation.isPending;
 
   const sessions = data?.items ?? [];
   usePageBounds(page, data?.pages);
@@ -62,11 +51,8 @@ export function SessionListPage() {
     [sessions, search],
   );
   const visibleIds = useMemo(() => filtered.map((s) => s.id), [filtered]);
-  const selection = usePageSelection(visibleIds);
-  const batchDeletingSet = useMemo(
-    () => new Set(batchDeleteMutation.isPending ? (batchDeleteMutation.variables ?? []) : []),
-    [batchDeleteMutation.isPending, batchDeleteMutation.variables],
-  );
+  const { selection, isMutating, deletingIds, deleteOne, deleteSelected, progress } =
+    useListDeletion(wid, "sessions", visibleIds);
 
   const filterChips = search
     ? [{ key: "q", label: `"${search}"`, onRemove: () => setSearch("") }]
@@ -125,14 +111,8 @@ export function SessionListPage() {
           title: t("batchDeleteTitle", { count: selection.selectedCount }),
           description: t("batchDeleteDesc", { count: selection.selectedCount }),
           pending: isMutating,
-          onConfirm: () => {
-            const ids = [...selection.selectedIds];
-            batchDeleteMutation.mutate(ids, {
-              onSuccess: (result) => {
-                if (result.deleted.length > 0) selection.remove(result.deleted);
-              },
-            });
-          },
+          progress,
+          onConfirm: deleteSelected,
         }}
       />
 
@@ -176,9 +156,7 @@ export function SessionListPage() {
           <TableBody>
             {filtered.map((s) => {
               const active = s.isActive ?? false;
-              const isDeleting =
-                (deleteMutation.isPending && deleteMutation.variables === s.id) ||
-                batchDeletingSet.has(s.id);
+              const isDeleting = deletingIds.has(s.id);
               const selected = selection.isSelected(s.id);
               const target = link("sessions", s.id);
               return (
@@ -249,10 +227,7 @@ export function SessionListPage() {
                           confirm: {
                             title: t("deleteConfirmTitle"),
                             description: t("deleteConfirmDesc", { id: s.id }),
-                            onConfirm: () =>
-                              deleteMutation.mutate(s.id, {
-                                onSuccess: () => selection.remove([s.id]),
-                              }),
+                            onConfirm: () => deleteOne(s.id),
                           },
                         },
                       ]}

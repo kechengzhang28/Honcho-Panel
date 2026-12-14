@@ -2,21 +2,24 @@ import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-q
 import { toast } from "sonner";
 import i18n from "@/i18n";
 import { useHoncho } from "@/lib/HonchoProvider";
+import { keys } from "@/lib/queryKeys";
 import { getErrorMessage } from "@/lib/utils";
 
-type Resource = "sessions" | "conclusions";
+export type Resource = "sessions" | "conclusions";
+
+function useDeleteRequest(workspaceId: string, resource: Resource) {
+  const client = useHoncho();
+  return async (id: string) => {
+    if (resource === "sessions") await client.session(workspaceId, id, "write").delete();
+    else await client.deleteConclusion(workspaceId, id);
+  };
+}
 
 export function useDeleteResource(workspaceId: string, resource: Resource) {
   const cache = useQueryClient();
-  const client = useHoncho();
+  const remove = useDeleteRequest(workspaceId, resource);
   return useMutation({
-    mutationFn: async (id: string) => {
-      if (resource === "sessions") {
-        await client.session(workspaceId, id, "write").delete();
-      } else {
-        await client.deleteConclusion(workspaceId, id);
-      }
-    },
+    mutationFn: remove,
     onSuccess: async (_, id) => {
       await syncDeletions(cache, workspaceId, resource, [id]);
       toast.success(i18n.t(resource === "sessions" ? "sessions:deleted" : "conclusions:deleted"));
@@ -32,34 +35,39 @@ export interface BatchDeleteResult {
   failed: string[];
 }
 
-export function useBatchDeleteResources(workspaceId: string, resource: Resource) {
+const maxConcurrentDeletes = 4;
+
+export function useBatchDeleteResources(
+  workspaceId: string,
+  resource: Resource,
+  onProgress?: (completed: number) => void,
+) {
   const cache = useQueryClient();
-  const client = useHoncho();
+  const remove = useDeleteRequest(workspaceId, resource);
   return useMutation({
     mutationFn: async (ids: string[]): Promise<BatchDeleteResult> => {
-      const uniqueIds = Array.from(new Set(ids));
-      const results = await Promise.allSettled(
-        uniqueIds.map(async (id) => {
-          if (resource === "sessions") {
-            await client.session(workspaceId, id, "write").delete();
-          } else {
-            await client.deleteConclusion(workspaceId, id);
+      const uniqueIds = [...new Set(ids)];
+      const pending = uniqueIds.values();
+      const errors = new Map<string, unknown>();
+      let completed = 0;
+      onProgress?.(completed);
+      // Each worker takes the next ID as soon as its previous request settles.
+      async function worker() {
+        for (const id of pending) {
+          try {
+            await remove(id);
+          } catch (error) {
+            errors.set(id, error);
           }
-          return id;
-        }),
-      );
-      const deleted: string[] = [];
-      const failed: string[] = [];
-      let firstError: unknown = null;
-      results.forEach((result, index) => {
-        if (result.status === "fulfilled") {
-          deleted.push(result.value);
-        } else {
-          failed.push(uniqueIds[index]);
-          if (firstError === null) firstError = result.reason;
+          completed++;
+          onProgress?.(completed);
         }
-      });
-
+      }
+      await Promise.all(
+        Array.from({ length: Math.min(maxConcurrentDeletes, uniqueIds.length) }, worker),
+      );
+      const deleted = uniqueIds.filter((id) => !errors.has(id));
+      const failed = uniqueIds.filter((id) => errors.has(id));
       if (deleted.length > 0) {
         await syncDeletions(cache, workspaceId, resource, deleted);
       }
@@ -79,8 +87,8 @@ export function useBatchDeleteResources(workspaceId: string, resource: Resource)
             { deleted: deleted.length, failed: failed.length },
           ),
         );
-      } else if (firstError !== null) {
-        toast.error(getErrorMessage(firstError));
+      } else if (failed.length) {
+        toast.error(getErrorMessage(errors.get(failed[0])));
       }
 
       return { deleted, failed };
@@ -102,14 +110,13 @@ async function syncDeletions(
   ids: string[],
 ) {
   const idSet = new Set(ids);
-  const root = ["workspaces", workspaceId, resource];
-  // List keys end in { page, size }; session detail keys use a string ID instead.
-  const lists = { queryKey: [...root, {}] };
+  const queries = keys[resource];
+  const lists = { queryKey: queries.lists(workspaceId) };
   // A read started before DELETE must not overwrite the confirmed change.
   await cache.cancelQueries(lists);
   // The detail view can still be mounted until navigation after this mutation.
   // Removing its queries cancels outstanding reads without refetching deleted data.
-  for (const id of idSet) cache.removeQueries({ queryKey: [...root, id] });
+  for (const id of idSet) cache.removeQueries({ queryKey: queries.detail(workspaceId, id) });
 
   cache.setQueriesData<ListPage>(lists, (page) => {
     if (!page) return;
@@ -120,7 +127,7 @@ async function syncDeletions(
   });
   const refreshes = [cache.invalidateQueries(lists)];
   if (resource === "sessions") {
-    refreshes.push(cache.invalidateQueries({ queryKey: ["workspaces", workspaceId, "scopes"] }));
+    refreshes.push(cache.invalidateQueries({ queryKey: keys.scopes.all(workspaceId) }));
   }
   await Promise.all(refreshes);
 }

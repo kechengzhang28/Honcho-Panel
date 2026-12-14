@@ -1,30 +1,31 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useHoncho, usePanelQuery } from "@/lib/HonchoProvider";
+import { keys, type RepresentationOptions } from "@/lib/queryKeys";
 
 export function useScopeList(wid: string, page: number, enabled: boolean, size = 20) {
   return usePanelQuery({
-    queryKey: ["workspaces", wid, "scopes", { page, size }],
+    queryKey: keys.scopes.list(wid, page, size),
     queryFn: (client) => client.scopes(wid, page, size),
     enabled: !!wid && enabled,
   });
 }
 export function useScope(wid: string, name: string) {
   return usePanelQuery({
-    queryKey: ["workspaces", wid, "scopes", name],
+    queryKey: keys.scopes.detail(wid, name),
     queryFn: (client) => client.scope(wid, name),
     enabled: !!wid && !!name,
   });
 }
 export function useScopeSessions(wid: string, name: string, page: number, size = 20) {
   return usePanelQuery({
-    queryKey: ["workspaces", wid, "scopes", name, "sessions", { page, size }],
+    queryKey: keys.scopes.sessions(wid, name, page, size),
     queryFn: (client) => client.scopeSessions(wid, name, page, size),
     enabled: !!wid && !!name,
   });
 }
 export function useScopeStatus(wid: string, name: string) {
   return usePanelQuery({
-    queryKey: ["workspaces", wid, "scopes", name, "status"],
+    queryKey: keys.scopes.status(wid, name),
     queryFn: (client) => client.scopeStatus(wid, name),
     enabled: !!wid && !!name,
   });
@@ -32,7 +33,7 @@ export function useScopeStatus(wid: string, name: string) {
 
 export function usePeerList(workspaceId: string, page: number, size = 20) {
   return usePanelQuery({
-    queryKey: ["workspaces", workspaceId, "peers", { page, size }],
+    queryKey: keys.peers.list(workspaceId, page, size),
     queryFn: (client) => client.peers(workspaceId, page, size),
     enabled: !!workspaceId,
   });
@@ -40,7 +41,7 @@ export function usePeerList(workspaceId: string, page: number, size = 20) {
 
 export function usePeerDetail(workspaceId: string, peerId: string) {
   return usePanelQuery({
-    queryKey: ["workspaces", workspaceId, "peers", peerId],
+    queryKey: keys.peers.detail(workspaceId, peerId),
     queryFn: (client) => client.peerDetail(workspaceId, peerId),
     enabled: !!workspaceId && !!peerId,
   });
@@ -48,7 +49,7 @@ export function usePeerDetail(workspaceId: string, peerId: string) {
 
 export function usePeerCard(workspaceId: string, peerId: string) {
   return usePanelQuery({
-    queryKey: ["workspaces", workspaceId, "peers", peerId, "card"],
+    queryKey: keys.peers.card(workspaceId, peerId),
     queryFn: async (client) => {
       const peer = client.peer(workspaceId, peerId);
       return peer.getCard();
@@ -57,13 +58,9 @@ export function usePeerCard(workspaceId: string, peerId: string) {
   });
 }
 
-export function usePeerRepr(
-  workspaceId: string,
-  peerId: string,
-  opts?: { sessionId?: string; includeMostFrequent?: boolean; maxConclusions?: number },
-) {
+export function usePeerRepr(workspaceId: string, peerId: string, opts?: RepresentationOptions) {
   return usePanelQuery({
-    queryKey: ["workspaces", workspaceId, "peers", peerId, "repr", opts],
+    queryKey: keys.peers.representation(workspaceId, peerId, opts),
     queryFn: async (client) => {
       const peer = client.peer(workspaceId, peerId, "compute");
       return peer.representation({
@@ -97,8 +94,8 @@ export function usePeerChat(workspaceId: string, peerId: string) {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId, "peers", peerId] });
-      queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId, "queue"] });
+      queryClient.invalidateQueries({ queryKey: keys.peers.detail(workspaceId, peerId) });
+      queryClient.invalidateQueries({ queryKey: keys.queue(workspaceId) });
     },
   });
 }

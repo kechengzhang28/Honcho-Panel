@@ -127,6 +127,10 @@ it.each([
 ] as const)("batch deletes selected %s and keeps failed items selected on partial failure", async (resource, Page, size) => {
   const root = `${defaultApiOrigin}/v3/workspaces/default/${resource}`;
   const deleted = new Set<string>();
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   server.use(
     http.post(`${root}/list`, () => {
       const items = ["first", "second", "third"]
@@ -141,8 +145,9 @@ it.each([
         }));
       return HttpResponse.json({ items, page: 1, size, total: items.length, pages: 1 });
     }),
-    http.delete(`${root}/:id`, ({ params }) => {
+    http.delete(`${root}/:id`, async ({ params }) => {
       if (params.id === "second") {
+        await pending;
         return HttpResponse.json({ detail: "locked" }, { status: 403 });
       }
       deleted.add(String(params.id));
@@ -166,6 +171,15 @@ it.each([
     within(screen.getByRole("dialog")).getByRole("button", { name: "Delete 2 items" }),
   );
 
+  try {
+    const progress = await screen.findByRole("button", { name: "Processed 1 of 2" });
+    expect(progress.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("checkbox", { name: "Select third" }).hasAttribute("disabled")).toBe(
+      true,
+    );
+  } finally {
+    release();
+  }
   await waitFor(() => expect(screen.queryByText("first")).toBeNull());
   screen.getByText("second");
   screen.getByText("third");
@@ -175,4 +189,18 @@ it.each([
     "true",
   );
   expect(requests.filter((r) => r.method === "DELETE")).toHaveLength(2);
+  server.use(
+    http.delete(`${root}/second`, () => {
+      deleted.add("second");
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Delete selected" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Delete 1 / }));
+  await waitFor(() => expect(screen.queryByText("second")).toBeNull());
+  expect(requests.filter((r) => r.method === "DELETE").map((r) => r.url)).toEqual([
+    `${root}/first`,
+    `${root}/second`,
+    `${root}/second`,
+  ]);
 });
