@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  BrainCircuit,
   Calendar,
   Check,
   ChevronsUpDown,
@@ -80,9 +81,9 @@ export function Sidebar() {
       >
         <div
           aria-hidden="true"
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] bg-[var(--color-bg-inverted)]"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-white"
         >
-          <span className="h-1.5 w-1.5 rounded-[1px] bg-[var(--color-primary)]" />
+          <BrainCircuit className="size-[18px]" />
         </div>
         <div className="sr-only md:not-sr-only min-w-0">
           <div className="truncate font-mono text-[13px] font-semibold tracking-[-0.01em] text-[var(--color-text-primary)]">

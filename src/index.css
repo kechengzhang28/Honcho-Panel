@@ -47,6 +47,15 @@
   --shadow-dialog: 0 12px 32px rgba(15, 23, 42, 0.14);
 }
 
+html:lang(zh-CN) {
+  --font-sans:
+    "Inter", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", ui-sans-serif,
+    system-ui, sans-serif;
+  --font-mono:
+    "JetBrains Mono", SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", "PingFang SC",
+    "Noto Sans CJK SC", "Noto Sans SC", monospace;
+}
+
 body {
   font-family: var(--font-sans);
   color: var(--color-text-primary);
