@@ -24,17 +24,17 @@ A lightweight dashboard for self-hosted [Honcho](https://github.com/plastic-labs
 
 ## Quick start
 
-You need Docker Compose and a self-hosted Honcho v3 API reachable from your browser. Compose starts only the panel. The panel has no API key field or Honcho Cloud sign-in.
+You need Docker and a self-hosted Honcho v3 API reachable from your browser. The image runs only the panel. The panel has no API key field or Honcho Cloud sign-in.
 
-### 1. Start the panel
+### 1. Run the Docker Hub image
 
 ```bash
-git clone https://github.com/kechengzhang28/honcho-panel.git
-cd honcho-panel
-docker compose up -d --build
+docker run --rm -p 127.0.0.1:8080:80 kechengzhang028/honcho-panel:1.0.0
 ```
 
-You can also use a published [Docker Hub image](docs/DEPLOYMENT.md#docker-hub), [host the static files](docs/DEPLOYMENT.md#static-hosting) or [develop locally with Node.js 24](CONTRIBUTING.md#run-locally).
+Docker pulls the image from [Docker Hub](https://hub.docker.com/r/kechengzhang028/honcho-panel) on first use. Leave the terminal open while using the panel. Press Ctrl+C to stop it.
+
+Other options include [building from source with Docker Compose](docs/DEPLOYMENT.md#docker-compose) and [hosting the static files](docs/DEPLOYMENT.md#static-hosting).
 
 ### 2. Connect to Honcho
 
