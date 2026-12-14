@@ -15,8 +15,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: static-site
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
           generate_release_notes: true
+          files: honcho-panel-*.zip
+          fail_on_unmatched_files: true

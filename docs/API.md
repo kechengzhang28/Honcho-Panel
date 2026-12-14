@@ -4,6 +4,7 @@ This guide documents the Honcho v3 requests issued by Honcho-Panel, along with i
 
 - **Schema & SDK references** — Check the installed `@honcho-ai/sdk` types and your running server's `/openapi.json` for exact schemas, or consult the [official v3 API reference](https://honcho.dev/docs/v3/api-reference/introduction) and [upstream TypeScript SDK source](https://github.com/plastic-labs/honcho/tree/main/sdks/typescript).
 - **Version note** — Upstream `main` may differ from the locked version in [package-lock.json](../package-lock.json). Run `npm ls @honcho-ai/sdk` to confirm your local version (currently `2.11.0`).
+- **SDK dependency override** — [package.json](../package.json) pins the SDK's Zod dependency to 4.6.6 for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). [Vite](../vite.config.ts) resolves the ESM entry for browser builds. Recheck both settings when upgrading the SDK.
 - **Related guides** — See [SDK data access](ARCHITECTURE.md#sdk-data-access) for architecture boundaries, [deployment](DEPLOYMENT.md) for proxies and CORS, and [CLI debugging](../CONTRIBUTING.md#optional-honcho-cli) for comparing live server data.
 
 ## Origin validation and health check
@@ -64,6 +65,8 @@ All paths below are relative to `/v3/workspaces/{wid}`.
 | --- | --- | --- |
 | Browse conclusions | `POST /conclusions/list` | Workspace-wide list across all observers with `page` and `size` in the query string. |
 | Delete a conclusion | `DELETE /conclusions/{id}` | Cancels in-flight reads, updates cached pages, and refreshes active conclusion lists. |
+
+Batch deletion sends one request per unique ID with up to four in flight per batch. Progress includes failed requests. Only confirmed deletions reduce cached totals. Failed items remain selected while visible for manual retry.
 
 ## SDK access and side effects
 

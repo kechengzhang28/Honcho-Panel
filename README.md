@@ -10,8 +10,9 @@ A lightweight, browser-based dashboard for inspecting and managing your self-hos
 
 - **Workspaces & queue monitoring** — Switch between workspaces from the sidebar, view session and peer totals, jump into recent sessions, and track processing queue progress in real time.
 - **Peers** — Inspect peer representations and profile cards, or query a peer in chat. Enable **Show scopes** to browse scope metadata, member sessions and backfill status.
-- **Sessions** — Read short and detailed summaries, browse paginated message histories in chronological order, and delete sessions with confirmation.
-- **Conclusions** — Review workspace-wide conclusions across all observers, filter the loaded page by text or observed peer, sort by age, and remove individual conclusions.
+- **Sessions** — Read short and detailed summaries and browse paginated message histories in chronological order.
+- **Conclusions** — Review workspace-wide conclusions across all observers, filter the loaded page by text or observed peer, and sort by age.
+- **Bulk actions** — Copy selected IDs or conclusion text. Confirm single or batch deletion of sessions and conclusions, follow progress, and retry failed items.
 - **Bilingual & zero-backend** — Runs entirely in the browser with English and Simplified Chinese interfaces. Reads and deletes never auto-create missing workspaces, peers, or sessions.
 
 <details>
@@ -63,6 +64,7 @@ docker compose up -d --build
 
 | Guide | What it covers |
 | --- | --- |
+| [Changelog](CHANGELOG.md) | Release highlights and upgrade notes |
 | [Deployment guide](docs/DEPLOYMENT.md) | Docker Compose, static hosting, Nginx same-origin reverse proxy, CORS setup, and troubleshooting |
 | [Architecture](docs/ARCHITECTURE.md) | System boundaries, SDK data access, URL routing, and query cache lifecycle |
 | [API usage](docs/API.md) | Honcho v3 endpoints, request timeouts, retry rules, error handling, and conclusions pagination |
