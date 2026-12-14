@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-labelledby="title desc">
-  <title id="title">Honcho-Panel System Architecture and SDK Data Access</title>
+  <title id="title">honcho-panel System Architecture and SDK Data Access</title>
   <desc id="desc">Layered architecture showing static SPA delivery, browser React and TanStack Query state, side-effect-free SDK transport binding, and the external self-hosted Honcho server stack.</desc>
   <defs>
     <style>
@@ -18,7 +18,7 @@
 
   <!-- Header -->
   <text x="32" y="38" class="sans" font-size="17" font-weight="700" fill="#18181b">System Architecture &amp; SDK Data Access</text>
-  <text x="32" y="58" class="sans" font-size="12.5" fill="#71717a">Honcho-Panel is a pure browser SPA. Reads and deletes bind directly to the SDK transport so stale links never create missing records.</text>
+  <text x="32" y="58" class="sans" font-size="12.5" fill="#71717a">honcho-panel is a pure browser SPA. Reads and deletes bind directly to the SDK transport so stale links never create missing records.</text>
 
   <!-- COLUMN 1: Static Host -->
   <rect x="28" y="82" width="166" height="328" rx="12" fill="#fafafa" stroke="#e4e4e7"/>
@@ -41,7 +41,7 @@
 
   <!-- COLUMN 2: Browser SPA -->
   <rect x="228" y="82" width="464" height="328" rx="12" fill="#f8fafc" stroke="#93c5fd" stroke-width="1.5"/>
-  <text x="248" y="108" class="sans" font-size="12" font-weight="700" fill="#2563eb" letter-spacing="0.4">HONCHO-PANEL IN THE BROWSER</text>
+  <text x="248" y="108" class="sans" font-size="12" font-weight="700" fill="#2563eb" letter-spacing="0.4">honcho-panel IN THE BROWSER</text>
 
   <!-- Layer 1: UI + Hooks -->
   <rect x="248" y="124" width="198" height="64" rx="9" fill="#ffffff" stroke="#e4e4e7"/>

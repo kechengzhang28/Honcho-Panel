@@ -1,6 +1,6 @@
 # Honcho API usage
 
-This guide documents the Honcho v3 requests issued by Honcho-Panel, along with its SDK transport choices, timeout tiers, retry policy, and error handling.
+This guide documents the Honcho v3 requests issued by honcho-panel, along with its SDK transport choices, timeout tiers, retry policy, and error handling.
 
 - **Schema & SDK references** — Check the installed `@honcho-ai/sdk` types and your running server's `/openapi.json` for exact schemas, or consult the [official v3 API reference](https://honcho.dev/docs/v3/api-reference/introduction) and [upstream TypeScript SDK source](https://github.com/plastic-labs/honcho/tree/main/sdks/typescript).
 - **Version note** — Upstream `main` may differ from the locked version in [package-lock.json](../package-lock.json). Run `npm ls @honcho-ai/sdk` to confirm your local version (currently `2.11.0`).
@@ -70,7 +70,7 @@ Batch deletion sends one request per unique ID with up to four in flight per bat
 
 ## SDK access and side effects
 
-Honcho-Panel uses the public API of `@honcho-ai/sdk` `2.11.0`. Because high-level SDK convenience methods can initialize missing workspaces, peers, or sessions, [src/lib/honcho.ts](../src/lib/honcho.ts) binds SDK resource classes (`Peer`, `Session`, `WorkspaceConclusions`) directly to `client.http` and calls `client.http` directly for listing, queue status, health checks, and conclusion deletion.
+honcho-panel uses the public API of `@honcho-ai/sdk` `2.11.0`. Because high-level SDK convenience methods can initialize missing workspaces, peers, or sessions, [src/lib/honcho.ts](../src/lib/honcho.ts) binds SDK resource classes (`Peer`, `Session`, `WorkspaceConclusions`) directly to `client.http` and calls `client.http` directly for listing, queue status, health checks, and conclusion deletion.
 
 [src/test/sdk.test.ts](../src/test/sdk.test.ts) verifies request sequences, timeouts, retries, and cancellation behavior.
 

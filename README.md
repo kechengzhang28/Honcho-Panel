@@ -1,10 +1,10 @@
-# Honcho-Panel
+# honcho-panel
 
 A lightweight, browser-based dashboard for inspecting and managing your self-hosted [Honcho](https://github.com/plastic-labs/honcho) server. Switch between workspaces, monitor the processing queue, read conversation histories, and inspect what Honcho has learned about each peer — all with no separate application backend.
 
 [Quick start](#quick-start) · [Deployment guide](docs/DEPLOYMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [API usage](docs/API.md) · [Contributing](CONTRIBUTING.md)
 
-![Honcho-Panel workspace overview showing session and peer counts, recent sessions, and live queue status](docs/images/overview.png)
+![honcho-panel workspace overview showing session and peer counts, recent sessions, and live queue status](docs/images/overview.png)
 
 ## Features
 
@@ -42,13 +42,13 @@ A lightweight, browser-based dashboard for inspecting and managing your self-hos
 - Docker with Docker Compose (for the containerized setup), or Node.js 24 (for [local development](CONTRIBUTING.md#run-locally))
 
 > [!NOTE]
-> The included `docker-compose.yml` runs **only** Honcho-Panel. Your Honcho API, deriver, PostgreSQL, and Redis services run separately.
+> The included `docker-compose.yml` runs **only** honcho-panel. Your Honcho API, deriver, PostgreSQL, and Redis services run separately.
 
 ### 1. Start the panel
 
 ```bash
-git clone https://github.com/kechengzhang28/Honcho-Panel.git
-cd Honcho-Panel
+git clone https://github.com/kechengzhang28/honcho-panel.git
+cd honcho-panel
 docker compose up -d --build
 ```
 
@@ -58,7 +58,7 @@ docker compose up -d --build
 2. Enter your Honcho API's HTTP or HTTPS origin (for example `http://localhost:8000` for a local server). Leave off path suffixes such as `/v3`.
 3. If the panel and API run on different origins, allow the panel's address in [Honcho's CORS settings](docs/DEPLOYMENT.md#cross-origin-access).
 4. Click **Test** to verify the connection, then **Save** the address.
-5. Pick a workspace in the sidebar. Honcho-Panel remembers your last selected workspace per server origin.
+5. Pick a workspace in the sidebar. honcho-panel remembers your last selected workspace per server origin.
 
 ## Documentation
 

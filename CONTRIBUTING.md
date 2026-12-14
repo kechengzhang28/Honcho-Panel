@@ -1,6 +1,6 @@
-# Contributing to Honcho-Panel
+# Contributing to honcho-panel
 
-Thank you for your interest in contributing! Honcho-Panel is a React and TypeScript SPA for self-hosted Honcho servers.
+Thank you for your interest in contributing! honcho-panel is a React and TypeScript SPA for self-hosted Honcho servers.
 
 - **Branch workflow** — We use `dev` for ongoing integration and `main` for stable releases.
 - **Before diving in** — Read the [architecture guide](docs/ARCHITECTURE.md) to see how the browser reaches Honcho and how the SDK and TanStack Query cache fit together, plus [project conventions](AGENTS.md) for codebase rules.

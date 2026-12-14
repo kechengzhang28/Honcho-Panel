@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 395" width="960" height="395" role="img" aria-labelledby="title desc">
-  <title id="title">Honcho-Panel Request Timeouts, Retries, and Error Handling</title>
+  <title id="title">honcho-panel Request Timeouts, Retries, and Error Handling</title>
   <desc id="desc">Flowchart explaining per-operation timeouts, automatic single retry for transient read failures, stale data preservation on refetch errors, and immediate cache clearing on non-transient errors.</desc>
   <defs>
     <style>
