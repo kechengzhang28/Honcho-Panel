@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0
+## 1.0.0 (unreleased)
 
 Honcho Panel is a browser-based dashboard for self-hosted Honcho v3. It supports English and Simplified Chinese.
 
@@ -14,6 +14,6 @@ Honcho Panel is a browser-based dashboard for self-hosted Honcho v3. It supports
 
 ### Deployment and upgrade
 
-Serve the contents of `honcho-panel-v1.0.0.zip` at the site root with an SPA fallback to `index.html`, or build the Docker image from the release source. The panel needs a separate Honcho server. See the [deployment guide](docs/DEPLOYMENT.md) for CORS and same-origin proxy setup.
+Build from source with Docker Compose. The release workflow also prepares `honcho-panel-v1.0.0.zip` for static hosting and publishes a `1.0.0` image for Linux AMD64 and ARM64 when Docker Hub is configured. All deployment methods require a separate Honcho server. See the [deployment guide](docs/DEPLOYMENT.md) for setup and availability.
 
 The panel requires no database migration. When the panel origin changes, re-enter the API origin in Settings. Honcho Cloud credentials are unsupported.
