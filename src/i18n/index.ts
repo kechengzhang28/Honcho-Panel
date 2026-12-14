@@ -14,6 +14,10 @@ import peers_zh from "./locales/zh-CN/peers.json";
 import sessions_zh from "./locales/zh-CN/sessions.json";
 import settings_zh from "./locales/zh-CN/settings.json";
 
+i18n.on("languageChanged", (language) => {
+  document.documentElement.lang = language;
+});
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
