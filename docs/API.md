@@ -29,17 +29,17 @@ All paths below are relative to `/v3/workspaces/{wid}`.
 
 | UI action | Method and path | Behavior |
 | --- | --- | --- |
-| View queue status | `GET /queue/status` | Overview polls every 15 seconds. Error Records groups reported failures by session, highest count first. Missing failure counts are shown as unavailable. Workspace totals can include work without a session. |
+| View queue status | `GET /queue/status` | Overview polls every 15 seconds while active in the foreground. Error Records groups failures by session UID, five groups per page, highest count first. Counts without session details appear separately. Missing failure counts are distinct from zero. Workspace totals can include work without a session. |
 
 #### Peers
 
 | UI action | Method and path | Behavior |
 | --- | --- | --- |
-| Browse peers | `POST /peers/list` | Paginated by `page` and `size` query parameters. |
-| View a peer | `POST /peers/list` | Filters by `id` in the request body and verifies the returned ID matches. |
+| Browse peers | `POST /peers/list` | The Peers tab requests 20 rows per page. Overview requests one row for the total. |
+| View a peer | `POST /peers/list` | Sends `{"filters":{"id":"<pid>"}}` with `page=1&size=1` and verifies the returned ID. |
 | Read peer card | `GET /peers/{pid}/card` | Fetches the selected peer's card directly. |
-| Read representation | `POST /peers/{pid}/representation` | Defaults to `includeMostFrequent: true` and `maxConclusions: 20`. |
-| Chat with peer | `POST /peers/{pid}/chat` | Defaults to `low` reasoning effort. Invalidates the peer and queue queries on success. |
+| Read representation | `POST /peers/{pid}/representation` | The SDK sends `include_most_frequent: true` and `max_conclusions: 20` by default in this panel. |
+| Chat with peer | `POST /peers/{pid}/chat` | Sends `reasoning_level` (`low`, `medium` or `high`, default `low`). Invalidates this peer's detail queries and the workspace queue on success. |
 
 #### Scopes
 
@@ -47,17 +47,17 @@ All paths below are relative to `/v3/workspaces/{wid}`.
 |---|---|---|
 | Show scopes | `POST /scopes/list` | Opt-in. Peers and scopes share the page number, with up to 20 of each per page. Search filters the loaded rows. |
 | Open a scope | `GET /scopes/{name}` | Verifies the scope name before loading members. The panel route uses `scope.{name}`. |
-| List members | `POST /scopes/{name}/sessions/list` | Paginates read-only session links. |
+| List members | `POST /scopes/{name}/sessions/list` | Lists 20 member session IDs per page. The panel links each ID to its session. |
 | Read backfill status | `GET /scopes/{name}/status` | Missing jobs have no recorded backfill status. |
 
 #### Sessions
 
 | UI action | Method and path | Behavior |
 | --- | --- | --- |
-| Browse sessions | `POST /sessions/list` | Overview reuses 5 recent sessions to resolve queue UIDs to public IDs. Missing names load in batches of 100, with further pages on demand. |
+| Browse sessions | `POST /sessions/list` | Sessions requests 20 rows per page. Overview checks its five recent sessions first. If more sessions exist and UIDs remain unresolved, it requests 100 rows at a time, with additional pages on demand. |
 | Read messages | `POST /sessions/{sid}/messages/list` | Fetches 50 messages per page with `reverse=true`. Page 1 contains the latest messages; each page renders in chronological order. |
 | Read summaries | `GET /sessions/{sid}/summaries` | Loads short and long summaries independently of message pagination. |
-| Delete a session | `DELETE /sessions/{sid}` | Cancels in-flight reads, clears session details, updates cached pages, and refreshes active session lists. |
+| Delete a session | `DELETE /sessions/{sid}` | After success, cancels session list reads, removes that session's details, updates cached pages, refreshes active lists and invalidates scope queries. |
 
 #### Conclusions
 
@@ -70,7 +70,7 @@ Batch deletion sends one request per unique ID with up to four in flight per bat
 
 ## SDK access and side effects
 
-honcho-panel uses the public API of `@honcho-ai/sdk` `2.11.0`. Because high-level SDK convenience methods can initialize missing workspaces, peers, or sessions, [src/lib/honcho.ts](../src/lib/honcho.ts) binds SDK resource classes (`Peer`, `Session`, `WorkspaceConclusions`) directly to `client.http` and calls `client.http` directly for listing, queue status, health checks, and conclusion deletion.
+honcho-panel uses the public API of `@honcho-ai/sdk` `2.11.0`. Because high-level SDK convenience methods can initialize missing workspaces, peers, or sessions, [src/lib/honcho.ts](../src/lib/honcho.ts) binds SDK resource classes (`Peer`, `Session`, `WorkspaceConclusions`) directly to `client.http` for peer details such as cards, session messages and summaries, session deletion and conclusion listing. Workspace discovery uses `workspaces()`. Peer lookup, peer and session lists, scopes, queue status, health checks and conclusion deletion use `client.http` directly.
 
 [src/test/sdk.test.ts](../src/test/sdk.test.ts) verifies request sequences, timeouts, retries, and cancellation behavior.
 
@@ -82,7 +82,7 @@ Changing the active API origin replaces both the SDK client and the TanStack Que
 
 ### Timeout and retry policy
 
-Every timeout covers the **entire request lifecycle**, including reading and consuming the response body (not just receiving response headers).
+Each HTTP attempt has its own timeout through response body consumption. Workspace pagination and batch deletion can take longer overall because each page or item has a separate request.
 
 | Operation | Initial timeout | Auto-retry | Notes |
 | --- | --- | --- | --- |
@@ -104,7 +104,7 @@ Every timeout covers the **entire request lifecycle**, including reading and con
 
 - Multiple components subscribed to the same query key share a single in-flight HTTP request.
 - When the last observer unmounts (for example, switching peers or tabs), TanStack Query aborts the read — including SDK pagination loops and response body reads.
-- Cancelled requests never trigger automatic retries or error notifications.
+- Cancelled query reads do not trigger automatic retries or error notifications. Switching a peer's tabs keeps its chat mutation alive. The Settings probe has a separate abort controller.
 
 ## Conclusions pagination
 

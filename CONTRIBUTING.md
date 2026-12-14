@@ -21,9 +21,9 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite — usually [http://localhost:5173](http://localhost:5173).
+Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). To require that port, run `npm run dev -- --port 5173 --strictPort`. See [local development](docs/DEPLOYMENT.md#local-development) for hostname settings.
 
-The browser talks to Honcho directly in both development and production. Open **Settings**, test your API origin (default `http://localhost:8000`), and click **Save**. Make sure the exact Vite origin is allowed in [Honcho's CORS configuration](docs/DEPLOYMENT.md#cross-origin-access). Changing the API address takes effect immediately without restarting Vite.
+The browser talks to Honcho directly in both development and production. Open **Settings**, use **Test Connection** on your API origin (default `http://localhost:8000`), and click **Save** if the address changed. Make sure the exact Vite origin is allowed in [Honcho's CORS configuration](docs/DEPLOYMENT.md#cross-origin-access). Changing the API address takes effect immediately without restarting Vite.
 
 ## Project layout
 
@@ -41,9 +41,15 @@ src/
 │   ├── conclusions/         # Workspace-wide conclusions list and local filters
 │   └── settings/            # API origin configuration, health probe, and language switcher
 ├── i18n/                    # i18next registration, types, and en / zh-CN locale files
-├── lib/                     # SDK client (honcho.ts), provider, navigation, and deletion sync
+├── lib/                     # SDK client (honcho.ts), provider, query keys, navigation, selection and deletion
 └── test/                    # Vitest setup, MSW fixtures, SDK and cache isolation tests
 ```
+
+### Data access and UI conventions
+
+Use [query keys](src/lib/queryKeys.ts) for reads and cache operations. Follow the [cache lifecycle](docs/ARCHITECTURE.md#state-and-cache-boundaries) when adding writes. Share list deletion state through [useListDeletion](src/lib/useListDeletion.ts) and confirmation UI through [ConfirmDialog](src/components/shared/ConfirmDialog.tsx). Keep live debugging separate from automated tests, which use [MSW](src/test/setup.ts) and synthetic data.
+
+See the [design guide](DESIGN.md) for responsive behavior and [translation checks](scripts/check-i18n.mjs) for key and interpolation validation.
 
 ## Optional Honcho CLI
 
@@ -84,6 +90,12 @@ If you use an AI coding assistant, the [official agent skill](https://github.com
 | `npm run format` | Format files in `src/` with Biome. |
 | `npm run check:i18n` | Verify English and Simplified Chinese translation key parity. |
 | `npm run build` | Type-check and build production assets into `dist/`. |
+
+## Release checklist
+
+1. Update `package.json`, both root version fields in `package-lock.json` and the [changelog](CHANGELOG.md). Replace the unreleased marker when preparing the final release notes.
+2. Run `npm run verify`, `npm audit` and `docker compose config --quiet`. Check the version displayed under **Settings → About**.
+3. Follow the [maintainer release steps](docs/DEPLOYMENT.md#maintainer-release-steps) after merging into `main`. The GitHub Release stays in draft until a maintainer publishes it. Docker Hub publication runs independently.
 
 ## Pull request checklist
 
