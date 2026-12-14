@@ -68,6 +68,51 @@ it("shows only sessions with failures and links by public ID after a batch looku
   expect(requests.filter((r) => r.url.includes("/queue/status"))).toHaveLength(1);
 });
 
+it("stops after the last session page and retries missing UIDs only on request", async () => {
+  const root = `${defaultApiOrigin}/v3/workspaces/default`;
+  const pages: number[] = [];
+  server.use(
+    http.post(`${root}/sessions/list`, ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const size = Number(params.get("size"));
+      const page = Number(params.get("page") ?? 1);
+      if (size === 100) pages.push(page);
+      const start = (page - 1) * size;
+      const items = Array.from({ length: Math.min(size, 101 - start) }, (_, i) => ({
+        id: `session-${start + i}`,
+        uid: pages.length === 3 && i === 0 ? "missing" : `uid-${start + i}`,
+      }));
+      return HttpResponse.json({ items, total: 101, page, size, pages: Math.ceil(101 / size) });
+    }),
+    http.post(`${root}/peers/list`, () => HttpResponse.json({ items: [], total: 0 })),
+    http.get(`${root}/queue/status`, () => {
+      const counts = {
+        total_work_units: 1,
+        completed_work_units: 0,
+        pending_work_units: 0,
+        in_progress_work_units: 0,
+        failed_work_units: 1,
+      };
+      return HttpResponse.json({ ...counts, sessions: { missing: counts } });
+    }),
+  );
+  render(
+    <MemoryRouter>
+      <OverviewPage />
+    </MemoryRouter>,
+    { wrapper: createQueryWrapper() },
+  );
+  const records = within(await screen.findByRole("region", { name: "Error Records" }));
+  fireEvent.click(await records.findByText("Look up more session names"));
+  await records.findByText("No matching session found.");
+  records.getByText("UID · missing");
+  expect(records.queryByText("Look up more session names")).toBeNull();
+  expect(pages).toEqual([1, 2]);
+  fireEvent.click(records.getByText("Try again"));
+  await records.findByRole("link", { name: "session-0" });
+  expect(pages).toEqual([1, 2, 1]);
+});
+
 it("keeps legacy counts visible without guessing a session link or failure", async () => {
   const root = `${defaultApiOrigin}/v3/workspaces/default`;
   server.use(
@@ -145,6 +190,9 @@ it.each([
   if (hint) {
     fireEvent.mouseEnter(hint);
     expect(records.getByRole("tooltip").textContent).toMatch(/will not be retried/i);
+    fireEvent.focus(hint);
+    fireEvent.click(hint);
+    records.getByRole("tooltip");
     fireEvent.mouseLeave(hint);
     expect(records.queryByRole("tooltip")).toBeNull();
     fireEvent.focus(hint);

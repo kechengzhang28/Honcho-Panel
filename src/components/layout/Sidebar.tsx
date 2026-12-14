@@ -3,6 +3,7 @@ import {
   Calendar,
   Check,
   ChevronsUpDown,
+  Layers,
   LayoutDashboard,
   Lightbulb,
   Loader2,
@@ -45,6 +46,11 @@ export function Sidebar() {
 
   const { query, selected: currentWorkspace } = useWorkspaceNavigation();
   const { data: workspaces, isLoading: loadingWorkspaces, blockingError, refetch } = query;
+  const connection = query.isError
+    ? t("status.disconnected")
+    : query.isSuccess
+      ? t("status.connected")
+      : t("status.loading");
   const apiAddress = useApiAddress();
   const apiHost = (() => {
     try {
@@ -94,10 +100,13 @@ export function Sidebar() {
               {loadingWorkspaces ? (
                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--color-primary)]" />
               ) : (
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-primary)]"
-                />
+                <>
+                  <Layers aria-hidden="true" className="size-4 shrink-0 md:hidden" />
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-primary)] md:block"
+                  />
+                </>
               )}
               <span className="sr-only md:not-sr-only md:truncate font-mono">
                 {currentWorkspace ??
@@ -187,14 +196,23 @@ export function Sidebar() {
 
       <div className="space-y-1.5 border-t border-[var(--color-border)] p-1.5 md:p-3">
         <div
-          title={apiAddress}
-          className="hidden md:flex items-center gap-2 px-2 py-0.5 text-[11px] text-[var(--color-text-muted)]"
+          role="status"
+          title={`${connection} · ${apiAddress}`}
+          className="flex items-center justify-center gap-2 px-2 py-0.5 text-[11px] text-[var(--color-text-muted)] md:justify-start"
         >
           <span
             aria-hidden="true"
-            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-success)]"
+            className={cn(
+              "h-1.5 w-1.5 shrink-0 rounded-full",
+              query.isError
+                ? "bg-[var(--color-destructive)]"
+                : query.isSuccess
+                  ? "bg-[var(--color-success)]"
+                  : "bg-[var(--color-text-muted)]",
+            )}
           />
-          <span className="truncate font-mono">{apiHost}</span>
+          <span className="sr-only">{connection}</span>
+          <span className="sr-only md:not-sr-only md:truncate font-mono">{apiHost}</span>
         </div>
         <button
           type="button"

@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 interface CheckboxProps {
+  id?: string;
   checked: boolean | "indeterminate";
   onCheckedChange: () => void;
   "aria-label": string;
@@ -11,6 +12,7 @@ interface CheckboxProps {
 }
 
 export function Checkbox({
+  id,
   checked,
   onCheckedChange,
   "aria-label": ariaLabel,
@@ -31,6 +33,7 @@ export function Checkbox({
       className={cn("relative inline-flex h-4 w-4 shrink-0 items-center justify-center", className)}
     >
       <input
+        id={id}
         ref={inputRef}
         type="checkbox"
         checked={checked === true}

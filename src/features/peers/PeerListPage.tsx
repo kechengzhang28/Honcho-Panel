@@ -9,7 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import type { MouseEvent } from "react";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -63,6 +63,7 @@ export function PeerListPage() {
   const navigate = useNavigate();
   const link = useResourceLink();
   const { page, setPage, search, setSearch, showScopes, setShowScopes } = useBrowseParams();
+  const showScopesId = useId();
   const { t, i18n } = useTranslation("peers");
   const { t: tc } = useTranslation("common");
 
@@ -117,20 +118,18 @@ export function PeerListPage() {
             placeholder={t("search")}
             className="sm:w-72"
           />
-          <div className="inline-flex h-[34px] items-center gap-2 px-1 text-[13px] font-medium text-[var(--color-text-secondary)]">
+          <label
+            htmlFor={showScopesId}
+            className="inline-flex h-[34px] cursor-pointer items-center gap-2 px-1 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+          >
             <Checkbox
+              id={showScopesId}
               checked={showScopes}
               onCheckedChange={() => setShowScopes(!showScopes)}
               aria-label={t("scope.show")}
             />
-            <button
-              type="button"
-              onClick={() => setShowScopes(!showScopes)}
-              className="text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
-            >
-              {t("scope.show")}
-            </button>
-          </div>
+            <span>{t("scope.show")}</span>
+          </label>
           <Button
             type="button"
             variant="ghost"
