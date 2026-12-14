@@ -23,6 +23,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useWorkspaceNavigation } from "@/features/workspaces/hooks";
 import { useApiAddress } from "@/lib/honcho";
 import { useWorkspaceTab } from "@/lib/navigation";
+import { keys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -62,7 +63,7 @@ export function Sidebar() {
 
   useEffect(() => {
     if (prevWid.current && prevWid.current !== wid) {
-      queryClient.removeQueries({ queryKey: ["workspaces", prevWid.current] });
+      queryClient.removeQueries({ queryKey: keys.workspace(prevWid.current) });
     }
     prevWid.current = wid;
   }, [wid, queryClient]);

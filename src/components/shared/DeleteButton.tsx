@@ -1,14 +1,8 @@
-import { AlertTriangle, Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 interface DeleteButtonProps {
   title: string;
@@ -55,37 +49,13 @@ export function DeleteButton({
         {showLabel && <span>{t("button.delete")}</span>}
       </Button>
       {open && (
-        <Dialog open onOpenChange={setOpen}>
-          <DialogContent
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              trigger.current?.focus();
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--color-destructive)]" />
-                <span>{title}</span>
-              </DialogTitle>
-              <DialogDescription>{description}</DialogDescription>
-            </DialogHeader>
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                {t("button.cancel")}
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  setOpen(false);
-                  onConfirm();
-                }}
-              >
-                {t("button.delete")}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <ConfirmDialog
+          title={title}
+          description={description}
+          onConfirm={onConfirm}
+          trigger={trigger}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );

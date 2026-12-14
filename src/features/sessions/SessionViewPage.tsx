@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
+import { keys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 import { useDeleteSession, useMessageList, useSessionSummaries } from "./hooks";
 
@@ -37,7 +38,7 @@ interface CachedSessionItem {
 function useCachedSessionMeta(wid: string, sid: string): CachedSessionItem | undefined {
   const queryClient = useQueryClient();
   const entries = queryClient.getQueriesData<{ items?: CachedSessionItem[] }>({
-    queryKey: ["workspaces", wid, "sessions", {}],
+    queryKey: keys.sessions.lists(wid),
   });
   for (const [, page] of entries) {
     const match = page?.items?.find((item) => item.id === sid);

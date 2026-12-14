@@ -1,5 +1,17 @@
-import { useEffect } from "react";
+import { type MouseEvent, useEffect } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
+
+export function shouldIgnoreRowClick(event: MouseEvent<HTMLTableRowElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return true;
+  }
+  if (window.getSelection()?.toString()) return true;
+  return Boolean(
+    (event.target as HTMLElement | null)?.closest(
+      "a, button, input, [role='button'], [role='checkbox']",
+    ),
+  );
+}
 
 export function scopeName(id: string) {
   return id.startsWith("scope.") ? id.slice("scope.".length) : "";

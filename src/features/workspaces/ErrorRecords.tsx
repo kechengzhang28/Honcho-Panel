@@ -7,6 +7,7 @@ import { ListPagination } from "@/components/shared/ListPagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSessionList } from "@/features/sessions/hooks";
 import { useResourceLink } from "@/lib/navigation";
+import { keys } from "@/lib/queryKeys";
 import type { useQueueStatus } from "./hooks";
 
 type Queue = NonNullable<ReturnType<typeof useQueueStatus>["data"]>;
@@ -92,7 +93,7 @@ export function ErrorRecords({
       return;
     }
     void client.invalidateQueries({
-      queryKey: ["workspaces", wid, "sessions", { size: 100 }],
+      queryKey: keys.sessions.listsBySize(wid, 100),
       refetchType: "none",
     });
     if (lookup.page === 1) void extra.refetch();

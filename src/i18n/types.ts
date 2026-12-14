@@ -76,6 +76,7 @@ export interface CommonTranslations {
     copyIds: string;
     copyContent: string;
     deleteSelected: string;
+    deleteProgress: string;
     deleteCount: string;
   };
   actions: {

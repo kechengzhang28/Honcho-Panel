@@ -33,9 +33,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { copyText } from "@/lib/clipboard";
 import { scopeName, useBrowseParams, usePageBounds, useResourceLink } from "@/lib/navigation";
-import { usePageSelection } from "@/lib/selection";
+import { useListDeletion } from "@/lib/useListDeletion";
 import { cn } from "@/lib/utils";
-import { useBatchDeleteConclusions, useConclusionList, useDeleteConclusion } from "./hooks";
+import { useConclusionList } from "./hooks";
 
 export function ConclusionsPage() {
   const { wid = "default" } = useParams();
@@ -60,9 +60,6 @@ export function ConclusionsPage() {
     page,
     50,
   );
-  const deleteMutation = useDeleteConclusion(wid);
-  const batchDeleteMutation = useBatchDeleteConclusions(wid);
-  const isMutating = deleteMutation.isPending || batchDeleteMutation.isPending;
 
   const conclusions = data?.items ?? [];
   usePageBounds(page, data?.pages);
@@ -83,11 +80,8 @@ export function ConclusionsPage() {
   }, [conclusions, search, observedFilter, sortOrder]);
 
   const visibleIds = useMemo(() => displayConclusions.map((c) => c.id), [displayConclusions]);
-  const selection = usePageSelection(visibleIds);
-  const batchDeletingSet = useMemo(
-    () => new Set(batchDeleteMutation.isPending ? (batchDeleteMutation.variables ?? []) : []),
-    [batchDeleteMutation.isPending, batchDeleteMutation.variables],
-  );
+  const { selection, isMutating, deletingIds, deleteOne, deleteSelected, progress } =
+    useListDeletion(wid, "conclusions", visibleIds);
 
   const observedPeers = useMemo(() => {
     const set = new Set(conclusions.map((c) => c.observedId).filter(Boolean));
@@ -260,14 +254,8 @@ export function ConclusionsPage() {
           title: t("batchDeleteTitle", { count: selection.selectedCount }),
           description: t("batchDeleteDesc", { count: selection.selectedCount }),
           pending: isMutating,
-          onConfirm: () => {
-            const ids = [...selection.selectedIds];
-            batchDeleteMutation.mutate(ids, {
-              onSuccess: (result) => {
-                if (result.deleted.length > 0) selection.remove(result.deleted);
-              },
-            });
-          },
+          progress,
+          onConfirm: deleteSelected,
         }}
       />
 
@@ -293,9 +281,7 @@ export function ConclusionsPage() {
       ) : (
         <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] divide-y divide-[var(--color-border-light)]">
           {displayConclusions.map((c) => {
-            const isDeleting =
-              (deleteMutation.isPending && deleteMutation.variables === c.id) ||
-              batchDeletingSet.has(c.id);
+            const isDeleting = deletingIds.has(c.id);
             const selected = selection.isSelected(c.id);
             return (
               <div
@@ -388,10 +374,7 @@ export function ConclusionsPage() {
                         confirm: {
                           title: t("deleteConfirmTitle"),
                           description: t("deleteConfirmDesc"),
-                          onConfirm: () =>
-                            deleteMutation.mutate(c.id, {
-                              onSuccess: () => selection.remove([c.id]),
-                            }),
+                          onConfirm: () => deleteOne(c.id),
                         },
                       },
                     ]}

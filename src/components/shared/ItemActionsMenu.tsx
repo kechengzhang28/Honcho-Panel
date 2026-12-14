@@ -1,14 +1,7 @@
-import { AlertTriangle, Loader2, type LucideIcon, MoreHorizontal } from "lucide-react";
+import { Loader2, type LucideIcon, MoreHorizontal } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,13 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-
-export interface ConfirmSpec {
-  title: string;
-  description: string;
-  confirmLabel?: string;
-  onConfirm: () => void;
-}
+import { ConfirmDialog, type ConfirmSpec } from "./ConfirmDialog";
 
 export type ActionMenuEntry =
   | { kind: "separator"; key: string }
@@ -122,43 +109,7 @@ export function ItemActionsMenu({
       </DropdownMenu>
 
       {confirmSpec && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setConfirmSpec(null);
-          }}
-        >
-          <DialogContent
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              trigger.current?.focus();
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--color-destructive)]" />
-                <span>{confirmSpec.title}</span>
-              </DialogTitle>
-              <DialogDescription>{confirmSpec.description}</DialogDescription>
-            </DialogHeader>
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setConfirmSpec(null)}>
-                {t("button.cancel")}
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  const run = confirmSpec.onConfirm;
-                  setConfirmSpec(null);
-                  run();
-                }}
-              >
-                {confirmSpec.confirmLabel ?? t("button.delete")}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <ConfirmDialog {...confirmSpec} trigger={trigger} onClose={() => setConfirmSpec(null)} />
       )}
     </>
   );

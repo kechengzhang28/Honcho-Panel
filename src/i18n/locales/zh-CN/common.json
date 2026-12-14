@@ -76,6 +76,7 @@
     "copyIds": "复制 ID",
     "copyContent": "复制内容",
     "deleteSelected": "批量删除",
+    "deleteProgress": "已处理 {{completed}} / {{total}} 项",
     "deleteCount": "删除 {{count}} 项"
   },
   "actions": {

@@ -1,19 +1,15 @@
-import { AlertTriangle, Check, Copy, Loader2, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, Copy, Loader2, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { useCopyFeedback } from "@/lib/clipboard";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 interface BulkDeleteConfig {
   title: string;
   description: string;
   pending: boolean;
+  progress?: { completed: number; total: number };
   onConfirm: () => void;
 }
 
@@ -34,26 +30,10 @@ export function BulkActionBar({
 }: BulkActionBarProps) {
   const { t } = useTranslation("common");
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copied, handleCopy } = useCopyFeedback(onCopy);
   const deleteTrigger = useRef<HTMLButtonElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
 
   if (count <= 0) return null;
-
-  const handleCopy = async () => {
-    if (!onCopy) return;
-    const success = await onCopy();
-    setCopied(success);
-    if (timer.current) clearTimeout(timer.current);
-    if (success) timer.current = setTimeout(() => setCopied(false), 1800);
-  };
 
   return (
     <>
@@ -109,44 +89,23 @@ export function BulkActionBar({
               ) : (
                 <Trash2 className="h-3.5 w-3.5" />
               )}
-              {t("selection.deleteSelected")}
+              {deleteAction.progress ? (
+                <span role="status">{t("selection.deleteProgress", deleteAction.progress)}</span>
+              ) : (
+                t("selection.deleteSelected")
+              )}
             </Button>
           )}
         </div>
       </section>
 
       {confirmOpen && deleteAction && (
-        <Dialog open onOpenChange={setConfirmOpen}>
-          <DialogContent
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              deleteTrigger.current?.focus();
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--color-destructive)]" />
-                <span>{deleteAction.title}</span>
-              </DialogTitle>
-              <DialogDescription>{deleteAction.description}</DialogDescription>
-            </DialogHeader>
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setConfirmOpen(false)}>
-                {t("button.cancel")}
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  setConfirmOpen(false);
-                  deleteAction.onConfirm();
-                }}
-              >
-                {t("selection.deleteCount", { count })}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <ConfirmDialog
+          {...deleteAction}
+          trigger={deleteTrigger}
+          confirmLabel={t("selection.deleteCount", { count })}
+          onClose={() => setConfirmOpen(false)}
+        />
       )}
     </>
   );
